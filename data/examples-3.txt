@@ -1,0 +1,399 @@
+cacao|Chocolate is made from the beans of the cacao tree.
+trunk|The old oak's trunk was hollow inside.
+lodge|They lodge with a family in town during term.
+joust|The knights met for a joust at the summer fair.
+carol|The children sang a carol at the door.
+mushy|The peas were overcooked and mushy.
+maybe|Maybe it'll stop raining by lunchtime.|perhaps|adv
+phone|My phone battery is almost dead.
+swoon|Fans would swoon whenever the singer smiled.
+idler|The idler spent all day watching the river.
+folly|It was folly to sail in such a storm.
+fiend|The villain was a fiend who showed no mercy.
+ideal|It's an ideal day for a picnic.
+altar|The bride and groom stood at the altar.
+ledge|A pigeon sat on the window ledge.
+pence|The apples cost fifty pence each.
+oxide|Rust is a kind of iron oxide.
+sugar|Do you take sugar in your tea?
+ditto|He liked the film, and ditto for his sister.
+stool|She sat on a stool at the kitchen counter.
+drove|She drove us to the airport.|travelled in or operated a vehicle|verb
+chute|The parcels slid down a chute into the van.|a sloping channel for sending things down|noun
+blare|Car horns began to blare in the traffic jam.
+exult|The fans exult as the final whistle blows.
+judge|The judge listened to both sides.|a person who decides cases in a court or awards prizes in a contest|noun
+levee|The levee held back the flooding river.|an embankment built to stop a river flooding|noun
+chafe|The new boots began to chafe her heels.
+sweet|This cake is too sweet for me.
+crook|The crook ran off with the cash.
+angel|She played an angel in the school nativity.
+brake|He slammed on the brake when the deer ran out.
+dowdy|She felt dowdy in her old raincoat next to her glamorous friends.|dull and unfashionable|adj
+taunt|The crowd's taunt made the player angry.
+prank|The students played a prank on their teacher.|a practical joke|noun
+runny|I like my eggs with runny yolks.
+buggy|The horse pulled the buggy down the lane.
+shift|He works the night shift at the hospital.|a set period of work|noun
+tango|They danced a passionate tango.
+ovary|The ovary of a flower develops into fruit.
+burro|A burro carried our bags up the canyon trail.
+spite|She broke his favourite mug out of spite.
+float|Leaves float down the stream.
+guppy|A bright guppy swam around the fish tank.
+slash|The explorers had to slash a path through the jungle.
+savvy|She's a savvy businesswoman who never overpays.|shrewd and knowledgeable|adj
+snail|A snail left a silver trail across the path.
+karat|Her wedding ring is eighteen-karat gold.
+slump|He would slump in his chair after work.
+hedge|The politician continued to hedge whenever he was asked a straight question.
+privy|The old cottage had a privy at the end of the garden.
+inlay|Craftsmen inlay the table tops with mother-of-pearl.
+bible|She read from the family bible.
+shyer|She was even shyer than her brother at parties.
+brand|Which brand of coffee do you buy?
+buxom|The painting showed a buxom farm girl carrying apples.
+itchy|This wool sweater is really itchy.|causing an urge to scratch|adj
+beech|A tall beech tree shaded the garden.
+hutch|The rabbit lives in a hutch in the garden.
+spout|Water began to spout from the broken pipe.
+putty|He pressed putty around the new window pane.
+geese|A flock of geese flew south.
+sinus|His sinus was blocked by a bad cold.|a hollow space in the bones of the face|noun
+grill|Put the sausages under the grill.|a device that cooks food with direct heat|noun
+vying|The two teams are vying for first place.
+obese|The vet said the cat was obese and needed a diet.
+cower|The puppy would cower under the table during storms.
+sauce|Pour the tomato sauce over the pasta.
+brace|Brace yourself for some bad news.
+wiper|The wiper swept the rain from the windscreen.|a blade that wipes rain from a windscreen|noun
+sloop|A little sloop sailed into the harbour.
+elder|Show respect to your elders.
+acing|She's acing every exam this year.
+mucus|A cold fills your nose with mucus.
+franc|Switzerland still uses the franc.
+recap|Here's a quick recap of last week's episode.
+friar|A friar in a brown robe tended the garden.
+hiker|The hiker stopped to admire the view.
+uteri|The textbook diagrams showed the uteri of several mammals.
+shrug|He answered with a shrug.
+snoop|Don't snoop through my messages.
+picky|He's a picky eater who won't touch vegetables.
+spurt|Juice began to spurt from the orange.
+saucy|She gave him a saucy wink.
+using|She's using my laptop right now.|putting something to use|verb
+bayou|Alligators lurk in the bayou.
+floss|Remember to floss after brushing your teeth.|thin thread for cleaning between the teeth|noun
+woken|I was woken by the birds at dawn.
+buddy|He went fishing with his old buddy.
+elegy|The poet wrote an elegy for her friend.
+olive|She ate a green olive with her cheese.|a small oval fruit, green or black, grown for food and oil|noun
+ditty|He hummed a cheerful ditty while he worked.
+gland|A swollen gland in her neck showed she had an infection.
+cheep|We heard the cheep of baby birds in the nest.
+shrub|A flowering shrub grew by the front door.
+adage|The old adage says the early bird catches the worm.
+infer|From her smile, I infer that she passed.
+topaz|Her ring was set with a golden topaz.
+cater|The hotel will cater for two hundred guests.
+dread|He felt dread as the exam approached.
+glade|Deer grazed in a sunny glade.
+shell|She found a pink shell on the beach.|the hard outer covering of an egg, nut or sea creature|noun
+groin|The footballer pulled a muscle in his groin.
+cheek|She kissed her grandmother on the cheek.
+ghoul|In the story, a ghoul haunted the graveyard.
+cable|Plug the cable into the back of the television.|a thick wire or bundle of wires|noun
+junta|A military junta seized power.
+crust|I like the crust best on a loaf of bread.|the hard outer layer of bread or pie|noun
+north|The compass needle points north.|the direction toward the North Pole|noun
+uncut|He bought an uncut diamond.
+genre|Mystery is my favourite genre of book.
+sober|He stayed sober so he could drive everyone home.
+greet|The dog ran to greet us at the gate.
+booty|The pirates divided the booty.
+asset|Her calm nature is a real asset in a crisis.
+swami|The swami taught meditation every morning.
+horde|A horde of shoppers rushed in when the doors opened.
+tiara|The princess wore a diamond tiara.
+prong|One prong of the fork was bent.
+rifle|The hunter cleaned his rifle.|a long gun fired from the shoulder|noun
+crock|She kept the butter in a stone crock.|an earthenware pot or jar|noun
+apple|An apple a day keeps the doctor away.
+tenor|The tenor hit the high note perfectly.
+mouse|A mouse ran across the kitchen floor.
+verse|We sang the first verse of the song.
+guide|Our guide showed us around the castle.
+chief|The fire chief gave the order to evacuate.
+reuse|Please reuse your shopping bags.
+haler|The old coin was worth just one haler.
+diver|The diver explored the wreck on the sea floor.
+filly|The filly galloped across the meadow.
+forgo|I'll forgo dessert tonight.
+marry|They plan to marry next spring.
+medal|She won a gold medal in the swimming race.
+wagon|The pioneers crossed the plains in a covered wagon.
+beard|He grew a beard over the winter.
+cello|She played the cello in the string quartet.
+green|Green is my favourite colour.
+dogma|He refused to accept the party's dogma.
+shack|They lived in a little shack by the beach.
+infix|The teacher tried to infix good habits in the class.
+coyer|She grew coyer each time he complimented her.
+saint|The church is named after a saint.
+plumb|Sailors would plumb the depth of the water with a weighted line.
+peril|The sailors were in great peril.
+visit|We'll visit my grandparents on Sunday.
+nylon|Her backpack is made of nylon.
+canoe|We paddled the canoe across the lake.
+jelly|The children ate jelly and ice cream.
+dumpy|The dumpy little dog waddled along.|short and stout|adj
+scoop|She ordered two scoops of ice cream.
+troop|A troop of soldiers marched by.
+tummy|My tummy hurts after eating too much.
+route|We took the scenic route home.
+tinge|The sky had a tinge of pink at dawn.
+owing|There is still ten pounds owing on the bill.
+puppy|The puppy chewed my slippers.
+twirl|She liked to twirl in her new dress.
+mummy|“Mummy, look at me!” shouted the little boy.
+aptly|The shop is aptly named The Corner Shop.|in a fitting way|adv
+spook|They thought a spook haunted the old house.|a ghost|noun
+ankle|She twisted her ankle playing tennis.
+sorry|I'm sorry I'm late.
+snuff|He used his fingers to snuff out the candle.
+racer|The racer crossed the finish line first.
+chest|He felt a pain in his chest.
+diner|Every diner in the restaurant turned to look.
+lilac|The lilac bush smelled wonderful in May.
+robot|The robot vacuums the floor while we're out.
+arise|Problems may arise if we don't plan ahead.
+peter|The conversation began to peter out.|gradually come to an end|verb
+pushy|The salesman was too pushy.
+maize|Farmers grow maize for animal feed.
+spray|A cool spray of seawater hit our faces.|liquid in tiny drops|noun
+sassy|The sassy teenager rolled her eyes.
+anvil|The blacksmith hammered the horseshoe on the anvil.
+snack|Have a healthy snack between meals.
+upper|The museum is on the upper floor.
+brute|The brute kicked the dog.
+dirge|The band played a slow dirge at the funeral.
+goody|The kids each got a bag of goodies.
+tuner|The piano tuner comes every spring.
+attic|We stored the old toys in the attic.
+magic|The magician performed magic tricks.
+leech|A leech stuck to his leg after the swim.
+rabid|The rabid fox was dangerous.
+patty|He grilled a burger patty for each of us.
+thong|One thong of his sandal snapped.
+wharf|Boats unloaded fish at the wharf.
+drunk|He was too drunk to drive.
+clove|Add a clove of garlic to the sauce.
+fiber|Eat plenty of fiber to stay healthy.
+clasp|She liked to clasp her hands together when nervous.
+revue|The students put on a comedy revue.
+rinse|Rinse the vegetables before cooking.
+needy|The charity helps needy families.
+aisle|The cereal is in the third aisle.
+draft|She sent me the first draft of her essay.|a first rough version of a piece of writing|noun
+slush|The snow turned to slush on the roads.|partly melted snow|noun
+scout|A scout went ahead to check the trail.
+panic|Don't panic; we'll find a way out.
+teeth|Brush your teeth before bed.
+salve|Rub this salve on your sunburn.
+idiom|“Raining cats and dogs” is a common idiom.
+spire|The church spire rose above the village.
+shore|We walked along the shore at sunset.
+spoil|Don't spoil the ending of the film.
+scowl|He gave me a scowl when I laughed.
+shelf|Put the books back on the shelf.
+heady|There was a heady smell of roses in the garden.|having a strong, exciting effect|adj
+stone|He skipped a stone across the pond.
+nomad|The nomad moved his herd to new pastures.
+abbot|The abbot welcomed the visitors to the monastery.
+decry|Many people decry the loss of local shops.
+rayon|Her dress was made of rayon.
+spice|Cinnamon is my favourite spice.
+growl|The dog gave a low growl.
+viola|She switched from the violin to the viola.|a stringed instrument slightly larger than a violin|noun
+bagel|I'll have a bagel with cream cheese.
+wheat|Fields of wheat waved in the wind.
+halon|Old fire extinguishers used halon gas.
+fifth|She came fifth in the race.|coming after the fourth|adj
+await|We await your reply.
+vowel|“A” and “E” are both vowels.
+rotor|The helicopter's rotor began to spin.
+slang|“Cool” is slang for “good”.|very informal words and phrases|noun
+cedar|The chest was made of sweet-smelling cedar.
+drool|The baby began to drool on his bib.|let saliva run from the mouth|verb
+suite|They stayed in the honeymoon suite.|a set of connected rooms in a hotel|noun
+dowry|In the old story, the bride's dowry was a herd of cows.
+scare|Don't scare the cat.
+qualm|She had no qualm about telling him the truth.
+fatal|The crash was fatal.
+rhyme|“Cat” is a rhyme for “hat”.
+roost|Chickens roost in the barn at night.
+jerky|The old film had jerky movements.
+skate|She laced up her skate and stepped onto the ice.
+eagle|An eagle soared high above the valley.
+graft|The surgeon used a skin graft to repair the burn.
+cuing|The director was cuing the actors from the wings.
+store|I'm going to the store for milk.
+scarf|Wrap a scarf around your neck; it's cold.
+fruit|Eat more fruit and vegetables.
+chasm|A deep chasm opened in the ice.
+exalt|The hymns exalt the beauty of creation.
+syrup|Pour maple syrup on your pancakes.
+shawl|She wrapped a woollen shawl around her shoulders.
+champ|The boxing champ defended his title.
+madam|“Can I help you, madam?” asked the waiter.
+hobby|Her hobby is collecting stamps.
+paste|Mix the flour and water into a paste.
+bliss|Lying in the sun was pure bliss.
+quirk|One quirk of hers is reading the last page first.
+globe|The teacher spun the globe and pointed to Brazil.|a sphere with a map of the world on it|noun
+oddly|Oddly, nobody noticed he had gone.
+rummy|We played rummy all evening.|a card game in which players collect sets and runs|noun
+ruing|He was ruing the day he signed the contract.
+fungi|Mushrooms are a kind of fungi.
+thump|We heard a thump from upstairs.|a dull heavy sound|noun
+beret|She wore a red beret tilted to one side.
+erupt|The volcano could erupt at any moment.
+armor|The knight's armor gleamed in the sun.
+frond|A palm frond waved in the breeze.
+laser|The cat chased the red laser dot.
+radio|We listened to the news on the radio.
+shave|Dad likes to shave every morning.
+theft|The theft was caught on camera.
+impel|Hunger can impel animals to take risks.
+skunk|A skunk sprayed our dog in the garden.|a black-and-white animal that sprays a bad smell|noun
+droop|The flowers began to droop in the heat.
+pecan|She baked a pecan pie for Thanksgiving.|a sweet nut from a North American tree|noun
+rebut|The lawyer tried to rebut the claim.
+haven|The garden is a haven for birds.
+deity|The temple honours an ancient deity.
+bison|A herd of bison grazed on the prairie.
+curse|The witch put a curse on the castle.
+mixer|She whipped the cream with an electric mixer.|a machine for mixing food|noun
+leery|I'm leery of emails promising free money.
+retry|If it doesn't work, retry in a minute.|try again|verb
+wrath|He feared his father's wrath.
+crept|The cat crept toward the bird.
+angst|The film is full of teenage angst.
+opium|Opium is made from poppy seeds.
+satin|She wore a satin dress to the ball.
+grade|She's in the fifth grade.
+taffy|We bought salt-water taffy on the boardwalk.
+mossy|We sat on a mossy rock by the stream.
+mamma|“Mamma, can I have a cookie?”
+talon|The hawk gripped its prey with each talon.
+skull|The museum displayed a dinosaur skull.
+poker|He stirred the fire with a poker.
+cabin|They spent a week in a log cabin.
+trash|Take out the trash, please.
+prism|Light shining through a prism makes a rainbow.
+peach|She bit into a juicy peach.|a soft, round, fuzzy fruit with a large stone|noun
+tawny|A tawny owl hooted in the woods.
+spree|She went on a shopping spree.
+waken|The noise did not waken the baby.
+shire|They live in a quiet village in the shire.
+pooch|He took his pooch for a walk.|a dog|noun
+white|The walls were painted white.|the colour of snow|noun
+mulch|Spread mulch around the plants to keep in moisture.
+tumor|The doctors removed the tumor.
+music|She listens to music on the bus.
+sinew|Every sinew in his body strained as he lifted the rock.
+smite|In the myth, the god would smite anyone who lied.
+tower|The castle tower was visible for miles.
+filth|The room was covered in filth.
+allot|We'll allot ten minutes for questions.
+ocean|The ocean was calm and blue.
+maria|The dark maria on the moon are ancient lava plains.|dark plains on the moon
+posse|The sheriff gathered a posse to chase the outlaws.
+caulk|He sealed the bath with fresh caulk.
+mural|The children painted a mural on the school wall.
+ketch|The old ketch had two masts.
+sheep|The sheep huddled together in the rain.
+smoke|Smoke poured from the chimney.
+toxin|The mushroom contains a deadly toxin.
+below|The flat below is empty.
+clash|There was a clash between the two groups.|a fight or conflict|noun
+rebel|The rebel refused to surrender.|someone who fights against authority|noun
+onion|Chopping an onion makes me cry.
+plane|The plane took off on time.
+blade|The blade of the knife was very sharp.|the flat cutting part of a knife or tool|noun
+siege|The castle survived a long siege.
+theta|Theta is the eighth letter of the Greek alphabet.
+tarry|Don't tarry; the bus is coming.|linger or delay|verb
+grunt|He lifted the box with a grunt.
+stall|She bought flowers from a market stall.|a stand where goods are sold|noun
+blame|Don't blame me for the mess.
+tripe|He thought the film was complete tripe.
+frill|Her skirt had a lace frill at the hem.|a decorative wavy strip of fabric|noun
+witch|The witch flew off on her broomstick.
+sooty|The chimney sweep's face was sooty.
+repay|I'll repay the loan next month.
+horse|She rides her horse every weekend.
+aging|Wrinkles are a normal sign of aging.|the process of growing old|noun
+drama|The film is a gripping drama.
+disco|They danced all night at the disco.
+booby|A blue-footed booby nested on the rocks.|a large tropical seabird|noun
+peace|After years of war, peace returned.
+flier|He handed out a flier for the concert.|a printed sheet advertising something|noun
+ulcer|He had a painful ulcer in his mouth.
+scent|The scent of roses filled the air.
+knoll|They had a picnic on a grassy knoll.
+dandy|The dandy wore a silk cravat and polished boots.
+drone|The drone filmed the beach from above.|an aircraft without a pilot, controlled remotely|noun
+bribe|He refused to accept a bribe.
+chill|There's a chill in the air tonight.
+hovel|They lived in a damp hovel.
+waltz|They danced a slow waltz.|a ballroom dance in triple time|noun
+misty|It was a misty morning by the lake.
+raven|A raven croaked from the castle wall.|a large black bird of the crow family|noun
+flask|He brought a flask of hot tea.
+opera|We went to the opera on Saturday.
+goose|The goose honked at the children.
+stoke|Stoke the fire before it goes out.
+china|She served tea in her best china.|fine porcelain dishes|noun
+rugby|He plays rugby for his school.
+round|She was knocked out in the first round.|one stage in a competition|noun
+dross|Most of the old magazines were dross.
+arbor|Roses climbed over the garden arbor.|a shady garden shelter covered with climbing plants|noun
+skeet|He shot skeet at the gun club.
+shove|Don't shove; there's room for everyone.
+spool|She wound the thread back on the spool.|a reel for thread or tape|noun
+chimp|The chimp used a stick to catch termites.
+beige|The walls were painted a dull beige.
+serge|His uniform was made of blue serge.
+quell|Police moved in to quell the riot.
+study|He works in the study at home.|a room used for reading and writing|noun
+fleet|A fleet of fishing boats left the harbour.|a group of ships|noun
+bough|A bird sat on the bough of the apple tree.
+quake|Her knees began to quake with fear.
+hunch|I have a hunch she'll say yes.
+adorn|Flowers adorn the church for the wedding.
+puffy|Her eyes were puffy from crying.
+chime|The clock's chime woke me up.
+waver|He began to waver and nearly changed his mind.
+devil|In the story, the devil offered him gold.
+stein|He drank from a large stein of beer.
+azure|The sea was a brilliant azure.
+spoke|A spoke on his bike wheel was bent.
+zebra|A zebra drank at the water hole.
+brass|The door knocker was made of brass.
+sward|They lay on the green sward in the sun.
+leper|In the old story, the leper was cast out of the village.
+verve|She played the piano with verve.
+razor|He nicked his chin with the razor.
+queue|There was a long queue for the toilets.
+spume|Spume blew off the crashing waves.
+spawn|The film's success could spawn a sequel.
+jetty|We fished from the end of the jetty.
+frown|Don't frown; it might never happen.
+twist|Twist the lid to open the jar.
+timid|The timid deer ran away.
+pleat|She ironed each pleat in her skirt.
+storm|The storm knocked down trees across the town.|violent weather with strong wind and rain|noun
+jiffy|I'll be back in a jiffy.
+toddy|He drank a hot toddy for his cold.
+rodeo|The cowboy rode a bucking horse at the rodeo.

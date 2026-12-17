@@ -1,0 +1,400 @@
+fever|The child had a high fever and stayed home from school.
+belie|Her calm smile seemed to belie how nervous she was.
+stunt|The film's most dangerous stunt was a jump between rooftops.
+annoy|That dripping tap is starting to annoy me.
+hitch|The wedding went off without a hitch.|a temporary problem or delay|noun
+niece|My niece is coming to stay for the holidays.
+decay|Sugar causes tooth decay.
+glass|She poured the water into a tall glass.
+tabby|A fat tabby cat slept on the windowsill.
+jazzy|He wore a jazzy tie covered in bright patterns.
+rivet|The magician's act seemed to rivet the whole audience.
+torch|We used a torch to find our way back to the tent.
+chick|The chick pecked its way out of the egg.
+glove|I've lost a glove; my left hand is freezing.|a covering for the hand with a separate part for each finger|noun
+whine|The dog began to whine at the door.|make a long, high-pitched complaining sound|verb
+sedan|They swapped their sports car for a family sedan.
+icing|She spread pink icing on the birthday cake.|a sweet sugar coating for cakes|noun
+trump|Her excellent speech would trump anything the others said.|beat or outdo|verb
+cameo|The director made a brief cameo in his own film.
+filch|The boy tried to filch a biscuit from the jar.
+leash|Keep your dog on a leash in the park.
+slide|The children took turns on the playground slide.|a smooth slope that children slide down|noun
+screw|Tighten the screw so the shelf doesn't wobble.|a metal pin with a spiral groove, turned to fasten things|noun
+lapel|He pinned a flower to his lapel.
+begin|Let's begin the meeting.
+elbow|She leaned her elbow on the table.
+berry|He picked a berry from the bush and tasted it.
+scrap|She wrote his number on a scrap of paper.
+smock|The artist wore a paint-splattered smock.
+sixth|This is my sixth attempt to bake the perfect loaf.
+liver|The liver helps clean the blood.
+edger|Dad trimmed the lawn with an edger.|a tool for trimming the edges of a lawn|noun
+comma|Put a comma after “however” in that sentence.
+gulch|Gold was found at the bottom of the gulch.
+dwelt|The hermit dwelt alone in the mountains for years.|lived in a place|verb
+gruel|The orphans were given a bowl of thin gruel.
+split|Let's split the bill between us.
+amity|The two towns lived in amity for centuries.
+three|She has three brothers.
+eight|The match starts at eight o'clock.
+ditch|The car slid off the road into a ditch.
+salon|She booked a haircut at the salon.|a shop where hair is cut or beauty treatments are given|noun
+gnome|A stone gnome stood guard by the pond.
+ruler|The young ruler was crowned at sixteen.
+paper|Can I borrow a sheet of paper?
+diary|She wrote in her diary every night.
+wince|He let out a wince when the nurse gave him the injection.
+brine|Soak the chicken in brine overnight.
+tonne|The truck was carrying ten tonnes of sand.
+cleft|Water trickled from a cleft in the rock.
+panda|The panda sat munching bamboo.
+buyer|The house is still waiting for a buyer.
+mango|She cut a ripe mango into cubes.
+chart|The chart shows our progress month by month.
+primp|She stopped to primp in front of the mirror.
+bigot|Only a bigot would say something so hateful.
+ravel|The kitten made the wool ravel all over the floor.|tangle or become tangled|verb
+camel|The camel can go for days without water.
+brood|Don't brood over it; talk to someone.
+thief|The thief escaped through the back window.
+inter|They will inter the old soldier in the village churchyard.
+guilt|He was overcome with guilt after breaking his promise.
+frost|Frost covered the car windows this morning.
+girth|The oak tree had an enormous girth.
+sauna|We relaxed in the sauna after skiing.
+yucca|A tall yucca stood in a pot by the door.
+tepee|The family slept in a tepee at the festival.
+trill|The bird finished its song with a trill.
+cloak|The wizard wrapped his cloak around him.|a loose sleeveless outer garment that fastens at the neck|noun
+libel|The newspaper was sued for libel.
+sager|With every year, Grandpa seemed a little sager.
+sushi|We ordered a platter of sushi for lunch.
+joint|My knee joint aches when it rains.
+booze|There was no booze at the party, only juice.
+revel|They revel in the attention.
+tilde|In Spanish, the tilde turns “n” into “ñ”.|a wavy mark (~) placed over a letter|noun
+tweak|She made one small tweak to the recipe.|a small adjustment|noun
+holly|They decorated the door with holly at Christmas.
+usage|Water usage rises sharply in summer.
+wager|He made a wager that it would rain.
+rally|The team began to rally in the second half.
+fluke|His winning goal was a complete fluke.
+laugh|Her laugh could be heard across the room.
+plaid|He wore a red plaid shirt.
+clack|The old typewriter's keys would clack all night.
+shone|The sun shone all day.
+bacon|We had bacon and eggs for breakfast.
+piety|The monk was known for his piety.
+adobe|The houses were built of sun-dried adobe.
+liner|Put a new liner in the bin.
+cigar|He lit a cigar to celebrate.
+curio|The shop was full of strange curios from distant lands.
+gable|A pigeon nested under the gable of the old barn.
+front|Sit at the front of the class.
+cocoa|A mug of hot cocoa warmed her hands.
+ozone|The ozone layer protects us from ultraviolet rays.
+kitty|Everyone put ten pounds into the kitty for the party.|a shared pool of money
+taint|The scandal left a taint on his reputation.
+vista|From the summit, a wide vista opened up.
+sheen|Her hair had a glossy sheen.
+brown|The leaves turned brown in autumn.|the colour of chocolate or earth|noun
+smart|It was a smart decision to save some money.
+reply|I'm still waiting for a reply to my letter.
+cluck|The hen gave a soft cluck to call her chicks.
+issue|The bank will issue new notes next year.
+groan|A groan went round the room when the test was announced.
+gleam|The new car gleamed in the showroom.
+skirt|She wore a long flowery skirt.
+fizzy|I prefer fizzy water to still.
+album|The band's new album comes out on Friday.
+peony|A pink peony bloomed in the garden.
+gully|The rain had cut a deep gully into the hillside.
+pulse|The nurse checked his pulse.|the regular beat of blood through the arteries|noun
+briny|The pirates threw the treasure into the briny.
+world|She wants to travel around the world.
+might|He pushed the door with all his might.
+neigh|We heard the neigh of a horse in the stable.
+algae|Green algae covered the surface of the pond.
+saber|The officer drew his saber.
+sting|The cold wind made her eyes sting.
+couch|He fell asleep on the couch watching TV.
+input|We'd welcome your input on the new design.
+abate|They waited for the storm to abate.
+edict|The king issued an edict banning dancing.
+comet|A bright comet appeared in the night sky.
+allay|The doctor tried to allay her fears.
+batch|She baked a fresh batch of cookies.
+event|The concert was the biggest event of the year.
+chide|She would chide him for leaving his socks on the floor.
+stray|Don't let the sheep stray from the field.
+loser|He was a gracious loser and shook the winner's hand.
+stump|They sat on a tree stump to eat lunch.
+maxim|“Waste not, want not” was her favourite maxim.
+spoof|The show did a spoof of a famous spy film.
+choir|The choir sang carols in the town square.
+flood|The flood destroyed half the farms in the valley.
+swear|Do you swear to tell the truth?|make a solemn promise|verb
+mower|He pushed the mower across the lawn.
+aspen|The aspen leaves shimmered in the breeze.
+delis|There are two good delis on the high street.
+latex|Rubber is made from latex collected from trees.
+gloss|The paint dried to a high gloss.|a shine on a smooth surface|noun
+rabbi|The rabbi led the service.
+duvet|She snuggled under the warm duvet.
+actor|The actor forgot his lines on opening night.
+email|I'll send you an email with the details.
+limbo|The project is in limbo until we get funding.
+dance|May I have this dance?
+cease|The noise will cease at midnight.
+guile|The fox used guile to trick the crow.
+swipe|Swipe your card to open the door.
+clone|The scientists created a clone of the sheep.|an exact genetic copy of a plant or animal|noun
+pager|The doctor's pager went off during dinner.
+taxis|There were no taxis outside the station at midnight.|cars that carry paying passengers|noun
+psalm|The congregation sang a psalm.
+trout|He caught a trout in the mountain stream.|a freshwater fish related to the salmon|noun
+botch|He made a botch of fixing the roof.
+defer|They agreed to defer the meeting until next week.
+flock|A flock of geese flew overhead.|a group of sheep, goats or birds|noun
+askew|His tie was askew after the long day.
+squad|The squad trained every morning before dawn.
+bugle|The bugle sounded at dawn.
+motor|The boat's motor spluttered and died.
+atone|He tried to atone for his mistake.
+squid|The squid squirted ink and swam away.|a sea creature with ten arms and a long soft body|noun
+finch|A little finch hopped along the fence.
+peeve|My biggest pet peeve is people chewing loudly.|something that annoys you|noun
+ruder|He was even ruder to the waiter than last time.
+huffy|She got huffy when nobody laughed at her joke.
+refer|The doctor will refer you to a specialist.
+clump|A clump of daffodils grew by the gate.
+waive|The bank agreed to waive the fee.
+deter|High fences deter burglars.
+swine|The farmer kept swine in the barn.
+polio|Vaccines have almost wiped out polio.
+entry|Each entry in the diary is dated.
+knife|Use a sharp knife to slice the tomatoes.
+koala|A koala slept in the fork of a tree.
+steer|Steer the boat toward the harbour.
+crepe|We had a crepe with lemon and sugar.|a very thin pancake|noun
+build|They plan to build a new school.
+larva|The larva will turn into a butterfly.
+exist|Do you think ghosts exist?
+shirt|He ironed his shirt for the interview.
+depot|The buses return to the depot at night.
+jumpy|She was jumpy after watching the horror film.
+hotel|We stayed in a hotel by the sea.
+mange|The stray dog was suffering from mange.
+drawl|He spoke with a slow southern drawl.
+crate|The apples arrived in a wooden crate.
+retch|The smell made him retch.
+cloud|A dark cloud hid the sun.|a mass of water droplets floating in the sky|noun
+skulk|A fox skulked behind the bins.
+corny|His jokes are corny, but they make us laugh.
+bandy|They would bandy ideas back and forth for hours.
+rowdy|The rowdy fans were asked to leave.|noisy and disorderly|adj
+guest|Our guest arrived just in time for dinner.
+shake|Shake the bottle before opening.
+apron|She tied on an apron before cooking.
+bingo|Grandma plays bingo every Thursday.
+crank|Turn the crank to raise the bucket from the well.|a handle that is turned to operate a machine|noun
+weigh|How much does your suitcase weigh?
+genii|In the old tales, genii lived in lamps and bottles.
+tying|He was tying his shoelaces.
+skiff|They rowed the little skiff across the bay.
+chess|Grandpa taught me to play chess.|a board game for two players with kings, queens and pawns|noun
+totem|The carved totem stood at the edge of the village.
+inert|The lizard lay inert in the sun.
+chink|Light came through a chink in the curtains.
+alarm|To her alarm, the door was already open.
+phony|He was exposed as a phony who had never been a doctor.
+skill|Juggling takes a lot of skill.
+guild|She joined the local guild of weavers.
+smile|She couldn't help but smile when she saw the puppy.
+mealy|The apples were soft and mealy.
+gorge|Don't gorge on sweets before dinner.
+yacht|They sailed around the islands in a yacht.
+weary|The long journey began to weary the travellers.
+graze|Sheep graze on the hillside.
+quail|The children seemed to quail at the sound of thunder.
+banjo|He played the banjo on the porch.
+dairy|Milk and cheese come from the dairy.
+liken|Critics liken her voice to an angel's.
+fetus|The scan showed the fetus was healthy.
+acorn|A squirrel buried an acorn in the lawn.
+befit|Such rude behaviour does not befit a judge.
+wafer|She served the ice cream with a thin wafer.|a very thin, light, crisp biscuit|noun
+mimic|The parrot is a brilliant mimic.
+sissy|He was teased as a sissy but grew up to be a firefighter.
+manly|He gave a manly handshake.
+drier|The weather will be drier tomorrow.|more dry|adj
+adult|Tickets cost ten pounds for each adult.
+legal|Is it legal to park here overnight?
+verge|Daisies grew along the verge of the road.|an edge or border, especially the grass strip beside a road|noun
+shard|She cut her finger on a shard of glass.
+foamy|The waves left a foamy line on the sand.
+dunce|He felt like a dunce when he got every answer wrong.
+polka|The band struck up a lively polka.
+mousy|She was too mousy to speak up in meetings.
+guard|The guard checked our passports.
+brawl|A brawl broke out outside the pub.|a rough, noisy fight|noun
+gravy|Pour gravy over the mashed potatoes.
+craft|Pottery is a craft that takes years to master.
+shoal|A shoal of silver fish darted past.|a large group of fish swimming together|noun
+natty|He looked natty in his new suit.
+mason|The mason repaired the old stone wall.
+dough|Knead the dough for ten minutes.
+dummy|The shop dummy wore the latest fashions.|a model of a person, used to display clothes|noun
+still|Stand still while I take your photo.
+bully|The bully took the younger kids' lunch money.
+phase|Teething is just a phase.
+motto|Our school motto is “Never give up”.
+polar|The polar bear hunts on the sea ice.|relating to the North or South Pole|adj
+sixty|My grandmother turned sixty last week.
+straw|She sipped her drink through a straw.
+wound|The nurse cleaned the wound and bandaged it.
+yodel|We heard someone yodel across the valley.
+lapse|After a short lapse in concentration, he dropped the plate.|a brief failure or mistake|noun
+stave|She drew a treble clef at the start of the stave.
+tooth|The dentist pulled out a bad tooth.
+beach|We spent the day at the beach.
+tamer|The lion tamer cracked his whip.
+lease|They signed a two-year lease on the flat.|a contract to rent a property|noun
+lover|She's a lover of old films.
+lumpy|The porridge was cold and lumpy.
+robin|A robin sang on the garden fence.
+liter|Add a liter of water to the pot.
+gurus|Fitness gurus are always selling a new diet.
+tribe|The tribe has lived in the forest for centuries.
+byway|We took a quiet byway through the hills.
+forty|My father is forty years old.
+filet|He ordered the filet with mushrooms.
+hound|The hound followed the scent through the woods.
+gloat|Don't gloat when you beat your sister at cards.
+adopt|They decided to adopt a puppy from the shelter.
+uncle|My uncle taught me how to fish.
+soggy|The cereal went soggy in the milk.
+maple|The maple trees turn red in autumn.
+begun|The race has already begun.
+jewel|The crown was decorated with a huge jewel.
+thigh|He pulled a muscle in his thigh.
+grime|Years of grime covered the windows.
+semen|The vet collected semen from the prize bull.
+croak|We heard a frog croak by the pond.|make a deep, hoarse sound like a frog|verb
+hazel|She has hazel eyes.
+vault|The gold was stored in a bank vault.|a secure room for storing valuables|noun
+march|The band will march through the town at noon.
+pupil|Each pupil gets a new book.
+amass|He managed to amass a fortune by the age of thirty.
+dwarf|In the tale, a dwarf guarded the treasure under the mountain.|a small human-like creature in folk tales, or something much smaller than usual|noun
+butte|A lone butte rose from the desert floor.
+doubt|There's no doubt she'll win.
+staid|The staid old club finally allowed jeans.
+skimp|Don't skimp on sleep before an exam.
+moron|Only a moron would drive that fast in the rain.
+saver|She's a careful saver who puts money away every month.|someone who saves money|noun
+photo|Can you take a photo of us?
+parse|The program can parse the text into sentences.
+anger|His face turned red with anger.
+daunt|Nothing could daunt her once she'd made up her mind.
+demon|In the legend, a demon haunted the old mill.
+ebony|The piano's black keys were made of ebony.
+plume|A plume of smoke rose from the chimney.|a long soft feather, or a rising column of smoke|noun
+scaly|The lizard's skin was dry and scaly.
+valve|Turn the valve to stop the water.
+belch|He let out a loud belch after his fizzy drink.
+kinda|I'm kinda tired; let's go home.|kind of; somewhat|adv
+valet|The valet parked our car.
+thyme|Sprinkle some thyme over the roast potatoes.
+carat|She wore a one-carat diamond ring.
+grass|The children ran barefoot across the grass.|green plants that cover lawns and fields|noun
+spoon|Stir your tea with a spoon.
+gamma|Gamma is the third letter of the Greek alphabet.
+hoard|Squirrels hoard nuts for the winter.
+pedal|Press the pedal to start the sewing machine.|a lever pressed with the foot|noun
+sling|His arm was in a sling after the fall.
+tipsy|She felt a bit tipsy after one glass of wine.
+crony|The boss gave the job to an old crony.
+deign|He didn't even deign to reply.
+found|They plan to found a new school in the village.
+cider|We drank cold cider in the orchard.
+cobra|The cobra raised its hood and hissed.
+ridge|We walked along the ridge of the hill.
+venue|The venue for the wedding is a castle.
+belly|The puppy rolled over for a belly rub.
+piano|She practises the piano every evening.
+bowel|The doctor examined his bowel.
+decoy|The duck decoy floated on the pond.
+crave|I always crave chocolate in the afternoon.
+lorry|A lorry blocked the narrow lane.|a large motor vehicle for carrying goods|noun
+shook|The ground shook during the earthquake.|moved quickly back and forth|verb
+sieve|Pour the flour through a sieve.
+heist|The thieves planned the bank heist for months.|a robbery|noun
+radii|All the radii of a circle are the same length.
+pokey|The pokey old bus took forever to arrive.
+smear|There was a smear of paint on his cheek.|a mark made by something oily or sticky|noun
+abyss|The climber looked down into the abyss.
+birch|The birch trees have white, papery bark.
+beast|The beast roared from deep in the cave.
+aorta|The aorta is the largest artery in the body.
+kayak|We paddled a kayak along the river.
+spike|The fence was topped with an iron spike.|a thin pointed piece of metal|noun
+fussy|My cat is fussy about her food.|hard to please|adj
+canal|Barges float slowly along the canal.|a man-made waterway|noun
+lathe|He turned the wooden bowl on a lathe.
+tenth|This is her tenth birthday.
+spunk|The little girl showed real spunk in the race.|courage and determination|noun
+yearn|They yearn to see their home again.
+cross|Look both ways before you cross the road.
+foggy|It was too foggy to see the other side of the river.|full of fog|adj
+resin|Pine resin is sticky and smells sweet.
+taker|The offer was good, but there was no taker.
+farce|The meeting turned into a farce.
+seven|There are seven days in a week.
+suing|She is suing the company for damages.
+lance|The knight charged with his lance.
+vicar|The vicar greeted everyone after the service.|a priest in charge of a parish|noun
+pearl|She wore a single pearl on a chain.
+brink|The species is on the brink of extinction.
+inlet|We anchored the boat in a quiet inlet.
+haiku|She wrote a haiku about the first snow.
+fraud|The bank uncovered a huge fraud.
+sport|Tennis is her favourite sport.
+flail|The fallen climber's arms began to flail.
+vigil|They held a candlelit vigil.
+clerk|The clerk stamped our forms.
+prose|She writes clear, simple prose.
+truce|The two armies agreed to a truce.
+doily|A lace doily sat under the vase.
+foray|The fox made a foray into the henhouse.
+pique|She left the room in a fit of pique.|a feeling of irritation from hurt pride|noun
+fluff|The kitten was a ball of fluff.
+lower|Lower your voice; the baby's asleep.
+video|We watched a video of the wedding.
+pause|There was a long pause before she answered.
+pizza|Let's order a pizza tonight.
+curve|The road follows the curve of the river.
+flute|She plays the flute in the school orchestra.
+grove|We picnicked in an olive grove.
+glide|The skaters glide across the ice.
+voter|Every voter received a leaflet.
+quack|The quack sold fake cures from his wagon.
+delve|She began to delve into her family history.
+lymph|Lymph carries white blood cells around the body.
+cynic|The cynic said the charity was only for show.
+ninny|Don't be such a ninny; it's only a spider.
+gusto|He sang with great gusto.
+truck|A truck delivered the new sofa.
+quilt|Grandma sewed a patchwork quilt.
+fleck|There was a fleck of paint on his glasses.
+otter|An otter floated on its back, cracking open a shell.|a playful river animal with thick brown fur|noun
+heron|A heron stood perfectly still in the shallows.
+downy|The chick was covered in downy feathers.
+glint|A glint of gold caught her eye.
+baron|The baron lived in a castle on the hill.
+creep|The cat began to creep toward the bird.
+inane|He made an inane comment about the weather.
+viper|A viper lay coiled on the warm rock.
+boost|A good breakfast will boost your energy.
+yield|The apple trees yield a big crop every year.

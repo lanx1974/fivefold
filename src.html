@@ -101,6 +101,19 @@ h3{font-size:15px;margin:14px 0 8px}
 .btn{background:var(--hit);color:#fff;border-radius:12px;font-weight:700;min-height:50px;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px}
 .btn.alt{background:var(--key);color:var(--ink)}
 .btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.wc{margin:0 0 18px;padding:16px;border-radius:16px;background:color-mix(in srgb,var(--hit) 10%,var(--panel));border:1px solid color-mix(in srgb,var(--hit) 30%,transparent)}
+.wc.lost{background:color-mix(in srgb,var(--miss) 12%,var(--panel));border-color:var(--line)}
+.wt{display:flex;gap:5px;margin:0 0 10px}
+.wt span{width:40px;height:40px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:22px;text-transform:uppercase;color:#fff;background:var(--hit)}
+.wc.lost .wt span{background:var(--miss)}
+.wp{margin:0;font-size:14px;color:var(--soft);font-style:italic;display:flex;gap:10px}
+.wp span:last-child:not(:empty)::before{content:"from ";font-style:normal}
+.wd{margin:4px 0 10px;font-size:18px;line-height:1.35;font-weight:500}
+.we{margin:0;padding:0 0 0 12px;border-left:3px solid var(--hit);font-size:16px;color:var(--ink);font-style:italic}
+.wc.lost .we{border-color:var(--miss)}
+.we b{font-style:normal;font-weight:700}
+.wo{margin:10px 0 0;font-size:14px;color:var(--soft)}
+.wo:empty{display:none}
 .answer{font-size:15px;color:var(--soft);text-align:center;margin:0 0 8px}
 .answer b{color:var(--ink);letter-spacing:2px;text-transform:uppercase}
 .set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
@@ -211,7 +224,13 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:1px solid var(--
 
 <dialog id="dStats"><div class="dc">
  <div class="dh"><h2 id="stTitle">Statistics</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
- <p class="answer" id="stAns" hidden></p>
+ <section class="wc" id="stWord" hidden aria-live="polite">
+  <div class="wt" id="wcTiles"></div>
+  <p class="wp"><span id="wcPos"></span><span id="wcLemma"></span></p>
+  <p class="wd" id="wcDef"></p>
+  <blockquote class="we" id="wcEx"></blockquote>
+  <p class="wo" id="wcOther"></p>
+ </section>
  <div class="stats" id="stNums"></div>
  <h3>Guess distribution</h3>
  <div id="stDist"></div>
@@ -267,7 +286,7 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:1px solid var(--
  <label class="set"><span>Hard mode<small>Revealed hints must be used in later guesses</small></span><input type="checkbox" class="sw" id="sHard"></label>
  <label class="set"><span>Swap Enter and Delete<small>Put Delete on the left of the keyboard</small></span><input type="checkbox" class="sw" id="sSwap"></label>
  <div class="set"><span>Install on your phone<small id="instTxt">Add Fivefold to your Home Screen</small></span><button class="btn alt" id="bHow" style="min-height:40px;font-size:15px">Show me</button></div>
- <p class="fine" style="margin-top:16px">Word lists from SCOWL by Kevin Atkinson et al. Your stats are saved on this device. Daily results, your player name and picture go to the shared leaderboard; your real name and who referred you are visible only to the organiser. Version 8.</p>
+ <p class="fine" style="margin-top:16px">Word lists from SCOWL by Kevin Atkinson et al. Definitions from WordNet, Princeton University. Your stats are saved on this device. Daily results, your player name and picture go to the shared leaderboard; your real name and who referred you are visible only to the organiser. Version 9.</p>
 </div></dialog>
 
 <script src="words.js"></script>
@@ -447,6 +466,30 @@ async function share() {
 // ---------- dialogs ----------
 function show(d) { if (!d.open) d.showModal(); }
 let tick;
+// ---------- word of the game: definition + example ----------
+let DICT = null, dictLoad = null;
+const loadDict = () => dictLoad ||= fetch('defs.json').then(r => r.ok ? r.json() : {}).then(j => DICT = j).catch(() => (dictLoad = null, {}));
+function markWord(text, forms) {
+  let h = esc(text);
+  const re = new RegExp('\\b(' + [...forms].sort((a, b) => b.length - a.length).map(f => f.replace(/e$/, 'e?') + '[a-z]*').join('|') + ')\\b', 'gi');
+  return h.replace(re, '<b>$1</b>');
+}
+async function showWord(done) {
+  const box = $('stWord'), w = game.answer;
+  box.hidden = !done; if (!done) return;
+  box.classList.toggle('lost', game.status !== 'won');
+  $('wcTiles').innerHTML = [...w].map(c => `<span>${esc(c)}</span>`).join('');
+  const e = (DICT || await loadDict())[w];
+  if ($('stWord').hidden || game.answer !== w) return;
+  if (!e) { $('wcPos').textContent = ''; $('wcLemma').textContent = ''; $('wcDef').textContent = 'Definition unavailable offline.'; $('wcEx').innerHTML = ''; $('wcOther').textContent = ''; return; }
+  $('wcPos').textContent = e.p || '';
+  $('wcLemma').textContent = e.l ? e.l : '';
+  $('wcDef').textContent = e.d.charAt(0).toUpperCase() + e.d.slice(1);
+  $('wcEx').innerHTML = markWord(e.e.charAt(0).toUpperCase() + e.e.slice(1), new Set([w, e.l || w]));
+  $('wcOther').textContent = e.o ? 'Also: ' + e.o : '';
+}
+setTimeout(loadDict, 3000);   // warm the cache so it works offline later
+
 function openStats() {
   const s = store.stats || blankStats(), today = dayIndex();
   const streak = s.lastWon && s.last >= today - 1 ? s.streak : 0;
@@ -457,8 +500,7 @@ function openStats() {
   $('stDist').innerHTML = s.dist.map((v, i) => `<div class="bar"><i>${i + 1}</i><span class="${i === curRow ? 'cur' : ''}" style="width:${8 + v / max * 92}%">${v}</span></div>`).join('');
   const done = game.status !== 'play';
   $('stTitle').textContent = done ? (game.status === 'won' ? `Solved in ${game.guesses.length}` : 'So close') : 'Statistics';
-  const ans = $('stAns'); ans.hidden = !done || game.status === 'won';
-  ans.innerHTML = `The word was <b>${game.answer}</b>`;
+  showWord(done);
   $('stCopy').hidden = true;
   const shareBtn = `<button class="btn" id="bShare"><svg viewBox="0 0 24 24"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Share</button>`;
   const left = mode === 'daily'
