@@ -35,12 +35,35 @@ create table if not exists public.private_profiles (
 create table if not exists public.admins (
   id uuid primary key references auth.users on delete cascade
 );
-create or replace function public.is_admin() returns boolean
+-- Admin checks live in a schema the web API doesn't expose, so nobody can call them directly.
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to authenticated;
+create or replace function private.is_admin() returns boolean
   language sql stable security definer set search_path = public
   as $$ select exists (select 1 from public.admins where id = auth.uid()) $$;
-create or replace function public.is_admin_id(uid uuid) returns boolean
+create or replace function private.is_admin_id(uid uuid) returns boolean
   language sql stable security definer set search_path = public
   as $$ select exists (select 1 from public.admins where id = uid) $$;
+revoke all on function private.is_admin(), private.is_admin_id(uuid) from public, anon;
+grant execute on function private.is_admin(), private.is_admin_id(uuid) to authenticated;
+
+-- Even someone bypassing the app can only store what the app itself would:
+-- names are Adjective Animal, pictures are small PNG/JPEG/WebP/GIF, a lost game used all six guesses.
+alter table public.players drop constraint if exists players_name_format,
+  add constraint players_name_format check (name ~ '^[A-Z][a-z]+ [A-Z][a-z]+$');
+alter table public.players drop constraint if exists players_avatar_format,
+  add constraint players_avatar_format check (avatar is null or avatar ~ '^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$');
+alter table public.results drop constraint if exists results_lost_six,
+  add constraint results_lost_six check (won or guesses = 6);
+
+-- Column by column: players can write only these fields (not ids of others, not join dates).
+revoke insert, update on public.players, public.results, public.private_profiles from anon, authenticated;
+revoke all on public.admins from anon, authenticated;
+grant select on public.admins to authenticated;
+grant insert (id, name, avatar), update (id, name, avatar) on public.players to authenticated;
+grant insert (day, player_id, guesses, won, ms) on public.results to authenticated;
+grant insert (id, real_name, referred_by, referrer_id), update (id, real_name, referred_by, referrer_id) on public.private_profiles to authenticated;
 
 alter table public.players enable row level security;
 alter table public.results enable row level security;
@@ -58,6 +81,7 @@ drop policy if exists "admin removes results" on public.results;
 drop policy if exists "write own private" on public.private_profiles;
 drop policy if exists "update own private" on public.private_profiles;
 drop policy if exists "admin reads private" on public.private_profiles;
+drop policy if exists "see own private" on public.private_profiles;
 drop policy if exists "admin edits private" on public.private_profiles;
 drop policy if exists "see own admin row" on public.admins;
 drop policy if exists "admins see admins" on public.admins;
@@ -65,22 +89,27 @@ drop policy if exists "admins see admins" on public.admins;
 create policy "players are public"    on public.players for select using (true);
 create policy "create own player"     on public.players for insert to authenticated with check (id = auth.uid());
 create policy "update own player"     on public.players for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
-create policy "admin edits players"   on public.players for update to authenticated using (public.is_admin());
 -- admins can remove players, but never an admin (so you can't remove yourself)
-create policy "admin removes players" on public.players for delete to authenticated using (public.is_admin() and not public.is_admin_id(id));
+create policy "admin removes players" on public.players for delete to authenticated using (private.is_admin() and not private.is_admin_id(id));
 
 create policy "results are public"    on public.results for select using (true);
-create policy "add own result"        on public.results for insert to authenticated with check (player_id = auth.uid());
-create policy "admin removes results" on public.results for delete to authenticated using (public.is_admin());
+-- only for today (a day either side, for time zones): no filling in past or future boards
+create policy "add own result"        on public.results for insert to authenticated with check (player_id = auth.uid()
+  and day between (current_date - date '2026-01-01') - 1 and (current_date - date '2026-01-01') + 1);
+create policy "admin removes results" on public.results for delete to authenticated using (private.is_admin());
 
 -- players can write their own hidden details but never read anyone's (upserts need no read access)
 create policy "write own private"     on public.private_profiles for insert to authenticated with check (id = auth.uid());
 create policy "update own private"    on public.private_profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
-create policy "admin reads private"   on public.private_profiles for select to authenticated using (public.is_admin());
-create policy "admin edits private"   on public.private_profiles for update to authenticated using (public.is_admin());
+create policy "see own private"       on public.private_profiles for select to authenticated using (id = auth.uid());
+create policy "admin reads private"   on public.private_profiles for select to authenticated using (private.is_admin());
 
 create policy "see own admin row"     on public.admins for select to authenticated using (id = auth.uid());
-create policy "admins see admins"     on public.admins for select to authenticated using (public.is_admin());
+create policy "admins see admins"     on public.admins for select to authenticated using (private.is_admin());
+
+-- the old, publicly callable versions of the admin checks
+drop function if exists public.is_admin();
+drop function if exists public.is_admin_id(uuid);
 
 -- ── Getting your name back after deleting the app ────────────────────
 -- Moving a player to a new sign-in carries their results and private details along.
@@ -100,6 +129,7 @@ create table if not exists public.recovery (
   locked_until timestamptz
 );
 alter table public.recovery enable row level security;
+revoke all on public.recovery from anon, authenticated;
 
 create or replace function public.set_recovery(code text) returns void
   language plpgsql security definer set search_path = public, extensions as $$
@@ -109,6 +139,8 @@ begin
   insert into recovery (id, hash) values (auth.uid(), crypt(lower(code), gen_salt('bf', 8)))
   on conflict (id) do update set hash = excluded.hash, fails = 0, locked_until = null;
 end $$;
+revoke all on function public.set_recovery(text) from public, anon;
+grant execute on function public.set_recovery(text) to authenticated;
 
 -- internal: give old_id's player, results, private details and admin rights to new_id
 create or replace function public._move_player(old_id uuid, new_id uuid) returns void

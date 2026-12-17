@@ -15,10 +15,34 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<link rel="preload" href="fonts/inter-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)document.documentElement.classList.add('app')</script>
 <style>
+/* Inter and Newsreader (SIL Open Font License, see fonts/), served with the app: no third-party requests, and they work offline */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(fonts/inter-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/newsreader-italic.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url(fonts/newsreader-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 :root{color-scheme:light dark;
 --bg:light-dark(#fafaf8,#0d0d0f);--ink:light-dark(#1d1d1f,#f2f2f4);--soft:light-dark(#6e6e73,#9c9ca2);
 --line:light-dark(#dcdce0,#1f1f23);--typed:light-dark(#1d1d1f,#4e4e54);--rule:light-dark(#e6e6e9,#1e1e22);
@@ -383,7 +407,7 @@ window.splashDone = new Promise(done => {
  <label class="set"><span>Swap Enter and Delete<small>Put Delete on the left of the keyboard</small></span><input type="checkbox" class="sw" id="sSwap"></label>
  <div class="set"><span>Install on your phone<small id="instTxt">Add Fivefold to your Home Screen</small></span><button class="btn alt sm" id="bHow">Show me</button></div>
  <div class="set" id="adRow" hidden><span>Admin<small>Players, real names and referrals</small></span><button class="btn alt sm" id="bAdmin">Open</button></div>
- <p class="fine" style="margin-top:20px">Word lists from SCOWL by Kevin Atkinson et al. Definitions from WordNet, Princeton University. Your stats are saved on this device. Daily results, your player name and picture go to the shared leaderboard; your real name and who referred you are visible only to the organiser. Version 15.</p>
+ <p class="fine" style="margin-top:20px">Word lists from SCOWL by Kevin Atkinson et al. Definitions from WordNet, Princeton University. Type: Inter and Newsreader (SIL Open Font License). Your stats are saved on this device. Daily results, your player name and picture go to the shared leaderboard; your real name and who referred you are visible only to the organiser. Version 16.</p>
 </div></dialog>
 
 <script src="words.js"></script>
