@@ -38,6 +38,9 @@ create table if not exists public.admins (
 create or replace function public.is_admin() returns boolean
   language sql stable security definer set search_path = public
   as $$ select exists (select 1 from public.admins where id = auth.uid()) $$;
+create or replace function public.is_admin_id(uid uuid) returns boolean
+  language sql stable security definer set search_path = public
+  as $$ select exists (select 1 from public.admins where id = uid) $$;
 
 alter table public.players enable row level security;
 alter table public.results enable row level security;
@@ -57,12 +60,14 @@ drop policy if exists "update own private" on public.private_profiles;
 drop policy if exists "admin reads private" on public.private_profiles;
 drop policy if exists "admin edits private" on public.private_profiles;
 drop policy if exists "see own admin row" on public.admins;
+drop policy if exists "admins see admins" on public.admins;
 
 create policy "players are public"    on public.players for select using (true);
 create policy "create own player"     on public.players for insert to authenticated with check (id = auth.uid());
 create policy "update own player"     on public.players for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 create policy "admin edits players"   on public.players for update to authenticated using (public.is_admin());
-create policy "admin removes players" on public.players for delete to authenticated using (public.is_admin());
+-- admins can remove players, but never an admin (so you can't remove yourself)
+create policy "admin removes players" on public.players for delete to authenticated using (public.is_admin() and not public.is_admin_id(id));
 
 create policy "results are public"    on public.results for select using (true);
 create policy "add own result"        on public.results for insert to authenticated with check (player_id = auth.uid());
@@ -75,6 +80,7 @@ create policy "admin reads private"   on public.private_profiles for select to a
 create policy "admin edits private"   on public.private_profiles for update to authenticated using (public.is_admin());
 
 create policy "see own admin row"     on public.admins for select to authenticated using (id = auth.uid());
+create policy "admins see admins"     on public.admins for select to authenticated using (public.is_admin());
 
 -- ── Make yourself admin ───────────────────────────────────────────────
 -- Open Fivefold on your phone, pick your player name, then run this
