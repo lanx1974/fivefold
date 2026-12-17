@@ -15,3 +15,13 @@ Edit `src.html`, then run `node build.js` to regenerate `index.html` (this inlin
 Bump `VERSION` in `sw.js` whenever you change a file, so installed copies update.
 
 Word lists come from SCOWL; see WORDLIST-LICENSE.txt.
+
+## Shared leaderboard (Supabase, free)
+1. Create a free project at supabase.com.
+2. Authentication → Sign In / Providers → turn on **Allow anonymous sign-ins**.
+3. SQL Editor → New query → paste `supabase.sql` → Run.
+4. Project Settings → API: copy the Project URL and the anon (public) key into `CLOUD` near the
+   bottom of `src.html`, run `node build.js`, bump `VERSION` in `sw.js`, and push.
+
+Without these, the leaderboard shows this device only. Scores are reported by each phone, so it's
+meant for friends rather than competitions. Free Supabase projects pause after a week without use.
