@@ -82,6 +82,89 @@ create policy "admin edits private"   on public.private_profiles for update to a
 create policy "see own admin row"     on public.admins for select to authenticated using (id = auth.uid());
 create policy "admins see admins"     on public.admins for select to authenticated using (public.is_admin());
 
+-- ── Getting your name back after deleting the app ────────────────────
+-- Moving a player to a new sign-in carries their results and private details along.
+alter table public.results drop constraint if exists results_player_id_fkey,
+  add constraint results_player_id_fkey foreign key (player_id) references public.players(id) on delete cascade on update cascade;
+alter table public.private_profiles drop constraint if exists private_profiles_id_fkey,
+  add constraint private_profiles_id_fkey foreign key (id) references public.players(id) on delete cascade on update cascade;
+alter table public.private_profiles drop constraint if exists private_profiles_referrer_id_fkey,
+  add constraint private_profiles_referrer_id_fkey foreign key (referrer_id) references public.players(id) on delete set null on update cascade;
+
+create extension if not exists pgcrypto with schema extensions;
+-- Five recovery words per player, stored only as a slow one-way hash. No policies: nobody can read it.
+create table if not exists public.recovery (
+  id uuid primary key references public.players(id) on delete cascade on update cascade,
+  hash text not null,
+  fails int not null default 0,
+  locked_until timestamptz
+);
+alter table public.recovery enable row level security;
+
+create or replace function public.set_recovery(code text) returns void
+  language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if auth.uid() is null or not exists (select 1 from players where id = auth.uid()) then raise exception 'no player'; end if;
+  if char_length(code) < 20 then raise exception 'code too short'; end if;
+  insert into recovery (id, hash) values (auth.uid(), crypt(lower(code), gen_salt('bf', 8)))
+  on conflict (id) do update set hash = excluded.hash, fails = 0, locked_until = null;
+end $$;
+
+-- internal: give old_id's player, results, private details and admin rights to new_id
+create or replace function public._move_player(old_id uuid, new_id uuid) returns void
+  language plpgsql security definer set search_path = public as $$
+begin
+  if old_id is null or new_id is null or old_id = new_id then return; end if;
+  delete from players where id = new_id;            -- the stand-in name made on the new install
+  update players set id = new_id where id = old_id; -- results and private details follow
+  update admins set id = new_id where id = old_id;
+end $$;
+revoke all on function public._move_player(uuid, uuid) from public, anon, authenticated;
+
+-- self-service: player name + recovery words. 5 wrong tries locks that name for 15 minutes.
+create or replace function public.restore_player(p_name text, p_code text) returns json
+  language plpgsql security definer set search_path = public, extensions as $$
+declare pid uuid; r public.recovery%rowtype; me uuid := auth.uid();
+begin
+  if me is null then return json_build_object('ok', false, 'why', 'auth'); end if;
+  select id into pid from players where lower(name) = lower(trim(p_name));
+  if pid is null then return json_build_object('ok', false, 'why', 'name'); end if;
+  if pid = me then return json_build_object('ok', false, 'why', 'same'); end if;
+  select * into r from recovery where id = pid;
+  if r.id is null then return json_build_object('ok', false, 'why', 'nocode'); end if;
+  if r.locked_until > now() then return json_build_object('ok', false, 'why', 'locked'); end if;
+  if r.hash <> crypt(lower(trim(p_code)), r.hash) then
+    update recovery set fails = fails + 1,
+      locked_until = case when fails + 1 >= 5 then now() + interval '15 minutes' end where id = pid;
+    return json_build_object('ok', false, 'why', 'code');
+  end if;
+  update recovery set fails = 0, locked_until = null where id = pid;
+  perform _move_player(pid, me);
+  return json_build_object('ok', true,
+    'name', (select name from players where id = me),
+    'avatar', (select avatar from players where id = me),
+    'real_name', (select real_name from private_profiles where id = me));
+end $$;
+revoke all on function public.restore_player(text, text) from public, anon;
+grant execute on function public.restore_player(text, text) to authenticated;
+
+-- for the organiser, in this SQL Editor only: someone lost the app and has no recovery words.
+-- Ask them to open Fivefold, pick any name, and tell you it. Then run:
+--   select public.move_player('Their Old Name', 'The New Name');
+-- and ask them to close and reopen Fivefold.
+create or replace function public.move_player(old_name text, new_name text) returns text
+  language plpgsql security definer set search_path = public as $$
+declare o uuid; n uuid;
+begin
+  select id into o from players where lower(name) = lower(trim(old_name));
+  select id into n from players where lower(name) = lower(trim(new_name));
+  if o is null then return 'No player called ' || old_name; end if;
+  if n is null then return 'No player called ' || new_name; end if;
+  perform _move_player(o, n);
+  return old_name || ' now lives on the phone that had ' || new_name || '. Close and reopen Fivefold there.';
+end $$;
+revoke all on function public.move_player(text, text) from public, anon, authenticated;
+
 -- ── Make yourself admin ───────────────────────────────────────────────
 -- Open Fivefold on your phone, pick your player name, then run this
 -- with your player name in place of 'Your Player Name':

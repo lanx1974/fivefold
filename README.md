@@ -31,3 +31,14 @@ can also see and edit every table in the Supabase dashboard (Table Editor).
 
 Without these, the leaderboard shows this device only. Scores are reported by each phone, so it's
 meant for friends rather than competitions. Free Supabase projects pause after a week without use.
+
+## Getting a player back after the app is deleted
+
+Every player gets five **recovery words** (Menu → Recovery words; also shown once after their first game).
+On a fresh install, *Played before? Restore your name* on the name screen takes the player name and those
+words and brings back the name, picture, results, streak and admin rights. Words are stored only as a
+bcrypt hash; five wrong tries lock that name for 15 minutes.
+
+Someone who never saved their words: ask them to open Fivefold, pick any name, and tell you it. Then in
+Supabase → SQL Editor run `select public.move_player('Their Old Name', 'The New Name');` and ask them to
+close and reopen the app.
