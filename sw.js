@@ -1,15 +1,27 @@
-// Fivefold offline cache. Bump VERSION whenever you change any file.
-const VERSION = 'fivefold-v4';
+// Fivefold offline support.
+// Pages are fetched fresh from the network first (so updates arrive on the next launch)
+// and fall back to the saved copy when offline. Bump VERSION whenever you change a file.
+const VERSION = 'fivefold-v5';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
-self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
+self.addEventListener('install', e => e.waitUntil(
+  caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request).then(res => {
-    if (res.ok && (new URL(e.request.url).origin === location.origin || e.request.url.includes('fonts.g'))) {
-      const copy = res.clone(); caches.open(VERSION).then(c => c.put(e.request, copy));
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url), page = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
+  if (page && url.origin === location.origin) {
+    e.respondWith(fetch(req, { cache: 'no-store' }).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put('index.html', copy)); }
+      return res;
+    }).catch(() => caches.match('index.html')));
+    return;
+  }
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
+    if (res.ok && (url.origin === location.origin || url.hostname.endsWith('gstatic.com') || url.hostname.endsWith('googleapis.com'))) {
+      const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy));
     }
     return res;
-  }).catch(() => caches.match('index.html'))));
+  })));
 });
