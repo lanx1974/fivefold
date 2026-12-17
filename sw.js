@@ -1,7 +1,7 @@
 // Fivefold offline support.
 // Pages are fetched fresh from the network first (so updates arrive on the next launch)
 // and fall back to the saved copy when offline. Bump VERSION whenever you change a file.
-const VERSION = 'fivefold-v7';
+const VERSION = 'fivefold-v8';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
