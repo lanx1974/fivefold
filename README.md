@@ -23,5 +23,11 @@ Word lists come from SCOWL; see WORDLIST-LICENSE.txt.
 4. Project Settings → API: copy the Project URL and the anon (public) key into `CLOUD` near the
    bottom of `src.html`, run `node build.js`, bump `VERSION` in `sw.js`, and push.
 
+5. Make yourself admin: pick your player name in the app, then run the last line of `supabase.sql`
+   (the `insert into public.admins …` line) with your player name. Settings then shows **Admin**.
+
+Real names and referrals live in `private_profiles`, which only admins can read. As project owner you
+can also see and edit every table in the Supabase dashboard (Table Editor).
+
 Without these, the leaderboard shows this device only. Scores are reported by each phone, so it's
 meant for friends rather than competitions. Free Supabase projects pause after a week without use.
