@@ -1,7 +1,7 @@
 // Fivefold offline support.
 // Pages are fetched fresh from the network first (so updates arrive on the next launch)
 // and fall back to the saved copy when offline. Bump VERSION whenever you change a file.
-const VERSION = 'fivefold-v17';
+const VERSION = 'fivefold-v18';
 const FILES = ['./', 'index.html', 'defs.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'fonts/inter-normal.woff2', 'fonts/newsreader-normal.woff2', 'fonts/newsreader-italic.woff2'];
 self.addEventListener('install', e => e.waitUntil(
