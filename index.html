@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Fivefold</title>
 <meta name="claude:search" content="Fivefold is a daily five-letter word-guessing game: you get six tries, and each guess is marked letter by letter as in the right spot, in the word, or absent. It has an on-screen keyboard, a practice mode with unlimited puzzles, hard mode, stats with streaks and a guess chart, and a shareable emoji result grid. Similar to popular daily word puzzles and Mastermind-style games; works as an installable phone web app.">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121214" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d0f" media="(prefers-color-scheme: dark)">
 <meta name="description" content="A daily five-letter word puzzle. Six tries. Share your grid.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -16,278 +16,299 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
 <script>if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)document.documentElement.classList.add('app')</script>
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#121214);--ink:light-dark(#1a1a1b,#f5f5f6);--soft:light-dark(#6e7177,#9a9ca3);
---line:light-dark(#d6d8dc,#3a3a3e);--key:light-dark(#dcdee2,#7d7f86);--kink:light-dark(#1a1a1b,#fff);--panel:light-dark(#ffffff,#1c1c1f);
---hit:light-dark(#5fa95a,#56974f);--near:light-dark(#cfb43f,#b99f3a);--miss:light-dark(#7a7d82,#3b3c40);--on:#fff;--scrim:rgb(0 0 0/.5)}
+--bg:light-dark(#fafaf8,#0d0d0f);--ink:light-dark(#1d1d1f,#f2f2f4);--soft:light-dark(#6e6e73,#9c9ca2);
+--line:light-dark(#dcdce0,#1f1f23);--typed:light-dark(#1d1d1f,#4e4e54);--rule:light-dark(#e6e6e9,#1e1e22);
+--key:light-dark(#ececef,#232328);--gone:light-dark(#b4b4b8,#45454a);--card:light-dark(#ffffff,#161619);
+--hit:light-dark(#4c8c5a,#48855a);--near:light-dark(#b0870f,#a17c17);--miss:light-dark(#87878c,#38383d);--on:#fff;
+--scrim:rgb(0 0 0/.32);--serif:Newsreader,Georgia,'Times New Roman',serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;
- display:flex;flex-direction:column;height:100dvh;
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;
+ display:flex;flex-direction:column;height:100dvh;-webkit-font-smoothing:antialiased;
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
  user-select:none;-webkit-user-select:none;touch-action:manipulation}
-button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
-button:focus-visible{outline:3px solid var(--near);outline-offset:2px}
-header{display:flex;align-items:center;gap:4px;padding:6px 10px;border-bottom:1px solid var(--line)}
-header h1{flex:1;margin:0;font-size:28px;font-weight:800;line-height:1.05;letter-spacing:-.5px;display:flex;align-items:center;gap:8px}
-header h1 i{display:grid;grid-template-columns:repeat(2,9px);gap:2px}
-header h1 i b{width:9px;height:9px;border-radius:2px;background:var(--hit)}
-header h1 i b:nth-child(2),header h1 i b:nth-child(3){background:var(--near)}
-.ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center}
-.ib:hover{background:var(--key)}
-.ib svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.mode{display:flex;justify-content:center;gap:6px;padding:8px 10px 0}
-.mode button{padding:6px 14px;border-radius:99px;font-size:14px;font-weight:500;color:var(--soft);min-height:36px}
-.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.seg{display:flex;background:var(--key);border-radius:10px;padding:3px;gap:2px;flex:none}
-.seg button{padding:6px 12px;border-radius:8px;font-size:14px;font-weight:500;min-height:38px;color:var(--kink)}
-.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.2)}
-main{flex:1;display:grid;place-items:center;padding:10px;overflow:hidden}
-#board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;
- height:min(100%,calc((100vw - 20px)*1.2),420px);aspect-ratio:5/6}
-.row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.t{display:grid;place-items:center;border:2px solid var(--line);border-radius:8px;font-weight:700;
- font-size:clamp(20px,6.5vw,34px);text-transform:uppercase;position:relative}
-.t.f{border-color:var(--soft);animation:pop .1s}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 0 24px;min-height:54px}
+header h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.45px}
+.sub{padding:0 24px;font-size:13px;color:var(--soft);min-height:20px}
+.ib{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;color:var(--ink)}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.me .av{width:32px;height:32px;font-size:12px}
+main{flex:1;display:grid;place-items:center;padding:12px 20px;overflow:hidden}
+#board{display:grid;grid-template-rows:repeat(6,1fr);gap:8px;height:min(100%,calc((100vw - 40px)*1.2),420px);aspect-ratio:5/6}
+.row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.t{display:grid;place-items:center;border:1.5px solid var(--line);border-radius:10px;font-weight:600;
+ font-size:clamp(20px,7vw,30px);text-transform:uppercase;position:relative}
+.t.f{border-color:var(--typed);animation:pop .12s}
 .t.hit,.t.near,.t.miss{border-color:transparent;color:var(--on)}
 .t.hit{background:var(--hit)}.t.near{background:var(--near)}.t.miss{background:var(--miss)}
-.t.hit::after{content:"";position:absolute;left:50%;bottom:9%;width:16%;height:3px;border-radius:2px;background:currentColor;translate:-50%;opacity:.7}
 .t.flip{animation:flip .5s ease-in both}
 .row.shake{animation:shake .45s}
 .t.win{animation:jump .5s ease both}
-@keyframes pop{50%{transform:scale(1.1)}}
+@keyframes pop{50%{transform:scale(1.06)}}
 @keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
 @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-@keyframes jump{40%{transform:translateY(-28%)}70%{transform:translateY(4%)}}
-#kb{padding:0 6px 8px;display:grid;gap:7px;max-width:520px;width:100%;margin:0 auto}
-/* installed app: fill the whole screen (incl. under the status bar) and sit the keyboard just above the home bar */
+@keyframes jump{40%{transform:translateY(-22%)}70%{transform:translateY(3%)}}
+#kb{padding:0 6px 8px;display:grid;gap:8px;max-width:520px;width:100%;margin:0 auto}
+/* installed app: fill the whole screen and sit the keyboard just above the home bar */
 html.app body{position:fixed;inset:0;height:auto;padding-bottom:max(6px,calc(env(safe-area-inset-bottom) - 16px))}
 html.app #kb{padding-bottom:4px}
-html.app .k{height:58px}
-@media (display-mode: standalone){body{position:fixed;inset:0;height:auto;padding-bottom:max(6px,calc(env(safe-area-inset-bottom) - 16px))}#kb{padding-bottom:4px}.k{height:58px}}
+html.app .k{height:56px}
+@media (display-mode: standalone){body{position:fixed;inset:0;height:auto;padding-bottom:max(6px,calc(env(safe-area-inset-bottom) - 16px))}#kb{padding-bottom:4px}.k{height:56px}}
 .kr{display:flex;gap:5px;justify-content:center}
-.k{flex:1;height:56px;border-radius:8px;background:var(--key);color:var(--kink);font-weight:700;font-size:17px;text-transform:uppercase;display:grid;place-items:center;transition:background .2s}
-.k.w{flex:1.5;font-size:13px}
-.k svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
-.k:active{filter:brightness(.88)}
-.k.hit{background:var(--hit);color:var(--on)}.k.near{background:var(--near);color:var(--on)}.k.miss{background:var(--miss);color:var(--on)}
+.k{flex:1;height:54px;border-radius:9px;background:var(--key);color:var(--ink);font-weight:500;font-size:17px;text-transform:uppercase;display:grid;place-items:center;transition:background .25s,color .25s}
+.k.w{flex:1.55}
+.k svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.k:active{filter:brightness(.9)}
+.k.hit{background:var(--hit);color:var(--on)}.k.near{background:var(--near);color:var(--on)}.k.miss{background:transparent;color:var(--gone)}
 .sp{flex:.5}
-#toasts{position:fixed;top:calc(env(safe-area-inset-top) + 70px);left:0;right:0;display:grid;justify-items:center;gap:6px;pointer-events:none;z-index:9}
-.toast{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:500;animation:fade 1.6s forwards}
-.toast.stay{animation:none}
+#toasts{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:0;right:0;display:grid;justify-items:center;gap:6px;pointer-events:none;z-index:9}
+.toast{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:500;font-size:15px;animation:fade 1.6s forwards}
 @keyframes fade{0%{opacity:0;transform:translateY(-6px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
-dialog{border:0;padding:0;background:var(--panel);color:var(--ink);border-radius:18px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 40px);box-shadow:0 20px 60px rgb(0 0 0/.35)}
+/* screens and sheets */
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);max-width:none;max-height:none}
 dialog::backdrop{background:var(--scrim)}
-.dc{padding:22px 20px 20px;overflow:auto;max-height:calc(100dvh - 40px)}
-.dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.dh h2{margin:0;font-size:24px;font-weight:800}
+dialog[open]{animation:rise .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+dialog.full{width:100%;height:100%;margin:0;inset:0}
+dialog.full::backdrop{background:var(--bg)}
+dialog.full .dc{min-height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 24px calc(env(safe-area-inset-bottom) + 24px)}
+dialog.sheet{width:100%;margin:auto 0 0;border-radius:26px 26px 0 0;max-height:92dvh;background:var(--card)}
+dialog.sheet .dc{padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);max-height:92dvh}
+.dc{overflow:auto;height:100%}
+@media(min-width:600px){
+ dialog.full,dialog.sheet{width:440px;height:auto;max-height:calc(100dvh - 48px);margin:auto;border-radius:26px;background:var(--card);box-shadow:0 24px 70px rgb(0 0 0/.25)}
+ dialog.full::backdrop{background:var(--scrim)}
+ dialog.full .dc,dialog.sheet .dc{min-height:0;max-height:calc(100dvh - 48px);padding:16px 28px 28px}}
+.dh{display:flex;align-items:center;justify-content:space-between;min-height:52px;gap:12px;margin-right:-12px}
+.dh h2{margin:0;font-size:28px;font-weight:700;letter-spacing:-.6px}
+.cap{margin:0;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 8px}
 dialog p{margin:.5em 0}
-.ex{display:grid;grid-template-columns:repeat(5,44px);gap:5px;margin:10px 0 4px}
-.ex .t{height:44px;font-size:22px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;margin:6px 0 16px}
-.stats b{display:block;font-size:32px;font-weight:800;line-height:1.1}
-.stats span{font-size:13px;color:var(--soft)}
-h3{font-size:15px;margin:14px 0 8px}
-.bar{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:14px}
-.bar i{font-style:normal;width:12px;text-align:right}
-.bar span{background:var(--miss);color:var(--on);padding:2px 8px;text-align:right;border-radius:4px;min-width:26px;font-weight:700}
-.bar span.cur{background:var(--hit)}
-.end{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
-.cd{text-align:center}.cd small{display:block;color:var(--soft);font-size:13px}.cd b{font-size:26px;font-variant-numeric:tabular-nums}
-.btn{background:var(--hit);color:#fff;border-radius:12px;font-weight:700;min-height:50px;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px}
-.btn.alt{background:var(--key);color:var(--ink)}
-.btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
-.wc{margin:0 0 18px;padding:16px;border-radius:16px;background:color-mix(in srgb,var(--hit) 10%,var(--panel));border:1px solid color-mix(in srgb,var(--hit) 30%,transparent)}
-.wc.lost{background:color-mix(in srgb,var(--miss) 12%,var(--panel));border-color:var(--line)}
-.wt{display:flex;gap:5px;margin:0 0 10px}
-.wt span{width:40px;height:40px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:22px;text-transform:uppercase;color:#fff;background:var(--hit)}
-.wc.lost .wt span{background:var(--miss)}
-.wp{margin:0;font-size:14px;color:var(--soft);font-style:italic;display:flex;gap:10px}
-.wp span:last-child:not(:empty)::before{content:"from ";font-style:normal}
-.wd{margin:4px 0 10px;font-size:18px;line-height:1.35;font-weight:500}
-.we{margin:0;padding:0 0 0 12px;border-left:3px solid var(--hit);font-size:16px;color:var(--ink);font-style:italic}
-.wc.lost .we{border-color:var(--miss)}
-.we b{font-style:normal;font-weight:700}
-.wo{margin:10px 0 0;font-size:14px;color:var(--soft)}
+.ex{display:grid;grid-template-columns:repeat(5,44px);gap:6px;margin:12px 0 4px}
+.ex .t{height:44px;font-size:21px}
+/* results */
+.word{flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:12px 0 28px}
+.word[hidden]{display:none}
+.wt{display:flex;gap:6px}
+.wt span{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-weight:600;font-size:14px;text-transform:uppercase;color:#fff;background:var(--hit)}
+.word.lost .wt span{background:var(--miss)}
+.wn{margin:0;font:400 64px/1 var(--serif);letter-spacing:-1.5px;overflow-wrap:anywhere}
+.wp{margin:10px 0 0;font:italic 17px/1.3 var(--serif);color:var(--soft);display:flex;gap:10px}
+.wp span:last-child:not(:empty)::before{content:"from "}
+.wd{margin:0;font:400 22px/1.38 var(--serif)}
+.we{margin:0;font:italic 18px/1.45 var(--serif);color:var(--soft)}
+.we::before{content:"“"}.we::after{content:"”"}.we:empty{display:none}
+.we b{font-weight:500;color:var(--ink)}
+.wo{margin:0;font-size:14px;color:var(--soft)}
 .wo:empty{display:none}
-.answer{font-size:15px;color:var(--soft);text-align:center;margin:0 0 8px}
-.answer b{color:var(--ink);letter-spacing:2px;text-transform:uppercase}
-.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.big{margin:24px 0 8px;font-size:28px;font-weight:700;letter-spacing:-.6px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;border-top:1px solid var(--rule);padding-top:18px}
+.stats b{display:block;font-size:22px;font-weight:600;letter-spacing:-.3px;font-variant-numeric:tabular-nums;line-height:1.2}
+.stats span{font-size:12px;color:var(--soft)}
+.end{display:grid;gap:12px;margin-top:28px;justify-items:center}
+.cd{margin:0;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.btn{width:100%;background:var(--ink);color:var(--bg);border-radius:27px;font-weight:600;min-height:54px;padding:0 20px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px}
+.btn.alt{background:var(--key);color:var(--ink)}
+.btn.sm{width:auto;min-height:36px;padding:0 14px;font-size:14px;border-radius:18px}
+.btn:disabled{opacity:.5}
+.link{min-height:44px;padding:0 12px;border-radius:22px;font-weight:500;font-size:15px;display:inline-flex;align-items:center;gap:8px;color:var(--ink)}
+.link svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* menu */
+.menu{list-style:none;margin:0;padding:0}
+.menu button{width:100%;display:flex;align-items:center;gap:14px;min-height:52px;font-size:17px;text-align:left;border-bottom:1px solid var(--rule)}
+.menu li:last-child button{border-bottom:0}
+.menu svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--soft);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.who{display:flex;align-items:center;gap:14px;padding:6px 0 16px;border-bottom:1px solid var(--rule)}
+.who b{display:block;font-size:17px;font-weight:600}
+.who span{flex:1}
+.who small{color:var(--soft);font-size:13px}
+/* settings */
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--rule)}
 .set small{display:block;color:var(--soft);font-size:13px}
-.sw{appearance:none;width:52px;height:32px;border-radius:99px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .2s}
-.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:translate .2s}
+.seg{display:flex;background:var(--key);border-radius:10px;padding:3px;gap:2px;flex:none}
+.seg button{padding:6px 12px;border-radius:8px;font-size:14px;font-weight:500;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgb(0 0 0/.15)}
+.sw{appearance:none;width:51px;height:31px;border-radius:99px;background:var(--key);position:relative;flex:none;cursor:pointer;transition:background .2s;margin:0}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.2);transition:translate .2s}
 .sw:checked{background:var(--hit)}.sw:checked::after{translate:20px}
-.sw:focus-visible{outline:3px solid var(--near);outline-offset:2px}
-textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:10px;margin-top:10px}
+.sw:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:12px;background:var(--key);color:var(--ink);padding:12px;margin-top:12px}
 .fine{font-size:13px;color:var(--soft)}
-#dInst .dc{padding-top:0}
-.hs{margin:0 -20px 18px;padding:20px 20px 16px;background:light-dark(#eef4ec,#1a2219);display:grid;grid-template-columns:repeat(4,44px);gap:12px 16px;justify-content:center;border-radius:18px 18px 0 0}
-.hs i{width:44px;height:44px;border-radius:11px;background:light-dark(#d6ddd4,#2c352b)}
-.hs i.me{background:#121214;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:8px;animation:land .7s .35s cubic-bezier(.3,1.5,.5,1) both;box-shadow:0 6px 18px rgb(0 0 0/.25)}
+.fine a{color:inherit}
+/* install sheet */
+.hs{margin:0 -20px 18px;padding:20px 20px 16px;display:grid;grid-template-columns:repeat(4,44px);gap:12px 16px;justify-content:center}
+.hs i{width:44px;height:44px;border-radius:11px;background:var(--key)}
+.hs i.me{background:#0d0d0f;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:8px;animation:land .7s .35s cubic-bezier(.3,1.5,.5,1) both;box-shadow:0 6px 18px rgb(0 0 0/.25)}
 .hs i.me b{border-radius:3px;background:var(--hit)}.hs i.me b:nth-child(2),.hs i.me b:nth-child(3){background:var(--near)}
 @keyframes land{0%{opacity:0;transform:translateY(-40px) scale(.6)}100%{opacity:1;transform:none}}
-#dInst h2{font-size:24px;line-height:1.1;margin:0 0 6px}
-#dInst .lede{color:var(--soft);margin:0 0 16px}
-.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}
-.steps li{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start;counter-increment:s}
-.steps li::before{content:counter(s);width:32px;height:32px;border-radius:50%;background:var(--hit);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px}
+#dInst h2{font-size:26px;letter-spacing:-.5px;line-height:1.1;margin:0 0 6px}
+#dInst .lede{color:var(--soft);margin:0 0 18px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;counter-increment:s}
+.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:600;font-size:14px}
 .steps small{display:block;color:var(--soft);font-size:13px;margin-top:2px}
-.glyph{display:inline-flex;vertical-align:-4px;width:22px;height:22px;border-radius:6px;background:var(--key);color:var(--kink);place-items:center;margin:0 2px}
+.glyph{display:inline-flex;vertical-align:-4px;width:22px;height:22px;border-radius:6px;background:var(--key);place-items:center;margin:0 2px}
 .glyph svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.perks{display:flex;flex-wrap:wrap;gap:6px 14px;margin:16px 0 0;font-size:13px;color:var(--soft)}
-.perks span::before{content:"✓ ";color:var(--hit);font-weight:700}
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
-.fine a{color:inherit}
-.av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff;background:var(--miss);overflow:hidden}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px}
+/* players */
+.av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:600;font-size:13px;color:var(--ink);background:var(--key);overflow:hidden}
 .av img{width:100%;height:100%;object-fit:cover}
-.av.big{width:96px;height:96px;font-size:34px}
-.who{display:flex;align-items:center;gap:12px;padding:6px 0 14px;border-bottom:1px solid var(--line)}
-.who b{display:block;font-size:18px}
-.who span{flex:1}
+.av.big{width:132px;height:132px;font-size:40px;font-weight:500}
 #dName .dc{text-align:center}
-#dName h2{font-size:26px;line-height:1.1;margin:4px 0 6px}
-.pickav{position:relative;width:96px;margin:6px auto 4px}
-.pickav button{position:absolute;right:-4px;bottom:-4px;width:36px;height:36px;border-radius:50%;background:var(--hit);color:#fff;display:grid;place-items:center;border:3px solid var(--panel)}
-.pickav svg,.chip svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.cur{font-size:28px;font-weight:800;margin:10px 0 12px;line-height:1.1}
-.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.chip{border:2px solid var(--line);border-radius:99px;padding:6px 14px;min-height:44px;font-weight:500;font-size:15px}
-.chip[aria-pressed=true]{border-color:var(--hit);background:color-mix(in srgb,var(--hit) 14%,transparent)}
-.chip.ic{display:inline-flex;align-items:center;gap:6px;color:var(--soft)}
-.paste{margin:14px 0 0;border:2px dashed var(--line);border-radius:14px;padding:12px;font-size:14px;color:var(--soft);min-height:48px;outline:none;-webkit-user-select:text;user-select:text;text-align:center;caret-color:transparent}
-.paste:focus{border-color:var(--hit)}
-.paste img{max-height:40px}
-.err{color:#d0453a;font-size:14px;min-height:20px;margin:8px 0 0}
-.wide{width:100%;margin-top:12px}
-.tabs{display:flex;background:var(--key);border-radius:10px;padding:3px;gap:2px;margin:0 0 12px}
-.tabs button{flex:1;padding:6px;border-radius:8px;font-size:14px;font-weight:500;min-height:38px;color:var(--kink)}
-.tabs button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.2)}
-.lb{list-style:none;margin:0;padding:0}
-.lb li{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:12px}
-.lb li.me{background:color-mix(in srgb,var(--hit) 14%,transparent)}
-.lb .rk{width:22px;text-align:center;font-weight:700;color:var(--soft);flex:none}
-.lb .nm{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lb .nm small{display:block;color:var(--soft);font-size:13px;font-weight:400}
-.lb .sc{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-.lb .sc small{display:block;color:var(--soft);font-size:13px;font-weight:400}
-.lb .first .rk{color:var(--near)}
-.note{color:var(--soft);font-size:14px;text-align:center;margin:14px 0 0}
-.fld{display:block;text-align:start;margin:12px 0 0;font-size:14px;font-weight:500}
-.fld input{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;font-weight:400;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);-webkit-user-select:text;user-select:text}
-.fld input:focus{outline:2px solid var(--hit);outline-offset:0;border-color:transparent}
-.priv{font-size:13px;color:var(--soft);text-align:start;margin:8px 0 0;display:flex;gap:6px}
-.priv svg{width:16px;height:16px;flex:none;margin-top:2px;fill:none;stroke:currentColor;stroke-width:2}
+.nmtop{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 0 24px}
+.pickav{position:relative}
+.pickav .plus{position:absolute;right:4px;bottom:4px;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 0 0 4px var(--bg);pointer-events:none}
+.pickav .plus svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.nmlead{margin:36px 0 6px!important;font-size:15px;color:var(--soft)}
+.nmcur{outline:none;margin:0;font-size:36px;font-weight:700;letter-spacing:-.9px;line-height:1.1}
+.nmacts{display:flex;gap:4px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.paste{min-height:44px;padding:0 14px;border-radius:22px;display:inline-flex;align-items:center;font-weight:500;font-size:15px;color:var(--soft);outline:none;-webkit-user-select:text;user-select:text;caret-color:transparent;cursor:pointer}
+.paste:focus{background:var(--key);color:var(--ink)}
+.paste img{max-height:32px}
+.fld{display:block;text-align:start;margin:0 0 8px 4px;font-size:13px;color:var(--soft)}
+.inp{display:block;width:100%;font:inherit;font-size:17px;padding:0 18px;height:54px;border:0;border-radius:14px;background:var(--key);color:var(--ink);-webkit-user-select:text;user-select:text}
+.inp:focus{outline:2px solid var(--ink);outline-offset:0}
+.priv{font-size:13px;line-height:1.45;color:var(--soft);text-align:start;margin:8px 4px 0!important}
+.err{color:#c9372c;font-size:14px;min-height:20px;margin:8px 0 4px!important}
+.wide{width:100%}
+/* leaderboard */
+.tabs{display:flex;gap:22px;margin:4px 0 6px}
+.tabs button{min-height:44px;font-size:15px;font-weight:500;color:var(--soft)}
+.tabs button[aria-pressed=true]{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--ink)}
+.lb{list-style:none;margin:0;padding:0;flex:1}
+.lb li,.pin{display:flex;align-items:center;gap:14px;min-height:64px;border-bottom:1px solid var(--rule)}
+.lb li.me{font-weight:600}
+.lb .rk,.pin .rk{width:22px;font-size:15px;color:var(--soft);flex:none;font-variant-numeric:tabular-nums}
+.lb .nm,.pin .nm{flex:1;font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm small{display:block;color:var(--soft);font-size:13px;font-weight:400}
+.lb .sc,.pin .sc{text-align:right;font-size:15px;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+#lbMe{position:sticky;bottom:0}
+.pin{border:0;margin:12px -12px 0;padding:0 12px;border-radius:18px;background:var(--key)}
+.pin .nm,.pin .sc,.pin .rk{color:var(--ink);font-weight:600}
+.pin .av{background:var(--ink);color:var(--bg)}
+.note{color:var(--soft);font-size:13px;text-align:center;margin:16px 0 0}
+/* admin */
 .adm{list-style:none;margin:0;padding:0}
-.adm li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
-.adm .nm{font-weight:700}
+.adm li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule)}
+.adm .nm{font-weight:600}
 .adm dl{grid-column:2/4;margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:14px}
 .adm dt{color:var(--soft)}.adm dd{margin:0;overflow-wrap:anywhere}
-.rm{font-size:14px;color:#d0453a;padding:8px 10px;border-radius:8px;min-height:40px}
-.rm.sure{background:#d0453a;color:#fff}
+.rm{font-size:14px;color:#c9372c;padding:8px 10px;border-radius:8px;min-height:40px}
+.rm.sure{background:#c9372c;color:#fff}
 .tag{font-size:13px;color:var(--soft);padding:6px 10px;border-radius:8px;background:var(--key)}
 .sumline{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin:0 0 6px}
 .sumline b{color:var(--ink)}
-@media(max-height:640px){.k{height:48px}#board{gap:4px}.row{gap:4px}}
+@media(max-height:680px){.k{height:46px}#board,.row{gap:6px}.wn{font-size:52px}.word{gap:14px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header>
- <button class="ib" id="bHelp" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.8-2.5 2.3-2.5 4"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg></button>
- <h1><i aria-hidden="true"><b></b><b></b><b></b><b></b></i>Fivefold</h1>
- <button class="ib" id="bBoard" aria-label="Leaderboard"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></button>
- <button class="ib" id="bStats" aria-label="Statistics"><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-5"/></svg></button>
- <button class="ib" id="bSet" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+ <h1>Fivefold</h1>
+ <button class="ib me" id="bMe" aria-label="Menu"><span class="av" id="meAv"></span></button>
 </header>
-<div class="mode" role="group" aria-label="Game mode">
- <button id="mDaily" aria-pressed="true">Daily</button>
- <button id="mFree" aria-pressed="false">Practice</button>
-</div>
+<div class="sub" id="sub"></div>
 <main><div id="board" role="grid" aria-label="Guesses"></div></main>
 <div id="kb" aria-label="Keyboard"></div>
 <div id="toasts" aria-live="polite"></div>
 
-<dialog id="dHelp"><div class="dc">
- <div class="dh"><h2>How to play</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<dialog id="dMenu" class="sheet" aria-label="Menu"><div class="dc">
+ <div class="grab" aria-hidden="true"></div>
+ <div class="who"><div class="av" id="setAv"></div><span><b id="setName"></b><small>Your player name</small></span><button class="btn alt sm" id="bEditMe">Edit</button></div>
+ <ul class="menu">
+  <li><button data-go="board"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Leaderboard</button></li>
+  <li><button data-go="stats"><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-5"/></svg>Statistics</button></li>
+  <li><button data-go="mode" id="bMode"><svg viewBox="0 0 24 24"><path d="M3 7h12l-3-3M21 17H9l3 3"/></svg><span id="modeTxt">Practice</span></button></li>
+  <li><button data-go="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .8c0 1.8-2.5 2.2-2.5 4"/><path d="M12 17.2h.01"/></svg>How to play</button></li>
+  <li><button data-go="share" id="bShareApp"><svg viewBox="0 0 24 24"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>Share Fivefold</button></li>
+  <li><button data-go="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button></li>
+ </ul>
+</div></dialog>
+
+<dialog id="dHelp" class="full" aria-labelledby="hpH"><div class="dc">
+ <div class="dh"><h2 id="hpH">How to play</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
  <p>Find the hidden five-letter word in six tries. After each guess, every tile shows how close you were.</p>
  <div class="ex"><div class="t hit">c</div><div class="t">r</div><div class="t">a</div><div class="t">n</div><div class="t">e</div></div>
  <p><b>Green</b>: the letter is in the word, in that exact spot.</p>
  <div class="ex"><div class="t">s</div><div class="t">t</div><div class="t near">o</div><div class="t">r</div><div class="t">m</div></div>
  <p><b>Yellow</b>: the letter is in the word, but in a different spot.</p>
  <div class="ex"><div class="t">p</div><div class="t">l</div><div class="t">u</div><div class="t miss">m</div><div class="t">b</div></div>
- <p><b>Grey</b>: the letter isn't in the word.</p>
- <p class="fine">A new Daily word arrives at midnight. Practice gives you unlimited random words and doesn't count towards your stats.</p>
+ <p><b>Grey</b>: the letter isn't in the word. On the keyboard, letters you've ruled out fade away.</p>
+ <p class="fine">A new word arrives at midnight. Practice, in the menu, gives you unlimited words and doesn't count towards your stats.</p>
 </div></dialog>
 
-<dialog id="dStats"><div class="dc">
- <div class="dh"><h2 id="stTitle">Statistics</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
- <section class="wc" id="stWord" hidden aria-live="polite">
+<dialog id="dStats" class="full" aria-label="Results"><div class="dc">
+ <div class="dh"><p class="cap" id="stCap"></p><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <section class="word" id="stWord" hidden aria-live="polite">
   <div class="wt" id="wcTiles"></div>
-  <p class="wp"><span id="wcPos"></span><span id="wcLemma"></span></p>
+  <div><h2 class="wn" id="wcWord"></h2><p class="wp"><span id="wcPos"></span><span id="wcLemma"></span></p></div>
   <p class="wd" id="wcDef"></p>
   <blockquote class="we" id="wcEx"></blockquote>
   <p class="wo" id="wcOther"></p>
  </section>
+ <h2 class="big" id="stTitle">Statistics</h2>
  <div class="stats" id="stNums"></div>
- <h3>Guess distribution</h3>
- <div id="stDist"></div>
  <div id="stEnd"></div>
  <textarea id="stCopy" rows="8" readonly hidden aria-label="Result to copy"></textarea>
 </div></dialog>
 
-<dialog id="dInst" aria-labelledby="instH"><div class="dc">
+<dialog id="dInst" class="sheet" aria-labelledby="instH"><div class="dc">
  <div class="hs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i class="me"><b></b><b></b><b></b><b></b></i><i></i><i></i></div>
  <h2 id="instH">Keep Fivefold on your phone</h2>
  <p class="lede" id="instLede">Add it to your Home Screen and it opens like an app, full screen, one tap away.</p>
  <ol class="steps" id="instSteps"></ol>
- <div class="perks"><span>Works offline</span><span>Keeps your streak</span><span>No app store</span></div>
  <div class="acts"><button class="btn alt" data-close>Not now</button><button class="btn" id="instGo">Got it</button></div>
 </div></dialog>
 
-<dialog id="dName" aria-labelledby="nmH"><div class="dc">
- <div class="pickav"><div class="av big" id="nmAv"></div><button id="nmPhoto" aria-label="Choose a picture"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>
- <h2 id="nmH">Pick your player name</h2>
- <p class="fine" style="margin:0">This is how you’ll appear on the leaderboard.</p>
- <div class="cur" id="nmCur" aria-live="polite"></div>
- <div class="chips" id="nmChips"></div>
- <div class="chips" style="margin-top:8px"><button class="chip ic" id="nmMore"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16m0 5v-5h5"/></svg>More names</button></div>
- <div class="paste" id="nmPaste" contenteditable="true" inputmode="none" aria-label="Paste or insert your Memoji here">Add your Memoji: tap here, then paste one, or open the emoji keyboard and tap a Memoji sticker</div>
+<dialog id="dName" class="full" aria-labelledby="nmCur"><div class="dc">
+ <div class="dh" id="nmHead"><span></span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="nmtop">
+  <div class="pickav"><button class="av big" id="nmAv" aria-label="Choose a picture"></button><span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
+  <p class="nmlead">You’ll play as</p>
+  <h2 class="nmcur" id="nmCur" aria-live="polite" tabindex="-1" autofocus></h2>
+  <div class="nmacts">
+   <button class="link" id="nmMore"><svg viewBox="0 0 24 24"><path d="M3 7h12l-3-3M21 17H9l3 3"/></svg>Shuffle</button>
+   <div class="paste" id="nmPaste" contenteditable="true" inputmode="none" aria-label="Paste a Memoji here">Paste a Memoji</div>
+  </div>
+ </div>
  <input type="file" id="nmFile" accept="image/*" hidden>
- <label class="fld">Your name<input id="nmReal" autocomplete="name" maxlength="60" placeholder="e.g. Sam Taylor"></label>
- <label class="fld">Who told you about Fivefold?<input id="nmRef" maxlength="60" placeholder="Their name or player name"></label>
- <p class="priv"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Your name and who told you stay private: only the game’s organiser can see them. Other players only see your player name and picture.</p>
+ <label class="fld" for="nmReal">Your real name</label>
+ <input class="inp" id="nmReal" autocomplete="name" maxlength="60" placeholder="First and last name">
+ <p class="priv">Private. Only the organiser sees it, never other players.</p>
  <p class="err" id="nmErr" aria-live="polite"></p>
- <button class="btn wide" id="nmGo">Let’s play</button>
+ <button class="btn" id="nmGo">Start playing</button>
 </div></dialog>
 
-<dialog id="dBoard" aria-labelledby="lbH"><div class="dc">
+<dialog id="dBoard" class="full" aria-labelledby="lbH"><div class="dc">
  <div class="dh"><h2 id="lbH">Leaderboard</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
  <div class="tabs" role="group" aria-label="Leaderboard period"><button data-lb="today" aria-pressed="true">Today</button><button data-lb="all" aria-pressed="false">All time</button></div>
  <ol class="lb" id="lbList"></ol>
+ <div id="lbMe"></div>
  <p class="note" id="lbNote"></p>
 </div></dialog>
 
-<dialog id="dAdmin" aria-labelledby="adH"><div class="dc">
+<dialog id="dAdmin" class="full" aria-labelledby="adH"><div class="dc">
  <div class="dh"><h2 id="adH">Players</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
  <div class="sumline" id="adSum"></div>
  <ul class="adm" id="adList"></ul>
  <p class="note" id="adNote"></p>
 </div></dialog>
 
-<dialog id="dSet"><div class="dc">
- <div class="dh"><h2>Settings</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
- <div class="who"><div class="av" id="setAv"></div><span><b id="setName"></b><small class="fine">Your player name</small></span><button class="btn alt" id="bEditMe" style="min-height:40px;font-size:15px">Edit</button></div>
- <div class="set" id="adRow" hidden><span>Admin<small>Players, real names and referrals</small></span><button class="btn alt" id="bAdmin" style="min-height:40px;font-size:15px">Open</button></div>
- <div class="set"><span>Share Fivefold<small>Send the game to a friend</small></span><button class="btn" id="bShareApp" style="min-height:40px;font-size:15px">Share</button></div>
- <div class="set"><span>Theme<small>Auto follows your phone’s light or dark setting</small></span><div class="seg" role="group" aria-label="Theme"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
+<dialog id="dSet" class="full" aria-labelledby="setH"><div class="dc">
+ <div class="dh"><h2 id="setH">Settings</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="set"><span>Theme<small>Auto follows your phone</small></span><div class="seg" role="group" aria-label="Theme"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
  <label class="set"><span>Hard mode<small>Revealed hints must be used in later guesses</small></span><input type="checkbox" class="sw" id="sHard"></label>
  <label class="set"><span>Swap Enter and Delete<small>Put Delete on the left of the keyboard</small></span><input type="checkbox" class="sw" id="sSwap"></label>
- <div class="set"><span>Install on your phone<small id="instTxt">Add Fivefold to your Home Screen</small></span><button class="btn alt" id="bHow" style="min-height:40px;font-size:15px">Show me</button></div>
- <p class="fine" style="margin-top:16px">Word lists from SCOWL by Kevin Atkinson et al. Definitions from WordNet, Princeton University. Your stats are saved on this device. Daily results, your player name and picture go to the shared leaderboard; your real name and who referred you are visible only to the organiser. Version 10.</p>
+ <div class="set"><span>Install on your phone<small id="instTxt">Add Fivefold to your Home Screen</small></span><button class="btn alt sm" id="bHow">Show me</button></div>
+ <div class="set" id="adRow" hidden><span>Admin<small>Players, real names and referrals</small></span><button class="btn alt sm" id="bAdmin">Open</button></div>
+ <p class="fine" style="margin-top:20px">Word lists from SCOWL by Kevin Atkinson et al. Definitions from WordNet, Princeton University. Your stats are saved on this device. Daily results, your player name and picture go to the shared leaderboard; your real name and who referred you are visible only to the organiser. Version 11.</p>
 </div></dialog>
 
 <script>const ANSWERS="slothmakerllamaodderorganuntiesnakefieryshirkmuterbulkybasilbunnybrainblurbquickwinchshameforcedrylybrokefelonscootgrinderasestairskeinchiliunmanspanknasalsetupusurplinenbeingweavevirusswarmcargohatchbleatdaisyrogueashenfurorsmirktractnewsyminersleetfiftydoingsloshsprigfetchswoopswirlstintstripbenchpronepureeexpelgeniepurerdizzyclingsafercroonclungendowsolidpilotawfulhasteblimponsetleachbasicwidthbatonyeastacutethingnewlycoastpastychordsworecoralessayvigormediaroughpastaalibisalvoprobeivorysunupmenusfiverchalkbrawncreamamblepridebloodgourdwedgeboxerwaistuniteredidstoicamendcharmampleawingcheapgougestoutleakyfleshnightthumbsarispaneliglooreadyfrocksnoutpioustrollproxyjuicyburlyauditboguslyinglustyletupmeterdepthouncestinkgauzerenewhingepressbravoquarttoastfloraslaveafootshrewgaugesouthsticksweatlogicundueferryporchargueflourghostensuevaporbrickeaselthicksuedechurnstrapscaldreachprudeeeriealterstorkyouthshinevilerenactnuttyvillafocusenterhouseolderunsayheardtweetwreakclaimdebugripensirenpagangratemournwringalphafattywidowfunnygriefcactipolypmunchswishblurtarsonharemrealmalleywordycheckchunkpriortraitgoingloonydensethankcadreblesspinchprunecourtlunchdaddynevershaftrousefrozepluckhabittradenudgevodkastoryarenawindywhirlgnarlchaffmayordriftsaladrawerkhakimidstslimytrickflintreactrivalcrazyloftystoopstiltvisortulipmangyworsegranttinnywritespurnarrayeatenwristharshmoundlurchallownursedatumdrillservetattypennyslierrerunsplatspacefuzzytwangloosedimerpithyclassqueryslimemaniaaparthillyshoutgrandnoosevalueplatestankalongbarerdivanplantkneltscalpsightslungscaleuddergloomminusagentratiobuiltsheafcolonstareplushquietboastscoffspeakclowncolicsmotethrowhippyharrybrooksuavelabelfeastlungecrudetotalsepianappytenetberthquilldimlyimplygamutbreadmuddyinsetouterhurrywaterbakerwackyweedycandylagercrampscuffmatteprawntitlekiwisfoyermauvespearspellrelicmoldysmellbridejokerteachtouchlotusevictomegawholeasideguessnervepenaldeathdryerelitequeercinchfrankbonusluridsniffetherwrungcoachrigordenimqueenrougegailychirpbluffnadirsewerstoleshadegravemeatymodelkioskleasthuskycacheradarjuiceslainhonorhappytepidabideenvoyflungmetalrivercatchsteakjauntrhinoflairleafytemporeigndwellclothrelayninthspentslateclangtakenbraidstackpalerloyalgnashnavalindexserumluckygraphsnarehardysteelmiserperchchewyemberunifycrestlayersnowyshootsharktorsogrouplucidsparegrapeplankdozenorderstateflingpieceemptyroyaloctallyricmotelgoofycleattempttrulycrazefancyriserjazzygiantsulkyfountshadyriderbanalchoseerrormerryapingbleakboothchoreranchflushlowlyaromascoldbloatcliffspendweestsavorstartblowntracewomenalienerodedrownfreerlividwhackhomeysevercraneforgearoseknownbluersmallspillwhalepixieundidgavelfirstworstsweepdrinkvinylcaperfriskmelonincurerectminceshinylunarcrassamitymountrumorsparkmanorlobbythrewscoredirersleptstrutsnoresandypeskydollyroachbumpydranksolvecageycrashgooeyseedyanglepetalcrushfreakstunghoneyurbanspatedallyresetmotifbesetswiftvenomgleanepochabbeyfairypansytimerniftyhavoclemoneaterforumcrackaftercrowdcadetcannyhyenaidiotpudgystockcurrygraspaboutroomyothertreateveryaxiomsallywieldyokelframeyuccaslinkcloutpivotstealtrawllimitjurortowelwhilefocaltallygivenpoppystampparkatunichumorspinecheerabodehandyfinernovelcloseenjoyfreshbrothswornmercysmeltclockpouchpayeroftensniperifercasterattyfabledebitmooseunionscornoasispitchcurlyicierstonyworthsnortslylytenseswillfluidstaleflamefrothspasmhovercryptabuseleverlocalslakenavelsigmatrackmatcharrowbroombudgepatiowhoopejectdressmachobluntsorerenemagummyheathwhiffswordfewerstalklousepursedonorhugermirthlithesillygustyfeverbeliemilkystuntannoyhitchvogueawokeniecedecaytokenglassdebuttabbyclimbproofsushirivettorchusherchickglovewhinestunksedananticscrubicingtablefurrychantparchtrumpbasercameofilchleashslidescrewamisslapelbeginelbowequipberrysonartightscrapsmocksixthbloomequalcrawlbargeliverstaffbroiledgercommagulchdweltslurpgruelsplitlaxerdealtskiffprimebornebulgethreeeightditchcubicsalongnomerulerpaperwoodysurlywastediarywinceknockbrinetonnecleftblinkmetrofeignquashpandabuyermangochartprimpbigotravelcamelbroodthiefgaudyinterauralguiltfrostshapeeagertigergirthsaunagruffshardtepeetrillduskycloaklibelsagerheistvitaljointsteamsliceboozeaudiorevelaxingdirtynewerchoketildenastytweakhollyliventrainusagewagerrallybalmyflukerepellaughplaidfightclackshoneheftybaconpietynoiseadobesmashlinersnidecigarlargealoudcuriogableflakehumidcomicladlecrispmuggyhaikufrontcocoaadeptshowntoughozonekittylingotaintblindvistasheenbrownearlysmartfloorcanonreplycluckissuegroanbushytrialgleamwreckskirttackyfizzydingybrushriskyalbumpeonythirdgullymoneypulsewrotebastebrinyworldflickmightneighalgaemustygustousualsaberstingforthprowlcouchinputabateedictaloofcometallaybatcheventearthtruststrewchidesoundcovetpapalstraybunchloserthornstumpmaximblondspoofchoirfloodswearmoweraspendelislatexglosstriteroastshakyrabbicheatalignduvetactoremailblastlimbodanceceaseremitguileswipeclonebosomrapidsharpavertcountpagerscourtaxispsalmtroutbotchdeferflocklaterheavyaskewtwinesquadbuglemotoratonestarkamazesquidultrajoustfinchpeeveruderscantwovenhuffyreferrightclumpwaivedeterswinepoliofaithentryknifekoalabasinagonysteercreperelaxshuckbuildlarvaexistshirtbroaddepotjumpyhotelvividsceneweirdmangedrawlcraterarermeantretchcloudskulkcornybandyimagerowdyblushguestleaveshakeminorapronevokebingocrankweighgeniityingsloopchessdrollhotlytoteminertwrestbriskchinkburstsureralarmphonyskillguildsmilescrammealygorgeyachtabackiratewearygrazequailaboveacridbanjoprouddairylikenfetusacornflownflarebefitwafermimicalloygonersneaksissymanlyteasedrierthemeadultlegalvergefudgeswamilousyfoamyduncepolkamoralamusemousyguardbrawlgravycraftpartyadaptquoteshoalsquatnattymasondoughdummystillblandbullypaintrangemurkyphasestagemottopolarbirthcrownsixtysternstrawwoundyodellapseshearstavetoothbeachtamerplainleasedailycoverloverlumpystoodbaggyrobinliterguruswheelaglowtribebywayfortyfilethoundseizegloattruthadoptyoungslantvomitunclesoggymaplebegunalikescaryjewelgrowntopicthighgrimesemencroakhazelvaultmarchglorypupilamasspettyownerdwarfbuttedoubtstaidbeefyskimporbitquestmoronpoundsaverhalvephotoparsestuckangerdauntdemonebonyvalidavoidplumethinkscalyvalvebelchkindalevelcutergreatvaletthymecaratgrassspoongammahoardscopemajorsheerbraveguisepedalhairyslingtipsycronydeignfoundciderslickeludecobraridgevenuebellylaborchainbasispianoboweldecoycravelorryfinalshooksievetaffyradiitodaypokeyvalorsmearrecurabysswidertonicbirchgamerbeastaortakayakspikefussycanallatheproveoptictenthspunkfieldyearncrossfoggyresintakeradmitfarcesevensuinglancevicarmovernoblepearlupendbrinkinletpoochfraudsportflailsaltyvigilunderclerkproseagaintrucesolartoxicchasedoilyflirtforaysmackpiqueflufflowerglazesonicvideodousepausepizzacurvebriefflutehellogrovegliderainygrainvoterquacksensedelveawarefloutlymphcynicswingninnyposseenemyblazetruckquiltfleckpleadcleanotterherondownyglintnoblybaroncreepfenceinanetrampswelllankyviperboostfullyyieldcacaotrunklodgeketchcarolmushymaybeexileswampphoneswoonpunchidlerlatchfollywittyawakefiendidealoldenaltarledgepencenaiveshowyoxidesugardittostooldrovechuteblareboardstandexultjudgeflankleveechafesweetcrookflunkangelannexbrakedowdymolargroomtauntprankalertrunnybuggybreakgauntfaintshifttangoextolovarysmokyburrovoicespitefloatoutdostompguppybegantreadhauntviralslashsavvymonthsnailutterspermkaratfaultslumplearnblackhedgeslunkprivyardorinlaybibleshyerbrandfortebuxomgodlyitchywhiskbeechhutchspoutputtysanerpowertheregeesesinusgrilladoresoapyfoistvyinghastytrailobesecowertwicesauceswungbracewiperskeetelderacingmucusfrancelopeapplyrecapfriarspeckhikermessynicershuntchairuteritaboospicyshrugsnooppickyfeintspurtslopesaucyusingworrybayouflosshencenymphcruelableroccurwokenspadebuddyelegyinneramplyoliveavaildittyglandcheepfalsefishyjollysleepshrubadagealiveinfershocktopazcaterdreadevadegladeshellgroincheekghoulcablejuntacrustbadgenorthuncutalonegenrevouchperkysoberaloftgreetbootyassetblocksergehordefavortiaranicheruralprongriflecrockapplesadlytenormouseverseguidechiefreusehalerapterglarediverfillyforgostrummarrymedaldustywagonprintpurgesneerangrybathecrimebeardcellogreengiddydogmalamershackinfixclimeclearcoyersaintchucknotchplumbperilmergevisitnyloncanoejellydumpyscooptrooptummyroutetingeowingpuppytwirlsheetmummyaptlyfilmyironyspookdrawnankleunitypricesorryfaunasnuffracerrockychestdinerflashlilacrobotstuffarisetutorhoistshortkneelvocalpetergracepushymaizespraysassyanvildelaysnackuppermoisttardybrutepatchdirgegoodytunertacitatticmagicleechrabiddeifysporepattytaperthongwharfdrunkclovedyingfiberblitzclasprevuecivilrinsemarshdullyneedyaislemoodyfraildraftslushscoutpanicclinkwidenteethsalvenoisyidiomexcelspireshorespoilexactscowlshelfextrasurgewiserheadystonenomaddreamabbotstaindecryrayonspicegrowlviolabagelwheathalonfifthawaitvowelcrumbterserotorslangcedarcarvedroolsuiteruddydowryscaredeltaqualmfatalgrossdigitrhymeroostblendquotacausemanicnippyjerkyskatecougheaglegraftethicpreenjumboplumpstakecuingstorescarffruitquitetidalchasmgrimyhearttonalexaltsyrupshawlsuperchamphumanmadamrigidhobbypastecivicblissquirkagileglobeprizeoddlyrummyruingloathfungithumpbereteruptromansleekarmorfrondunfitlaserradioshavetruertheftlightofferraiseimpelskunktrenddroopexudepecanrebutcreakrustysunnyhavenagreepointdodgedeitycyclepoiseplazabisoncursemixersteepleerycockyretrywrathmodaldrapecreptstyleurinemeritgropeangstpoachopiumsatingradesteinmossymammatalonskullpokercabinchildtrashprismpeachabhorcolorrisentawnyspreewakenshireswardwhitedrainmulchtumorgawkytastyawardbadlyclampmusicstovesinewvaguedrivesmiteaheadmouthtowerblankfilthallotoceangripemariaspumefacetcaulkmuraltoddysheepsmoketoxinbelowpiperclashsidlerebelonionthrobplaceplanegenusbladeflakysiegethetatarryladenbeadygruntstallblameexerttripeslackwryerfrillwitchstiffsootyrepayhorselynchovertwatchagingdramariperdiscoboobyquarkwrongpeaceflierelectulcerscentknolldandyclickbringabortdronebribechillinepthovelwaltzmistyravenflaskregalcalvemadlyoperaburntgoosestokechinarugbyrounddrossarboraffixleggyambershovespoolchimpwomanbeigegiverquellstudysingefleetclankboughquakehunchadornsweptmoviepuffychimesharewaverwispydevildemurazurecarrytastespokeupsetzebradopeybrassaugurleperververazorbruntqueueboundsablespawnjettyfrowncreekheavesnarltwistannultimidkneadknackpleatstormjiffyfixerrodeo",EXTRA="aaliiabacaabaftabaseabashabeamabeleabetsabiesabmhoabohmabutsabuzzabysmacariacerbachedachesachooacidsaciniacmesacnedacredacresactedactinaddaxaddedadderaddleadieuaditsadmanadmenadmixadownadustadzesaeciaaedesaegisaerieafireaforeafoulafritagamaagapeagateagaveaggeraggieaggroagiosagistagitaagletagleyagoneagoraaidedaideraidesailedaimedairedairtsaitchakeesakenealackalaryalatealderaldolalephalgalalgidalginalgoraliasalkydalkylallylaloesalohaaloinaltosalulaalumsamahsamainambitambosambryamentamiceamideamigoamineaminoamnioamongamouranconanearaneleanentanileanilsanimaanimeanionaniseankhsankusannalannasanoasanodeanoleanonsantedantesantisantreantsyapaceapeakaperyaphidaphisapianapishapneaaportappelapsesapsisaquasaraksarcedardebarealareasarecaargalargilargolargonargotariasarielarilsarmedarmetaroidarrasarrisarsedarsisartelartsyarumsascotascusasdicashedashesaskedaskerasperaspicassaiassayassesasterastiratiltatlasatmanatollatomsatomyatonyatriaatripattaraugeraughtaulicaulosauntsauraraurasauricaurumautosauxinavastavensaversavianavionavowsawashawnedaxialaxilsaxlesaxonsayahsayinsazideazineazoicazoleazoteazothbaaedbabasbabelbabesbabulbaccybacksbahtsbailsbairnbaitsbaizabaizebakedbakesbalasbaldsbaldybaledbalerbalesbalksbalkyballsballybalmsbalsabandsbanesbangsbanksbannsbarbsbardebardsbaredbaresbarfsbaricbarksbarmsbarmybarnsbarrebaryebasalbasedbasesbasksbassobatedbatesbathsbatikbattybawdsbawdybawlsbayedbazarbeadsbeaksbeamsbeamybeanobeansbearsbeatsbeausbeautbebopbecksbedelbedewbedimbeefsbeepsbeersbeerybeetsbefogbegatbegetbegotbegumbelaybelgabellebellsbeltsbemasbendsbendybennebennybentsbergsberksbermsberylbesombesotbestsbetasbetelbethsbettabevelbevvybezelbhajibhangbialybicepbiddybidesbidetbieldbiersbiffsbifidbightbijoubikedbikerbikesbilbobilgebilksbillsbillybimahbimbobinalbindsbinesbingebiomebiotabipedbipodbirdsbirlsbirrsbisesbiterbitesbittsbittyblabsblagsblahsblainblateblatsblearblebsbleedbleepblingbliniblipsblobsblocsblogsblokebloopblotsblowsblowybluedbluesbluetblueyblursboarsboartboatsbobbybodedbodesbodgeboffobogeyboggybogiebogleboilsbolasbolesbollsbolosboltsbolusbombebombsboncebondsbonedbonerbonesbongobongsbonksbonnebonnybonzeboobsbooedbooksboomsboongboonsboorsbootsboozyborakboraxboredborerboresboricboronboskybosonbossybotelbothyboulebouseboutsbovidbowedbowerbowlsbowseboxedboxesboyarboylabozosbrachbractbradsbraesbragsbrailbrantbrashbratsbraxybraysbrazebreambredebreedbrentbrevebrewsbrierbrigsbrillbrimsbritsbrochbrockbroncbrosebrowsbruinbruitbrumebubalbubbabuckobucksbuenobuffobuffsbuhlsbulbsbulgybulksbullabullsbumphbumpsbuncobungsbunksbuntsbuoysburanburbsburetburghburgsburinburkaburkeburlsburnsburpsburrsburrybursabursebusbybusedbusesbusksbustsbustybutchbuteobuttsbuttybututbutylbwanabylawbyresbytescabalcabbycabercabobcadgecaffscagedcagercagescairdcairncakedcakescalkscallacallscalmscalyxcampocampscampycanedcanercanescannacansocanstcantocantscantycapedcapescaponcaposcaputcarbscardscaredcarercarescaretcarkscarnycarobcaromcarpicarpscarsecartecartscasedcasescaskscastscattycaudacaulscavedcavercavescaviecavilcawedcecalcecumcededcedercedescedisceibacelebcellacellscelomcensecentocentsceorlceredceresceriacericceroscertscesarcestachaoschapechapschardcharecharrcharscharychatschawschefschelachemochertchevychewschiaochicochimbchinechingchinochinschipschirkchirmchirrchitschivechivychockchocscholichompchookchopschowschubschufachuffchugschumpchumschurlchurrchylechymeciaosciliacimexcircacirriciscocitedcitescivetclamsclansclapsclaroclaryclaveclaviclawsclayscleekclefsclepeclewsclineclipsclitsclodsclogsclombclompclonkclopsclotscloysclubscluedcluesclunkcoactcoalscoalycoaticoatscobiacoblecoccicockscocoscodascodedcodercodescodexcodoncoedscogoncohoscoifscoigncoilscoinscoirscokedcokescolascoldscolescoleycollycoltscolzacomascombecombocombscomercomescomfycompocompsconchcondoconedconescongaconicconksconnscontecontocooedcooeecookscoolscoombcoonscoopscootscopalcopaycopedcopercopescopracopsecordscoredcorercorescorgicoriacorkscorkycormscornscornucorpscorsecosetcostacostecostscotescottacouldcoupecoupscouthcovencovescoveycovincowedcowlscoxaecoxedcoxescoylycoypucozencraalcrabscragscrakecramscrapecrapscrapycrawscredocreedcreelcremecresscrewscribscrickcriedcriercriescrimpcrinecroftcronecronkcropscrorecroupcrowscrozecruckcruetcrumpcrusecrwthcubbycubebcubedcubercubescubitcuddycuffscukesculchculetculexcullscullyculmsculpacultscumincuntscupelcupidcuppacurbscurchcurdscurdycuredcurercurescuretcuriacuriecurlscurvycuseccushycuskscuspscutchcuteycutiecutincutiscuttycutupcycadcylixcymarcymascymescystscytonczarsdacesdachadadasdaffydagosdahlsdalesdamandamardamesdamnsdampsdangsdaniodareddarerdaresdaricdarkydarnsdartsdateddaterdatesdaubedaubsdavitdawnsdazeddazesdealsdeansdearsdearydebagdebardebtsdebusdecafdecaldecksdecordedaldeedsdeemsdeepsdefogdegasdeicedeismdeistdekkodelftdellsdemitdemobdemosdenardentsderbydermaderrydesexdesksdetoxdeucedewandhobidholedhotidhowsdialsdiazodiceddicerdicesdiceydicksdicotdictadidstdietsdightdikeddikesdildodillsdillydimesdinardineddinesdingedingodingsdinkydintsdiodedippydipsodirksdiscsdishydisksditsydivasdiveddivesdivotdivvydiwandixiedizendobbydobladobradobrodocksdodgydodosdoersdoffsdogesdoggodoggydogiedolcedoleddolesdollsdolordoltsdomeddomesdonasdoneedongadongsdonnadoomsdoorsdoozydopeddoperdopesdorksdorkydormsdortydoseddosesdoteddoterdotesdottydoucedoumadovesdoweldowerdowiedownsdowsedoyendozeddozerdozesdrabsdraffdragsdrakedramsdrawsdraysdreardregsdrieddriesdripsdroitdropsdrubsdrugsdruiddrumsdrupedrusedryadduadsdualsducalducatduchyducksduckyductsdudeddudesduelsduetsduffsdukesduliadullsdulsedumbodumpsdunesdungsdunksdunnoduomodupedduperdupesdupleduppydurradurstdurumdustsdutchdweebdyadsdyersdykesdyneseagreearedearlsearnseasedeaseseavesebbededemaedgededgesedifyeditseduceeducteffedegadsegesteggedeggeregreteidereidoseikonekingelandelateelemielfinelideeluteelverelvesembayembedembowembusemceeemendemeryemirsemitsemmeremmetemojiemoteenateendedendueennuienvoieosinepactephahephodephorepicsepodeepoxyergoterneseroseerrederucterugoeskeresterestopethosethyletnaseurosevensevertevilseviteewersexamsexeatexecsexineexitsexonsexpatexposexurbeyraseyrirfacedfacerfacesfactsfaddyfadedfaderfadesfadgefaenafaffsfailsfairsfakedfakerfakesfakirfallsfamedfangofangsfannyfanonfaqirfaradfarcifarcyfaredfarerfaresfarmsfartsfastsfatedfatesfatlyfatsofatwafaughfaunsfauvefavesfavusfawnsfaxedfaxesfayerfazedfazesfearsfeatsfecalfecesfecitfeedsfeelsfeezefelidfellafellsfellyfeltsfemmefemurfendsfennyfeoffferalferiafermifernsfernyfestsfetalfetedfetidfetorfeuarfeudsfeylyfiatsfichefichuficusfidgefiefsfiferfifesfilarfiledfilerfilesfillsfilmsfilumfindsfinedfinesfinisfinksfinnyfiredfirerfiresfirmsfirryfirthfiscsfistsfitchfitlyfivesfixedfixesfjeldfjordflackflagsflansflapsflatsflawsflawyflaysfleamfleasfleerfleesflewsfliedfliesflipsfliteflitsflocsfloesflogsflongflopsfloryflowsflubsfluesflukyflumeflumpfluorflutyflybyflytefoalsfoamsfoehnfoilsfoldsfoliafolicfoliefoliofolksfontsfoodsfoolsfootsfootyforbyfordofordsforesforksformeformsfortsfossafossefoulsfoursfoveafowlsfoxedfoxesfrackfrapsfratsfraysfreedfreesfremdfrenafretsfriedfriesfrigsfrithfritzfrizefrizzfrogsfronsfrorefroshfrumpfryerfubsyfucksfucusfuelsfugalfuggyfuguefullsfumedfumesfundsfungofunksfunkyfuranfurlsfurzefurzyfusedfuseefusesfusilfustyfutongabbygadidgaffegaffsgainsgaitsgalahgalasgaleagalesgallsgalopgambagamedgamesgamicgamingammygampsganefgangsganjaganofgapedgapesgappygarbsgarthgasesgaspsgassygatedgatergatesgatorgaudsgaursgaussgauzygawksgawpsgayergazedgazergazesgeansgearsgeckogeeksgeekygeestgeldsgelidgemmagemmygemotgenesgenetgenicgenipgenoagenrogentsgeodegeoidgerahgermsgermygessogetupghatsghazigheesghyllgibedgibergibesgiftsgigotgiguegildsgillsgiltsgimelgimmegimpsgimpyginnygipongirdsgirlsgirlygirosgirtsgitesgivesgizmogladsglairglansglaryglebegledegleetglensgliasglitzgloamglobsglomsglowsglozegluedgluesglueyglumegluonglutsglyphgnatsgnawsgoadsgoalsgoatsgoersgofergoldsgolemgolfsgollygonadgongsgonifgonnagonzogoodsgoofsgooksgoonsgoosygopakgoralgoredgoresgorsegothsgottagoutygowangownsgoyimgrabsgradsgrailgramsgransgraysgrebegreedgridegridsgriftgrinsgripsgristgrithgritsgroatgroszgrotsgroutgrowsgrubsgrumegrumpguacoguanoguansguarsguavagucksgulaggulasgulesgulfsgullsgulpsgumbogummagungegungygunkygunnygurgegushygussygustsgutsyguttaguttyguyedguyotgypsygyralgyresgyrongyrosgyrusgyvedgyveshacekhackshadeshadsthafizhaftshailshairshajeshajjihakeshakimhalalhaledhaleshallshalmshaloshaltshamalhameshammyhamzahancehandshangshankshaolehaplyhardsharedharesharksharmsharpsharpyhartshaspshatedhaterhateshaughhaulmhaulshaverhaveshawedhawkshawsehayedhazanhazedhazerhazesheadshealsheapshearsheatshederheedsheelsheftsheirshelixhellshelmshelothelpshelvehemalhemicheminhengehennahenryherbsherbyherdshereshertzhethshewedhewerhexadhexedhexerhexeshexylhickshidedhiderhideshighshighthijabhikedhikeshillshiltshilumhindshinnyhintshippohiredhirerhireshivedhiveshoarshoaryhoboshockshocushoershoganhoickhokedhokeshokeyhokkuhokumholdsholedholesholeyhomedhomerhomeshomoshonedhonerhoneshonkshonkyhoochhoodshooeyhoofshookshookyhoopshootshopedhopeshorahhoralhorashormehornshornyhorsthosedhoseshostahostshoughhourihourshowdyhowlshubbyhuffshulashulkshulkyhullshumichumphhumpshumpyhumushunkshunkyhuntshurdshurlshursthurtshuskshussyhydrahydrohyinghymenhymnshyoidhypedhyperhypeshyphahyposhyraxhysoniambiiambsichoricilyiconsictusideasidledidlesidolsidyllihramileacilealileumileusiliaciliumimagoimamsimbueimideimineimmixinaptinboxincusindieinfraingleingotinioninkedinkleinnitintisinureinurniodicioniciotasiradeirkedironsislesisletisseiistleitemsiviediviesixtleizardjabotjacaljacksjadedjadesjaggyjailsjakesjalapjambsjammyjapanjapedjaperjapesjatosjawedjeansjebeljeepsjeersjellsjemmyjennyjeridjerksjerryjestsjibedjibesjiffsjihadjiltsjimmyjingojinksjinnijivedjiverjivesjiveyjockojocksjoeysjohnsjoinsjoistjokedjokesjokeyjoltsjoltyjorumjoulejowlsjowlyjoyedjugaljugumjujusjulepjumpsjuncojunksjuponjuraljuratjureljuttykafirkaiakkailskakiskalifkaliskalpakanjikanzukaonskaphskapokkappakaputkarmakarstkartskashakaurikavaskayoskazookebabkedgekeelskeenskeepskellykenafkendokentekepiskernekevelkeyedkhanskhedakhoumkiangkibeskickskickykiddokikeskillskilnskiloskiltskinaskindskineskingskininkinkskinkykinoskitedkitesklongkloofklutzknapsknavekneedkneesknellknishknitsknobsknotsknoutknowsknurlkoboskohlskoinekolaskookskookykopjekormakoseskotoskraalkraftkraitkrautkrillkronekroonkudoskuduskudzukukrikulakkuruskvasskyatskyleskylixlabialacedlacerlaceslacksladedladeslaganlairdlairslaitylakerlakeslakhslamaslambslamedlameslamialampslanailandslaneslapinlarchlardslardylareslargolarkslarumlassolastslatedlathilathslathylatkelattelaudslavaslavedlaverlaveslawnslaxlylayuplazarlazedlazesleadsleafsleaksleansleapsleeksleersleftsleftylegeslegitlemanlemmalemmelemurlendslenislentoleoneleptalethelevinlewislexislianaliardliarsliberlibralicitlickslidosliegeliensliferliftsliganligerlikedlikerlikeslilosliltslimbslimedlimenlimeslimeylimnslimoslimpslindylinedlineslingslininlinkslintylionslipidlippylislelispslistslitaslivedliveslivrellanoloachloadsloafsloamsloamyloanslobarlobedlobeslockslocoslocumlocuslodenlodesloessloftsloganlogesloggylogialoginlogonlogosloinslollslollylonerlongelongsloobylooksloomsloonsloopsloopylootslopedloperlopesloppyloranlordslorisloselloseslotasloticlottoloughlouisloupeloursloutslovedlovesloveylowedluauslubedlubeslubraluckslucreludicluffaluffslugedlugeslullsluluslumenlumpslungilungslupusluredlureslurexlurgylurkslushylustslutesluxeslweislyreslyseslysinlysislyssalyticlyttamacawmacedmacesmaclemacromafiamagesmagmamagusmaidsmailsmaimsmainsmakesmakosmalarmalesmallsmaltsmaltymamasmambamambomameymammymanasmanatmanedmanesmangamankymannamansemantamarasmarcsmaresmargemarkamarksmarlsmarlymartsmasermasksmassymastsmatedmatermatesmateymatinmatzomaulsmaundmavenmavismaxedmaxesmaxismaystmazermazesmealsmeansmeanymeatsmeccamedicmeetsmeinymeldsmelicmeltsmemesmemosmendsmeowsmeresmerlemesasmesicmesnemesonmetedmetesmethsmeticmetismewedmewlsmezzomicksmicromiddymidgemidismiensmiffsmiffymikedmikesmikvamilchmilermilesmilfsmiliamilksmillsmilosmiltsmimedmimermimesmindsminedminesmingyminimminisminkeminksmintsmintymiredmiresmirinmirzamisdomissymistsmitermitesmitismittsmixedmixesmnememoansmoatsmochamocksmodemmodesmoggymogulmohurmoilsmoiremokesmolalmolasmoldsmolesmollsmollymoltsmommymonadmonasmondemongomonksmontemoochmoodsmooedmoonsmoonymoorsmootsmopedmopermopesmopeymoraymorelmoresmornsmorsemoseymotesmotetmothsmothymottemouesmovedmovesmowedmoxiemucinmucksmuckymucormucromudramuffsmuftimujikmulctmulesmuleymullamullsmultimumpsmuonsmurexmurksmurremusedmusermusesmuskymussymusthmustsmutedmutesmuttsmuzakmuzzymyallmynasmyrrhmythsnaansnabobnachonacrenaevinaiadnaifsnailsnairanakednakernakfanamednamernamesnancenancynannynapesnappenarcsnardsnaresnarisnarkynatalnatchnatesnavarnavesnavvynawabneapsnearsneathnecksneedsnegronegusnellyneperneralnerdsnerdynervynestsnettyneumenevusnewelnewtsnexusngweenicksnidusniffynigganihilnimbinimbyninesninjaninonnipasniseinisusniternitidnitronittynivalnixednixesnobbynocksnodalnoddynodesnodusnoelsnohownomennoncenonesnonetnooksnookynoonsnorianormsnosednosesnotednotesnotumnounsnovaenovasnowaynubbynudernudesnukednukesnullsnumbsnumennyalaoakenoakumoaredoasesoastsoatenoathsobeahobeliobeysobitsobjetoboesoboliocherockerocreaoctadoctanoctetoculiodeonodeumodiumodorsoffaloffedogeedoghamogiveogledogleroglesogresohmicoiledoileroinksokapiokaysokrasoldieoleicoleinoleumollasologyomasaomberomensomitsonticoohedoomphootidoozedoozesopahsopalsopensopineopingoptedoralsorangorateorcasoreadorielorlopornisorrisosierosmicottaroughtoupheouseloustsoutedoutgoouttaouzelouzosovalsovateovensoversovineovoidovoloovuleowletownedoxbowoximepacedpacerpacespaceypachapackspactspadrepaeanpaeonpagedpagespailspainspairspaisapaledpalespallspallypalmspalmypalsypampapanedpanespangapangspannepantopantspapaspappyparasparedparerparespareuparksparkyparolparrsparrypartsparvepashapashmpastspatenpatespathspatinpatlypatsypavanpavedpavespavidpavispawedpawlspawnspaxespayedpayeepeagspeakspeakypealspeanspearspeartpeatypebaspeckspeekspeelspeenspeepspeerspekanpekespekoepeltspendspennapennepennipeonspeppyperduperisperkspermsperrypersepervspesospestopestspestypetitpeweepewitphagepheonphialphishphloxphonsphotsphylaphylepickspicotpiculpierspiggypiingpikaspikedpikerpikespilafpilchpiledpileipilespillspimpspinedpinespineypingspinkopinkspinnapinnypintapintopintspinuppionspipedpipespipitpirogpistepitaspithspitonpittapixelplageplaitplansplashplasmplatsplatyplayaplayspleasplebeplebsplenaplicapliedplierpliesploceplodsplonkplopsplotsplowsploysplugsplumsplumyplunkpockspockypoddypoemspoesypoetspogeypoggepoilupokedpokespoledpolerpolespolispollspolyspomespommyponceponcypondsponespongspoodspooedpoofspoohspookapoolspoonspoopspopespoppapopupporedporerporesporgyporkypornoportsposedposerposespositpostspottopottypoufspoultpourspoutspoutypoxespramspranaprangprasepratepratspraysprepspresaprexypreyspriedprierpriesprigsprimoprinkprionprodsproemprofsprolepromopromspropsprosyprowspshawpsoaspsychpubespubicpubispuckapuckspuffspukedpukespukkapulaspuledpulerpulespullspulpspulpypumaspumpspungspungypunkspuntspupaepupalpurlspurrspursyputtoputtspwnedpygmypylonpyoidpyrespyxespyxiepzazzqiblaqophsquadsquaffquakyqualequantquasiquassquaysqueanquernquidsquiffquinsquintquipsquipuquirequirtquitsquoinquoitquothracedracesracksraconradixradonraftsragasragedragesraggaragisraidsrailsrainsrajahrajesrakedrakerrakesralesramenramierampsrancerandyraneerangyranksrantsrapedraperrapesraredraresraspsraspyratalratanratedratelraterratesratheravedraverravesravinrazedrazeerazesreadsrealsreamsreapsrearmrearsreatareaverebecrebidrebusreccereconrectirectorecutredanredlyreduxredyereedsreedyreefsreeksreekyreelsreestreeverefitrefixrefryregexrehabreifyreinsreiverejigremapremexremixrenalrendsreninrentsreorgreppsreproreranresatresewresitresowrestsretieretrorevetrewedrheasrheumrhombrhumbrialsriantriataricedricerricesricksridesridgyrielsriffsriftsriledrilesrillerillsrimedrimesrindsringsrinksriotsrisesrishirisksritesritzyrivedrivenrivesriyalroadsroamsroansroarsrobedrobesroblerocksrogerroilsroilyrolesrollsromeorompsronderondoroodsroofsrooksrookyroomsrooserootsropedroperropesroquerosesrosinrotasrotlsroustroutsrovedroverrovesrowanrowedrowelrowerrubelrubesrublerucherucksruddsruffsruinsruledrulesrumalrumbarumenrumpsrunesrungsrunicruntsruntyrupeerusesrushyrusksrustsruthsruttysabinsabotsabrasackssacrasadessadhusafessagassagessaggysahibsaigasailssaithsakersakessalepsalessalmisalolsalpasalsasaltssambasambosamessameysandssangssapidsaporsappysaransardssargesarkysarossasinsataysatedsatemsatessatyrsaurysavedsavessavoysawedsawersaxessayerscabsscadsscampscamsscansscapescarpscarsscatsscendschmoschwascionsconescowsscragscreescrimscripscrodscrumscubascudoscudsscullscumsscupsscurfscutascutescutssealsseamsseamysearsseatssebumseccosectssedgesedgysedumseedsseeksseelsseemsseepsseerssegnosegueseineseiseseismselahsellssemissendssennasenorsentesepalsepoyseptaseptsseraisererserfsserifserinserowservosetaesettssewansewedsexedsexessextsshadsshagsshahsshakoshaleshallshaltshamsshankshawmshaysshedsshendshewnshewsshiedshiershiesshillshimsshinsshipsshirrshitsshivashiveshivsshoatshoesshoolshoosshopsshoteshotsshowsshredshunsshushshutsshylysibylsickosickssidedsidessiftssighssigilsignssikassildssilkssilkysillssilossiltssiltysilvasimarsimbasincesinessingssinkssiredsiressisalsisessitarsitedsitessitussixessizarsizedsizersizesskaldskeanskegsskelpskepsskewsskidsskiedskierskiesskimsskinkskinsskintskipsskirlskirrskiteskitsskiveskoalskoshskuasslabsslagsslamsslapsslatsslatyslayssledsslewsslimsslipsslitsslobssloesslogsslopsslotsslowsslubssluedsluessluffslugsslumsslursslutsslypesmaltsmarmsmazesmewssmithsmogssmokosmoltsmutssnafusnagssnakysnapssnathsnecksnicksnipssnitssnobssnogssnoodsnooksnootsnotssnowssnubssnugssoakssoapssoarssoavesockssoclesodassofarsofassoftasoftysoilssolansoldosoledsolessolonsolossolussomassondesonessongssonlysonnysoothsoporsoppysorbssoressorgosortasortssorussoughsoukssoulssoupssoupysourssousesowedsowerspahispakespallspamsspangspanssparsspatsspaysspecsspeedspeosspewsspicaspicsspiedspielspierspiesspiffspikyspilespinsspinyspiryspitsspitzspivssplayspoorspotsspragspratspritsprogspruespudsspuedspuesspumyspurssputasquabsquawsquibsrutistabsstagsstagystanestangstaphstarsstashstatsstayssteadsteedstelastelestemsstenostentstepssterestetsstewsstichstiesstilestipestirkstirsstoatstomastookstopestopsstossstoupstowsstrepstriastropstrowstroystubsstudsstullstunsstupastupestylisuckssucresudorsudsysuetysuintsuitssulcisulfasulkssullysumacsummasumpssuprasurahsuralsurassurdssurfssurgysurrasutraswabsswageswagsswainswaleswankswansswapsswartswashswathswatsswaysswedeswigsswimsswinkswizzswotssyceesylphsyncssynodsynthtabestablatabortacettachetackstacostafiataigatailstakastakestakintalastalertalestalkstalkytaluktalustamedtamestamistammytampstangstangytankatankstansytantotapastapedtapestapirtapistaredtarestargetarnstarostarottarpstarsitartstartytasertaskstassetatertaupetaxedtaxertaxestaxontayratazzateakstealsteamstearstearyteatstechstechyteddyteemsteensteenytelextelictellstellytempstenchtendstengeteniatennotenontentstercetermsternsterraterryteslatestateststestytethstetratextsthanethawsthebethecatheesthegntheirthesethewsthewythillthinethinsthioltholethorpthosethousthroethrumthudsthugsthujathuyatibiaticaltickstidedtidestierstiffstigontiledtilertilestillstilthtiltstimedtimestineatinedtinestingstintstiredtirestitantitchtitertithetitistittytizzytoadstoadytoeastoffstogastoiletoilstokaytokedtokestolantolartollstollytolustolyltombstomestonedtonertonestongatongstonustoolstootstopedtopeetopertopestoquetoriitorrstorsetorsktortetortstorustotedtotertotestourstoutstowedtownstoyedtramstrapstrasstravetraystreedtreentreestrekstresstrewstreystriadtricetriedtriertriestriketrimstrinetriostripstroattromptronatropetrothtrotstrovetrowstroystruedtruestrugstrulltrusstrymatrysttubaltubastubbytubedtubertubestuckstuftstuftytulletumidtunastunedtunestunnytupletuqueturboturdsturfsturfyturnsturpstushytuskstuttituttytutustuxestwaintwatstweedtweentwerktwerptwigstwilltwinktwinstwitstwixttykestypaltypedtypestypostyrosuhlanukaseulemaulnaeulnarumbelumberumbraumiakumpedunaptunarmunbarunbiduncapunfedunfixunitsunjamunlayunlitunmetunpegunpenunpinunrigunsetunsexuntilunwedunwonunzipuppeduredourgedurgerurgesurialusersusuryutileuveasuvulavagalvagusvalesvalsevampsvampyvandavanesvapedvapesvapidvarasvariavarixvarusvarvevasesvastsvastyvaticvauntvedicveepsveersveeryveganvegesveilsveinsveinyvelarveldsvelumvenaevenalvendsvengeveninventsverbsversaversoverstvertuvestavestsvetchvetervexedvexesvialsviandvibesvicedvicesviewsviewyvillivimenvinesvinicviolsvireovirgavirtuvisasvisedvisesvitaevittavivasvixenvoidsvoilevolarvolesvoltsvolvavomervotedvotesvougevowedvowervulvawackewackowackswadedwaderwadeswadgewadiswaftswagedwageswahoowaifswailswainswaitswakedwakeswaledwaleswalkswallswallywandswanedwaneswankswanlywannawantswardswareswarmswarnswarpswartswartywashywaspswattswavedwaveswaxedwaxenwaxeswazoowealdwealsweanswearswebbyweberweedsweeksweensweenyweepsweepyweftsweirswekasweldswellswellywelshweltswenchwendswershwetlywhamswhapswhatswhealwheenwhelkwhelmwhelpwhenswherewhetswhichwhimswhinswhinywhipswhiptwhirswhishwhistwhitswhitywhompwhopswhorlwhosewhosowhupswickswideswightwikiswildswiledwileswillswillywiltswimpswimpywindswinedwineswingswinkswinoswinzewipedwipeswiredwirerwireswirrawisedwiseswispswithewithywivedwiveswizenwoaldwodgewoldswolfswombswonkswonkywoodswooedwooerwoofswoolswoopswoozywordsworkswormswormywouldwowedwrackwrapswrenswritswrothwrylywurstwussyxebecxeniaxenonxericxeroxxylemxylolyahooyakkayamenyanksyapokyaponyappyyardsyarnsyawedyawlsyawnsyawpsyeahsyeansyearsyeggsyellsyelpsyentayesesyetisyikesyobboyodleyogicyogisyokedyokesyolksyonksyoursyowlsyuckyyukkyyulanyummyyurtszairezamiazappyzarfszayinzazenzebeczebuszeroszestszestyzetaszibetzilchzincszineszingszingyzippyzitiszlotyzonalzonedzoneszooidzoomszoril";</script>
@@ -343,12 +364,13 @@ function newFree() {
 const board = $('board'), kb = $('kb');
 board.innerHTML = Array.from({ length: MAXG }, () => `<div class="row" role="row">${'<div class="t" role="gridcell"></div>'.repeat(LEN)}</div>`).join('');
 const rows = [...board.children];
-const ICON_DEL = '<svg viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12z"/><path d="m12 9 6 6m0-6-6 6"/></svg>';
+const ICON_DEL = '<svg viewBox="0 0 26 24"><path d="M9 5h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z"/><path d="M13 9l6 6M19 9l-6 6"/></svg>';
+const ICON_ENTER = '<svg viewBox="0 0 24 24"><path d="M20 5v7a3 3 0 0 1-3 3H5"/><path d="M9 11l-4 4 4 4"/></svg>';
 function drawKeys() {
   const sw = store.settings?.swap;
   const L = ['qwertyuiop', 'asdfghjkl', (sw ? '⌫' : '↵') + 'zxcvbnm' + (sw ? '↵' : '⌫')];
   kb.innerHTML = L.map((r, i) => `<div class="kr">${i === 1 ? '<span class="sp"></span>' : ''}${[...r].map(c =>
-    c === '↵' ? '<button class="k w" data-k="Enter">Enter</button>' :
+    c === '↵' ? `<button class="k w" data-k="Enter" aria-label="Enter">${ICON_ENTER}</button>` :
     c === '⌫' ? `<button class="k w" data-k="Backspace" aria-label="Delete">${ICON_DEL}</button>` :
     `<button class="k" data-k="${c}">${c}</button>`).join('')}${i === 1 ? '<span class="sp"></span>' : ''}</div>`).join('');
   paintKeys();
@@ -381,8 +403,8 @@ function render() {
     else paintRow(r, r === game.guesses.length && game.status === 'play' ? cur : '', null);
   }
   paintKeys();
-  $('mDaily').setAttribute('aria-pressed', mode === 'daily');
-  $('mFree').setAttribute('aria-pressed', mode === 'free');
+  $('sub').textContent = mode === 'daily' ? `${new Date().toLocaleDateString(undefined, { weekday: 'long' })}, No. ${game.day + 1}` : `Practice · word ${game.n || 1}`;
+  $('modeTxt').textContent = mode === 'daily' ? 'Practice' : 'Today’s word';
 }
 function toast(msg, ms = 1600) {
   const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
@@ -480,6 +502,7 @@ async function showWord(done) {
   box.hidden = !done; if (!done) return;
   box.classList.toggle('lost', game.status !== 'won');
   $('wcTiles').innerHTML = [...w].map(c => `<span>${esc(c)}</span>`).join('');
+  $('wcWord').textContent = w;
   const e = (DICT || await loadDict())[w];
   if ($('stWord').hidden || game.answer !== w) return;
   if (!e) { $('wcPos').textContent = ''; $('wcLemma').textContent = ''; $('wcDef').textContent = 'Definition unavailable offline.'; $('wcEx').innerHTML = ''; $('wcOther').textContent = ''; return; }
@@ -487,32 +510,26 @@ async function showWord(done) {
   $('wcLemma').textContent = e.l ? e.l : '';
   $('wcDef').textContent = e.d.charAt(0).toUpperCase() + e.d.slice(1);
   $('wcEx').innerHTML = markWord(e.e.charAt(0).toUpperCase() + e.e.slice(1), new Set([w, e.l || w]));
-  $('wcOther').textContent = e.o ? 'Also: ' + e.o : '';
+  $('wcOther').textContent = e.o ? 'Also: ' + e.o + '.' : '';
 }
 setTimeout(loadDict, 3000);   // warm the cache so it works offline later
 
 function openStats() {
   const s = store.stats || blankStats(), today = dayIndex();
   const streak = s.lastWon && s.last >= today - 1 ? s.streak : 0;
-  $('stNums').innerHTML = [[s.played, 'Played'], [s.played ? Math.round(s.wins / s.played * 100) : 0, 'Win %'], [streak, 'Streak'], [s.best, 'Best streak']]
+  $('stNums').innerHTML = [[s.played, 'Played'], [(s.played ? Math.round(s.wins / s.played * 100) : 0) + '%', 'Won'], [streak, 'Streak'], [s.best, 'Best']]
     .map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
-  const max = Math.max(1, ...s.dist), d = store.daily;
-  const curRow = mode === 'daily' && d.status === 'won' ? d.guesses.length - 1 : -1;
-  $('stDist').innerHTML = s.dist.map((v, i) => `<div class="bar"><i>${i + 1}</i><span class="${i === curRow ? 'cur' : ''}" style="width:${8 + v / max * 92}%">${v}</span></div>`).join('');
-  const done = game.status !== 'play';
-  $('stTitle').textContent = done ? (game.status === 'won' ? `Solved in ${game.guesses.length}` : 'So close') : 'Statistics';
+  const done = game.status !== 'play', won = game.status === 'won', ms = game.t0 && game.t1 ? game.t1 - game.t0 : null;
+  $('stCap').textContent = done ? [mode === 'daily' ? `No. ${game.day + 1}` : 'Practice', won ? `Solved in ${game.guesses.length}` : 'Missed', won && ms != null ? fmtTime(ms) : ''].filter(Boolean).join(' · ') : '';
+  $('stTitle').hidden = done;
   showWord(done);
   $('stCopy').hidden = true;
-  const shareBtn = `<button class="btn" id="bShare"><svg viewBox="0 0 24 24"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Share</button>`;
-  const left = mode === 'daily'
-    ? `<div class="cd"><small>Next daily word</small><b id="cd">--:--:--</b></div>`
-    : `<button class="btn alt" id="bNext">New word</button>`;
-  $('stEnd').innerHTML = done ? `<div class="end">${left}${shareBtn}</div>`
-    : (mode === 'daily' ? `<div class="end"><div class="cd"><small>Today's word</small><b>${ord(game.guesses.length)} try</b></div><div></div></div>` : '');
-  if (mode === 'daily' && done) $('stEnd').insertAdjacentHTML('beforeend', '<button class="btn alt wide" id="bLb">See the leaderboard</button>');
+  $('stEnd').innerHTML = done ? `<div class="end"><button class="btn" id="bShare">Share</button>${mode === 'daily'
+    ? '<button class="link" id="bLb">Leaderboard</button><p class="cd">Next word in <span id="cd">--:--:--</span></p>'
+    : '<button class="btn alt" id="bNext">New word</button>'}</div>` : '';
   $('bLb')?.addEventListener('click', () => { $('dStats').close(); openBoard(); });
   $('bShare')?.addEventListener('click', share);
-  $('bNext')?.addEventListener('click', () => { $('dStats').close(); newFree(); cur = ''; save(); render(); });
+  $('bNext')?.addEventListener('click', () => { $('dStats').close(); newFree(); setMode('free'); });
   clearInterval(tick);
   const cd = () => { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), t = Math.max(0, m - n) / 1000 | 0;
     const e = $('cd'); if (e) e.textContent = [t / 3600, t / 60 % 60, t % 60].map(x => String(x | 0).padStart(2, '0')).join(':');
@@ -537,11 +554,13 @@ addEventListener('keydown', e => {
 });
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
-$('bHelp').onclick = () => show($('dHelp'));
-$('bStats').onclick = openStats;
-$('bSet').onclick = () => show($('dSet'));
-$('mDaily').onclick = () => setMode('daily');
-$('mFree').onclick = () => setMode('free');
+$('bMe').onclick = () => show($('dMenu'));
+$('dMenu').addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  $('dMenu').close();
+  ({ board: () => openBoard(), stats: openStats, help: () => show($('dHelp')), settings: () => show($('dSet')),
+     share: () => shareApp(), mode: () => setMode(mode === 'daily' ? 'free' : 'daily') })[b.dataset.go]();
+});
 $('sHard').onchange = e => {
   if (e.target.checked && game.guesses.length && game.status === 'play') { e.target.checked = false; toast('Hard mode can only be turned on at the start of a round', 2400); return; }
   (store.settings ||= {}).hard = e.target.checked; save();
@@ -551,7 +570,7 @@ function applyTheme() {
   if (t === 'auto') { if (r.dataset.ff) { delete r.dataset.theme; delete r.dataset.ff; } } else { r.dataset.theme = t; r.dataset.ff = 1; }
   document.querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-pressed', b.dataset.th === t));
   const dark = t === 'dark' || (t === 'auto' && (r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches)));
-  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = dark ? '#121214' : '#ffffff');
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = dark ? '#0d0d0f' : '#fafaf8');
 }
 document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { (store.settings ||= {}).theme = b.dataset.th; save(); applyTheme(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme());
@@ -609,12 +628,11 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const genNames = n => { const o = new Set(); while (o.size < n) o.add(pick(ADJ) + ' ' + pick(ANI)); return [...o]; };
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeImg = v => typeof v === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length < 200000 ? v : '';
-const HUES = ['#5fa95a', '#cfb43f', '#4f8fd6', '#d66a4f', '#9a6fd6', '#3aa6a0'];
 function avatarHTML(name, img) {
   const src = safeImg(img);
   if (src) return `<img src="${src}" alt="">`;
-  const n = String(name || '?'), h = [...n].reduce((a, c) => a + c.charCodeAt(0), 0);
-  return `<span style="display:grid;place-items:center;width:100%;height:100%;background:${HUES[h % HUES.length]}">${esc(n.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span>`;
+  const n = String(name || '?');
+  return esc(n.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
 }
 const fmtTime = ms => { if (ms == null) return '–'; const t = Math.round(ms / 1000), h = t / 3600 | 0, m = (t / 60 | 0) % 60, x = t % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
@@ -680,18 +698,15 @@ let draft;
 function nmPaint() {
   $('nmCur').textContent = draft.name;
   $('nmAv').innerHTML = avatarHTML(draft.name, draft.avatar);
-  $('nmChips').innerHTML = draft.opts.map(n => `<button class="chip" aria-pressed="${n === draft.name}">${esc(n)}</button>`).join('');
 }
 function openName(first) {
-  draft = { name: store.profile?.name, avatar: store.profile?.avatar || '', opts: genNames(4), first };
-  if (!draft.name) draft.name = draft.opts[0]; else draft.opts[0] = draft.name;
-  $('nmErr').textContent = ''; $('nmGo').textContent = first ? 'Let’s play' : 'Save';
-  $('nmReal').value = store.priv?.real || ''; $('nmRef').value = store.priv?.ref || store.refName || '';
+  draft = { name: store.profile?.name || genNames(1)[0], avatar: store.profile?.avatar || '', first };
+  $('nmErr').textContent = ''; $('nmGo').textContent = first ? 'Start playing' : 'Save';
+  $('nmHead').style.visibility = first ? 'hidden' : '';
+  $('nmReal').value = store.priv?.real || '';
   nmPaint(); show($('dName'));
 }
-$('nmChips').onclick = e => { const b = e.target.closest('.chip'); if (b) { draft.name = b.textContent; nmPaint(); } };
-$('nmMore').onclick = () => { draft.opts = genNames(4); draft.name = draft.opts[0]; nmPaint(); };
-$('nmPhoto').onclick = () => $('nmFile').click();
+$('nmMore').onclick = () => { let n; do n = genNames(1)[0]; while (n === draft.name); draft.name = n; nmPaint(); };
 $('nmAv').onclick = () => $('nmFile').click();
 function toAvatar(src) {
   return new Promise((ok, no) => { const im = new Image(); im.onload = () => {
@@ -722,19 +737,19 @@ pasteBox.addEventListener('input', () => {  // Memoji stickers from the emoji ke
 });
 $('nmGo').onclick = async () => {
   const p = { name: draft.name, avatar: draft.avatar };
-  const real = $('nmReal').value.trim(), refTxt = $('nmRef').value.trim();
+  const real = $('nmReal').value.trim(), refTxt = store.priv?.ref || store.refName || '';
   if (!real) { $('nmErr').textContent = 'Please add your name.'; $('nmReal').focus(); return; }
-  const priv = { real, ref: refTxt, refId: store.refId && refTxt === store.refName ? store.refId : (store.priv?.refId || null) };
+  const priv = { real, ref: refTxt, refId: store.priv?.refId || store.refId || null };
   $('nmGo').disabled = true; $('nmErr').textContent = '';
   try {
     if (online()) {
       const taken = await api('players?select=id&name=ilike.' + encodeURIComponent(p.name.replace(/[%_]/g, '')));
-      if (taken?.some(r => r.id !== store.auth?.uid)) { $('nmErr').textContent = 'Someone already has that name. Pick another.'; draft.opts = genNames(4); draft.opts[0] = draft.name; nmPaint(); return; }
+      if (taken?.some(r => r.id !== store.auth?.uid)) { $('nmErr').textContent = 'Someone already has that name. Tap Shuffle for another.'; return; }
       await saveProfile(p); store.profileSynced = 1;
       store.priv = priv; store.privSynced = 0; await savePriv();
     }
   } catch (e) {
-    if (e.status === 409) { $('nmErr').textContent = 'Someone already has that name. Pick another.'; return; }
+    if (e.status === 409) { $('nmErr').textContent = 'Someone already has that name. Tap Shuffle for another.'; return; }
     store.profileSynced = 0; // offline: saved locally and synced later
   } finally { $('nmGo').disabled = false; }
   store.profile = p; if (store.priv !== priv) { store.priv = priv; store.privSynced = 0; } save(); paintMe(); $('dName').close();
@@ -748,11 +763,12 @@ function paintMe() {
   const p = store.profile || {};
   $('setName').textContent = p.name || 'No name yet';
   $('setAv').innerHTML = avatarHTML(p.name, p.avatar);
+  $('meAv').innerHTML = avatarHTML(p.name, p.avatar);
 }
-$('bEditMe').onclick = () => { $('dSet').close(); openName(false); };
+$('bEditMe').onclick = () => { $('dMenu').close(); openName(false); };
 
 // --- share the app ---
-$('bShareApp').onclick = async () => {
+const shareApp = async () => {
   let url = APP_URL; try { if (window.top === window && /^https?:/.test(location.protocol) && !/localhost/.test(location.host)) url = location.origin + location.pathname.replace(/index\.html$/, ''); } catch {}
   if (online() && store.auth?.uid && store.profileSynced) url += (url.includes('?') ? '&' : '?') + 'ref=' + store.auth.uid;
   const data = { title: 'Fivefold', text: 'Play today’s five-letter word with me on Fivefold.', url };
@@ -768,7 +784,7 @@ async function checkAdmin() {
 }
 async function lookupReferrer() {  // turn a referral code into the referrer's player name
   if (!online() || !store.refId || store.refName || store.profile) return;
-  try { const r = await api('players?select=name&id=eq.' + store.refId); if (r?.[0]) { store.refName = r[0].name; save(); if ($('dName').open && !$('nmRef').value) $('nmRef').value = store.refName; } } catch {}
+  try { const r = await api('players?select=name&id=eq.' + store.refId); if (r?.[0]) { store.refName = r[0].name; save(); } } catch {}
 }
 $('bAdmin').onclick = () => { $('dSet').close(); show($('dAdmin')); drawAdmin(); };
 async function drawAdmin() {
@@ -808,7 +824,6 @@ $('adList').onclick = async e => {
 // --- leaderboard ---
 let lbTab = 'today';
 document.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => { lbTab = b.dataset.lb; drawBoard(); });
-$('bBoard').onclick = () => openBoard();
 function openBoard() { show($('dBoard')); drawBoard(); }
 function localRows() {
   const d = store.daily, s = store.stats || blankStats(), me = store.profile || { name: 'You' };
@@ -835,20 +850,21 @@ async function drawBoard() {
       }
     } catch { rows = localRows(); msg = 'Couldn’t reach the leaderboard. Showing this phone only.'; }
   } else { rows = localRows(); msg = 'Only this phone is shown until the shared leaderboard is connected.'; }
-  const me = myId();
+  const me = myId(), row = (r, i, nm, sub, sc) => `<span class="rk">${i + 1}</span><span class="av">${avatarHTML(r.name, r.avatar)}</span><span class="nm">${esc(nm)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="sc">${esc(sc)}</span>`;
+  const sub = r => lbTab === 'today' ? '' : `${r.played} played${r.avg ? ' · avg ' + r.avg.toFixed(1) : ''}`;
+  const sc = r => lbTab === 'today' ? (r.won ? `${r.guesses} · ${fmtTime(r.ms)}` : 'Missed') : `${r.wins} win${r.wins === 1 ? '' : 's'}`;
   if (lbTab === 'today') {
     rows.sort((a, b) => (b.won - a.won) || (a.won ? a.guesses - b.guesses : 0) || ((a.ms ?? 9e15) - (b.ms ?? 9e15)));
-    list.innerHTML = rows.map((r, i) => `<li class="${r.id === me ? 'me' : ''} ${i === 0 && r.won ? 'first' : ''}"><span class="rk">${i + 1}</span><span class="av">${avatarHTML(r.name, r.avatar)}</span>
-      <span class="nm">${esc(r.name)}</span><span class="sc">${r.won ? esc(r.guesses) + '/6' : 'X/6'}<small>${r.won ? fmtTime(r.ms) : 'missed'}</small></span></li>`).join('');
     if (!rows.length) msg = (store.daily.status === 'play' ? 'Finish today’s word to join the board.' : 'No results yet today.') + (msg ? ' ' + msg : '');
     else if (store.daily.status === 'play') msg = 'Finish today’s word to add your score.' + (msg ? ' ' + msg : '');
   } else {
     rows.sort((a, b) => (b.wins - a.wins) || ((a.avg ?? 9) - (b.avg ?? 9)) || ((a.avgMs ?? 9e15) - (b.avgMs ?? 9e15)));
-    list.innerHTML = rows.map((r, i) => `<li class="${r.id === me ? 'me' : ''} ${i === 0 ? 'first' : ''}"><span class="rk">${i + 1}</span><span class="av">${avatarHTML(r.name, r.avatar)}</span>
-      <span class="nm">${esc(r.name)}<small>${esc(r.played)} played</small></span><span class="sc">${esc(r.wins)} wins<small>${r.avg ? 'avg ' + r.avg.toFixed(1) + ' guesses' : '–'}</small></span></li>`).join('');
     if (!rows.length) msg = 'No games yet.' + (msg ? ' ' + msg : '');
   }
-  note.textContent = (lbTab === 'today' ? 'Ranked by guesses, then time from first guess to solve. ' : 'Ranked by wins, then average guesses. ') + msg;
+  list.innerHTML = rows.map((r, i) => `<li class="${r.id === me ? 'me' : ''}">${row(r, i, r.name, sub(r), sc(r))}</li>`).join('');
+  const mi = rows.findIndex(r => r.id === me);
+  $('lbMe').innerHTML = mi >= 0 && rows.length > 6 ? `<div class="pin">${row(rows[mi], mi, 'You', '', sc(rows[mi]))}</div>` : '';
+  note.textContent = (lbTab === 'today' ? 'Fewest guesses, then fastest from first guess to solve. ' : 'Most wins, then fewest guesses on average. ') + msg;
 }
 
 function boot(data) {
