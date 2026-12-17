@@ -17,6 +17,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap">
+<script>if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)document.documentElement.classList.add('app')</script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#121214);--ink:light-dark(#1a1a1b,#f5f5f6);--soft:light-dark(#6e7177,#9a9ca3);
@@ -63,6 +64,10 @@ main{flex:1;display:grid;place-items:center;padding:10px;overflow:hidden}
 @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 @keyframes jump{40%{transform:translateY(-28%)}70%{transform:translateY(4%)}}
 #kb{padding:0 6px 8px;display:grid;gap:7px;max-width:520px;width:100%;margin:0 auto}
+/* installed app: fill the whole screen (incl. under the status bar) and sit the keyboard just above the home bar */
+html.app body{position:fixed;inset:0;height:auto;padding-bottom:max(6px,calc(env(safe-area-inset-bottom) - 16px))}
+html.app #kb{padding-bottom:4px}
+html.app .k{height:58px}
 .kr{display:flex;gap:5px;justify-content:center}
 .k{flex:1;height:56px;border-radius:8px;background:var(--key);color:var(--kink);font-weight:700;font-size:17px;text-transform:uppercase;display:grid;place-items:center;transition:background .2s}
 .k.w{flex:1.5;font-size:13px}
@@ -459,7 +464,7 @@ $('dStats').addEventListener('close', () => {
 });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
 addEventListener('appinstalled', () => { store.installTipShown = 1; save(); });
-if (isStandalone()) { $('instTxt').textContent = 'Installed. Fivefold works offline too.'; $('bHow').hidden = true; }
+if (isStandalone()) { document.documentElement.classList.add('app'); $('instTxt').textContent = 'Installed. Fivefold works offline too.'; $('bHow').hidden = true; }
 
 function boot(data) {
   store = data && data.daily ? data : load();
