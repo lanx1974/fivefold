@@ -24,7 +24,7 @@
 --line:light-dark(#dcdce0,#1f1f23);--typed:light-dark(#1d1d1f,#4e4e54);--rule:light-dark(#e6e6e9,#1e1e22);
 --key:light-dark(#ececef,#232328);--gone:light-dark(#b4b4b8,#45454a);--card:light-dark(#ffffff,#161619);
 --hit:light-dark(#4c8c5a,#48855a);--near:light-dark(#b0870f,#a17c17);--miss:light-dark(#87878c,#38383d);--on:#fff;
---scrim:rgb(0 0 0/.32);--serif:Newsreader,Georgia,'Times New Roman',serif}
+--flap:light-dark(#3a3a3f,#26262b);--scrim:rgb(0 0 0/.32);--serif:Newsreader,Georgia,'Times New Roman',serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -36,11 +36,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 button:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px 0 24px}
 header h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.45px;line-height:26px}
-.sub{font-size:13px;color:var(--soft);line-height:20px;min-height:20px;white-space:nowrap}
-.me{display:flex;align-items:center;gap:12px;text-align:right;border-radius:23px}
+.sub{font-size:13px;color:var(--soft);line-height:20px;min-height:20px;white-space:nowrap;transition:opacity .3s}
+.sub.fade{opacity:0}
+.sub b{font-weight:500;color:var(--ink)}
+.me{display:flex;border-radius:23px}
 .me .av{width:46px;height:46px;font-size:15px}
-.pa small{display:block;font-size:12px;line-height:24px;color:var(--soft)}
-.pa b{display:block;font-size:15px;font-weight:600;line-height:22px;letter-spacing:-.2px;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ib{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;color:var(--ink)}
 .ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 main{flex:1;display:grid;place-items:center;padding:12px 20px;overflow:hidden}
@@ -74,6 +74,18 @@ html.app .k{height:56px}
 #toasts{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:0;right:0;display:grid;justify-items:center;gap:6px;pointer-events:none;z-index:9}
 .toast{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:500;font-size:15px;animation:fade 1.6s forwards}
 @keyframes fade{0%{opacity:0;transform:translateY(-6px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
+/* launch splash: split-flap tiles settle on the app logo */
+#splash{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;transition:opacity .35s ease}
+#splash.out{opacity:0;pointer-events:none}
+.sg{display:grid;grid-template-columns:repeat(2,84px);gap:10px}
+.fl{position:relative;width:84px;height:84px;perspective:700px;font:700 48px/84px Inter,system-ui,sans-serif;color:#fff;text-align:center}
+.fl>div{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:var(--flap);backface-visibility:hidden}
+.fl span{display:block;height:84px}
+.fl .a,.fl .fa{top:0;border-radius:15px 15px 0 0;transform-origin:50% 100%}
+.fl .b,.fl .fb{bottom:0;border-radius:0 0 15px 15px;transform-origin:50% 0}
+.fl .b span,.fl .fb span{margin-top:-42px}
+.fl .a,.fl .fa{box-shadow:inset 0 -1px 0 rgb(0 0 0/.28)}
+.fl .fb{transform:rotateX(90deg)}
 /* screens and sheets */
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);max-width:none;max-height:none}
 dialog::backdrop{background:var(--scrim)}
@@ -213,9 +225,38 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="sg"><div class="fl"><div class="a"><span></span></div><div class="b"><span></span></div><div class="fa"><span></span></div><div class="fb"><span></span></div></div><div class="fl"><div class="a"><span></span></div><div class="b"><span></span></div><div class="fa"><span></span></div><div class="fb"><span></span></div></div><div class="fl"><div class="a"><span></span></div><div class="b"><span></span></div><div class="fa"><span></span></div><div class="fb"><span></span></div></div><div class="fl"><div class="a"><span></span></div><div class="b"><span></span></div><div class="fa"><span></span></div><div class="fb"><span></span></div></div></div></div>
+<script>
+window.splashDone = new Promise(done => {
+  const S = document.getElementById('splash'), tiles = [...S.querySelectorAll('.fl')];
+  const FIN = [['F', 'var(--hit)'], ['', 'var(--near)'], ['', 'var(--near)'], ['5', 'var(--hit)']];
+  const CH = 'ABCDEFGHJKLMNOPRSTUVWXYZ23456789', BOARD = 'var(--flap)', D = 40;
+  let ended = false;
+  const end = () => { if (ended) return; ended = true; S.classList.add('out'); setTimeout(() => S.remove(), 400); done(); };
+  const set = (h, ch, bg) => { h.firstChild.textContent = ch; h.style.background = bg; };
+  S.addEventListener('click', end); setTimeout(end, 4000);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !S.animate) {
+    tiles.forEach((t, i) => [...t.children].forEach(h => set(h, ...FIN[i]))); setTimeout(end, 700); return;
+  }
+  const flip = (t, ch, bg) => new Promise(r => {
+    const [a, b, fa, fb] = t.children;
+    fa.getAnimations().concat(fb.getAnimations()).forEach(x => x.cancel());
+    set(fa, a.firstChild.textContent, a.style.background || BOARD);   // old top half falls away...
+    set(a, ch, bg); set(fb, ch, bg);                                    // ...revealing the new one
+    fa.animate([{ transform: 'rotateX(0)' }, { transform: 'rotateX(-90deg)' }], { duration: D, easing: 'ease-in', fill: 'forwards' });
+    fb.animate([{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0)' }], { duration: D, delay: D, easing: 'ease-out', fill: 'forwards' })
+      .onfinish = () => { set(b, ch, bg); r(); };
+  });
+  Promise.all(tiles.map(async (t, i) => {
+    await new Promise(r => setTimeout(r, 60 + i * 60));
+    for (let k = 0; k < 4 + i * 2 - (i > 1); k++) await flip(t, CH[Math.random() * CH.length | 0], BOARD);
+    await flip(t, ...FIN[i]);
+  })).then(() => setTimeout(end, 420));
+});
+</script>
 <header>
  <div style="flex:none"><h1>Fivefold</h1><div class="sub" id="sub"></div></div>
- <button class="me" id="bMe" aria-label="Menu"><span class="pa"><small>Playing as</small><b id="meName"></b></span><span class="av" id="meAv"></span></button>
+ <button class="me" id="bMe" aria-label="Menu"><span class="av" id="meAv"></span></button>
 </header>
 <main><div id="board" role="grid" aria-label="Guesses"></div></main>
 <div id="kb" aria-label="Keyboard"></div>
@@ -310,7 +351,7 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:
  <label class="set"><span>Swap Enter and Delete<small>Put Delete on the left of the keyboard</small></span><input type="checkbox" class="sw" id="sSwap"></label>
  <div class="set"><span>Install on your phone<small id="instTxt">Add Fivefold to your Home Screen</small></span><button class="btn alt sm" id="bHow">Show me</button></div>
  <div class="set" id="adRow" hidden><span>Admin<small>Players, real names and referrals</small></span><button class="btn alt sm" id="bAdmin">Open</button></div>
- <p class="fine" style="margin-top:20px">Word lists from SCOWL by Kevin Atkinson et al. Definitions from WordNet, Princeton University. Your stats are saved on this device. Daily results, your player name and picture go to the shared leaderboard; your real name and who referred you are visible only to the organiser. Version 12.</p>
+ <p class="fine" style="margin-top:20px">Word lists from SCOWL by Kevin Atkinson et al. Definitions from WordNet, Princeton University. Your stats are saved on this device. Daily results, your player name and picture go to the shared leaderboard; your real name and who referred you are visible only to the organiser. Version 13.</p>
 </div></dialog>
 
 <script src="words.js"></script>
@@ -398,6 +439,14 @@ function paintRow(r, word, res, anim) {
     }
   });
 }
+const subText = () => mode === 'daily' ? `${new Date().toLocaleDateString(undefined, { weekday: 'long' })}, No. ${game.day + 1}` : `Practice · word ${game.n || 1}`;
+let greeting = false;
+function greet() {   // on launch: "Playing as …" for three seconds, then the date
+  const n = store.profile?.name, s = $('sub');
+  if (!n || greeting) return;
+  greeting = true; s.innerHTML = `Playing as <b>${esc(n)}</b>`;
+  setTimeout(() => { s.classList.add('fade'); setTimeout(() => { greeting = false; s.textContent = subText(); s.classList.remove('fade'); }, 320); }, 3000);
+}
 function render() {
   for (let r = 0; r < MAXG; r++) {
     const g = game.guesses[r];
@@ -405,7 +454,7 @@ function render() {
     else paintRow(r, r === game.guesses.length && game.status === 'play' ? cur : '', null);
   }
   paintKeys();
-  $('sub').textContent = mode === 'daily' ? `${new Date().toLocaleDateString(undefined, { weekday: 'long' })}, No. ${game.day + 1}` : `Practice · word ${game.n || 1}`;
+  if (!greeting) $('sub').textContent = subText();
   $('modeTxt').textContent = mode === 'daily' ? 'Practice' : 'Today’s word';
 }
 function toast(msg, ms = 1600) {
@@ -527,9 +576,10 @@ function openStats() {
   showWord(done);
   $('stCopy').hidden = true;
   $('stEnd').innerHTML = done ? `<div class="end"><button class="btn" id="bShare">Share</button>${mode === 'daily'
-    ? '<button class="link" id="bLb">Leaderboard</button><p class="cd">Next word in <span id="cd">--:--:--</span></p>'
+    ? `<button class="link" id="bLb"><span id="rkTxt">${esc(store.profile?.name || 'You')} on today’s board</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><p class="cd">Next word in <span id="cd">--:--:--</span></p>`
     : '<button class="btn alt" id="bNext">New word</button>'}</div>` : '';
   $('bLb')?.addEventListener('click', () => { $('dStats').close(); openBoard(); });
+  if ($('rkTxt')) rankLine();
   $('bShare')?.addEventListener('click', share);
   $('bNext')?.addEventListener('click', () => { $('dStats').close(); newFree(); setMode('free'); });
   clearInterval(tick);
@@ -756,6 +806,7 @@ $('nmGo').onclick = async () => {
     store.profileSynced = 0; // offline: saved locally and synced later
   } finally { $('nmGo').disabled = false; }
   store.profile = p; if (store.priv !== priv) { store.priv = priv; store.privSynced = 0; } save(); paintMe(); $('dName').close();
+  if (draft.first) setTimeout(greet, 400);
   sendResult();
 };
 $('dName').addEventListener('close', () => {
@@ -768,7 +819,7 @@ function paintMe() {
   const who = store.priv?.real || p.name;   // your own initials on your own phone
   $('setAv').innerHTML = avatarHTML(who, p.avatar);
   $('meAv').innerHTML = avatarHTML(who, p.avatar);
-  $('meName').textContent = p.name || '';
+  $('bMe').setAttribute('aria-label', p.name ? `Menu. Playing as ${p.name}` : 'Menu');
 }
 $('bEditMe').onclick = () => { $('dMenu').close(); openName(false); };
 
@@ -827,6 +878,17 @@ $('adList').onclick = async e => {
 };
 
 // --- leaderboard ---
+const todayOrder = (a, b) => (b.won - a.won) || (a.won ? a.guesses - b.guesses : 0) || ((a.ms ?? 9e15) - (b.ms ?? 9e15));
+async function rankLine() {   // "Fearless Raccoon is 2nd today" on the results screen
+  const el = $('rkTxt'), name = store.profile?.name || 'You';
+  if (!online() || !store.profile) return;
+  try {
+    await sendResult();
+    const rows = ((await api(`results?select=player_id,guesses,won,ms&day=eq.${store.daily.day}`)) || []).sort(todayOrder);
+    const i = rows.findIndex(r => r.player_id === myId());
+    if (i >= 0 && el.isConnected) el.textContent = `${name} is ${ord(i + 1)} today`;
+  } catch {}
+}
 let lbTab = 'today';
 document.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => { lbTab = b.dataset.lb; drawBoard(); });
 function openBoard() { show($('dBoard')); drawBoard(); }
@@ -859,7 +921,7 @@ async function drawBoard() {
   const sub = r => lbTab === 'today' ? '' : `${r.played} played${r.avg ? ' · avg ' + r.avg.toFixed(1) : ''}`;
   const sc = r => lbTab === 'today' ? (r.won ? `${r.guesses} · ${fmtTime(r.ms)}` : 'Missed') : `${r.wins} win${r.wins === 1 ? '' : 's'}`;
   if (lbTab === 'today') {
-    rows.sort((a, b) => (b.won - a.won) || (a.won ? a.guesses - b.guesses : 0) || ((a.ms ?? 9e15) - (b.ms ?? 9e15)));
+    rows.sort(todayOrder);
     if (!rows.length) msg = (store.daily.status === 'play' ? 'Finish today’s word to join the board.' : 'No results yet today.') + (msg ? ' ' + msg : '');
     else if (store.daily.status === 'play') msg = 'Finish today’s word to add your score.' + (msg ? ' ' + msg : '');
   } else {
@@ -884,10 +946,12 @@ function boot(data) {
   paintMe();
   $('adRow').hidden = !store.isAdmin;
   lookupReferrer(); setTimeout(checkAdmin, 2000);
-  if (!store.profile) setTimeout(() => openName(true), 300);
-  else if (!store.priv && !store.askedPriv) { store.askedPriv = 1; save(); setTimeout(() => openName(false), 300); }
-  else if (!store.seenHelp) { store.seenHelp = 1; save(); setTimeout(() => show($('dHelp')), 300); }
-  else if (game.status !== 'play') setTimeout(openStats, 400);
+  const later = (f, ms) => window.splashDone.then(() => setTimeout(f, ms));
+  later(greet, 150);
+  if (!store.profile) later(() => openName(true), 250);
+  else if (!store.priv && !store.askedPriv) { store.askedPriv = 1; save(); later(() => openName(false), 250); }
+  else if (!store.seenHelp) { store.seenHelp = 1; save(); later(() => show($('dHelp')), 250); }
+  else if (game.status !== 'play') later(openStats, 350);
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => store);
