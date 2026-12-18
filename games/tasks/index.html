@@ -508,7 +508,7 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 53,
+  version: 54,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -1086,6 +1086,15 @@ const pts = n => `${n} point${n === 1 ? '' : 's'}`;
 const hm = x => (x || '').slice(0, 5);
 const span = t => t.opens ? `${hm(t.opens)}–${hm(t.closes)}` : '';
 const ukNow = () => new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hour12: false });
+// where a chore stands now: done, active (no window, or inside it), pending (its window opens later) or expired (closed for today)
+function phase(t) {
+  if (doneOf(t)) return 'done';
+  if (!t.opens || inWin(t)) return 'active';
+  const n = ukNow(), o = hm(t.opens), c = hm(t.closes);
+  if (o > c || n < o) return 'pending';                       // a window past midnight, or one later today
+  const sunday = new Date().toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short' }) === 'Sun';
+  return t.every === 'week' && !sunday ? 'pending' : 'expired';   // a weekly chore opens again tomorrow
+}
 const inWin = t => { if (!t.opens) return true; const n = ukNow(), o = hm(t.opens), c = hm(t.closes); return o < c ? n >= o && n < c : n >= o || n < c; };
 // links: one per line in the editor, "Label https://…" or just the address
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
@@ -1155,8 +1164,10 @@ function paint(msg) {
   backTo(g ? 'list' : 'front');
   if (!g) return paintList(F);
   const member = inGroup(gid), tasks = D.tasks.filter(t => t.group_id === gid && t.active);
-  const day = tasks.filter(t => t.every === 'day'), week = tasks.filter(t => t.every === 'week');
-  const list = (ts, title) => !ts.length ? '' : `<h2 class="fh">${title}<span>${ts.filter(doneOf).length} of ${ts.length} done</span></h2><ul class="chores">${ts.map(row).join('')}</ul>`;
+  // sections by time window: active (points now), pending (opens later), expired (closed for today), then done
+  const by = { active: [], pending: [], expired: [], done: [] };
+  tasks.forEach(t => by[phase(t)].push(t));
+  const sec = (k, title, note) => !by[k].length ? '' : `<h2 class="fh" data-sec="${k}">${title}<span>${note}</span></h2><ul class="chores" data-sec="${k}">${by[k].map(row).join('')}</ul>`;
   function row(t) {
     const d = doneOf(t), p = d && D.players[d.player_id], n = d ? D.notes.filter(x => x.task_id === t.id && x.period === d.period).length : 0;
     const o = !d && ownerOf(t), op = o && D.players[o.id];
@@ -1172,7 +1183,8 @@ function paint(msg) {
   }
   F.innerHTML = ''
     + (!member ? `<p class="note" style="text-align:left">You’re not in this group, so you can see it but not log chores. ${admin() ? 'Add yourself under Manage.' : ''}</p>` : '')
-    + (tasks.length ? list(day, 'Today') + list(week, 'This week') : `<div class="fempty"><b>No chores yet</b>${admin() ? 'Add some under Manage.' : 'The organiser hasn’t added any.'}</div>`)
+    + (tasks.length ? sec('active', 'Active', 'Points now') + sec('pending', 'Pending', 'Opens later') + sec('expired', 'Expired', 'No points today')
+        + sec('done', 'Done', `${by.done.length} of ${tasks.length}`) : `<div class="fempty"><b>No chores yet</b>${admin() ? 'Add some under Manage.' : 'The organiser hasn’t added any.'}</div>`)
     + scores();
 }
 // the Groups homepage: every group you're in, with how its chores stand today
@@ -1276,11 +1288,11 @@ const drop = async () => {
   li.classList.remove('lift'); li.style.transform = '';
   const ids = [...ul.children].map(x => x.dataset.t);
   if (ids.join() === before.join()) { if (later) paint(); return; }
-  const base = Math.min(...ids.map(id => D.tasks.find(t => t.id === id).sort)), ch = [];
-  ids.forEach((id, i) => { const t = D.tasks.find(x => x.id === id); if (t.sort !== base + i) { t.sort = base + i; ch.push(t); } });
-  // keep the order unique across the whole group, so the other list never ties with this one
-  const rest = D.tasks.filter(t => t.group_id === gid && !ids.includes(t.id) && t.sort >= base && t.sort < base + ids.length);
-  rest.forEach((t, i) => { t.sort = base + ids.length + i; ch.push(t); });
+  // the section's chores take their new order within the places they already hold in the group's order;
+  // every other chore keeps its place, and the whole group is numbered afresh so nothing ties
+  const all = D.tasks.filter(t => t.group_id === gid).sort(byOrder), next = [...ids], ch = [];
+  all.map(t => { if (!ids.includes(t.id)) return t; const id = next.shift(); return D.tasks.find(x => x.id === id); })
+    .forEach((t, i) => { if (t.sort !== i) { t.sort = i; ch.push(t); } });
   D.tasks.sort(byOrder); paint();
   try { await Promise.all(ch.map(t => C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ sort: t.sort }) }))); C.toast('Order saved', 1200); }
   catch { C.toast('Couldn’t save the order. Check your connection.', 2400); load(); }
@@ -1515,7 +1527,13 @@ $('dManage').addEventListener('close', () => route());   // back to whatever the
 // ---------- start ----------
 let lastDay;
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
-setInterval(() => { if (ukDay() !== lastDay) { lastDay = ukDay(); load(); } }, 30000);
+let phases = '';
+setInterval(() => {
+  if (ukDay() !== lastDay) { lastDay = ukDay(); return load(); }
+  // a window opening or closing moves chores between sections: redraw when that happens
+  const now = D && view === 'group' ? D.tasks.filter(t => t.group_id === gid && t.active).map(t => t.id + phase(t)).join() : '';
+  if (now !== phases) { const was = phases; phases = now; if (was && !drag) paint(); }
+}, 30000);
 C.start({ paintSub, render: () => paint(), boot() { lastDay = ukDay(); gid = fst().g || null; const m = location.hash.match(/^#g=([0-9a-f-]{36})$/i); if (m) { view = 'group'; gid = m[1]; } paint(); setTimeout(load, 300); setTimeout(() => D && paint(), 2600); } });   // 2.6s: after Core has checked for admin
 }</script>
 </body>
