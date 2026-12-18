@@ -70,6 +70,7 @@ function paintSub() { $('sub').textContent = new Date().toLocaleDateString(undef
 function paint(msg) {
   if (drag) { drag.later = true; return; }   // never redraw under a finger mid-drag
   const F = $('fam');
+  paintFoot();
   if (!C.isGreeting()) paintSub();
   if (!D) { F.innerHTML = `<p class="fempty">${esc(msg || 'Loading…')}</p>`; return; }
   const g = view === 'group' && D.groups.find(x => x.id === gid);
@@ -91,19 +92,19 @@ function paint(msg) {
   F.innerHTML = ''
     + (!member ? `<p class="note" style="text-align:left">You’re not in this group, so you can see it but not log chores. ${admin() ? 'Add yourself under Manage.' : ''}</p>` : '')
     + (tasks.length ? list(day, 'Today') + list(week, 'This week') : `<div class="fempty"><b>No chores yet</b>${admin() ? 'Add some under Manage.' : 'The organiser hasn’t added any.'}</div>`)
-    + scores() + manageBtn();
+    + scores();
 }
 // the Groups homepage: every group you're in, with how its chores stand today
 function paintList(F) {
   const gs = D.groups.filter(g => inGroup(g.id) || admin());
-  if (!gs.length) { F.innerHTML = `<div class="fempty"><b>No groups yet</b>${admin() ? 'Make a group, choose who’s in it and add some chores.' : 'You’re not in a group yet. Ask the organiser to add you.'}</div>${manageBtn()}`; return; }
+  if (!gs.length) { F.innerHTML = `<div class="fempty"><b>No groups yet</b>${admin() ? 'Make a group, choose who’s in it and add some chores.' : 'You’re not in a group yet. Ask the organiser to add you.'}</div>`; return; }
   F.innerHTML = `<ul class="glist">${gs.map(g => {
     const ts = D.tasks.filter(t => t.group_id === g.id && t.active && !t.removed_at), left = ts.filter(t => !doneOf(t)), mine = left.filter(t => ownerOf(t)?.id === me()).length;
     const ms = D.members.filter(m => m.group_id === g.id).map(m => D.players[m.player_id]).filter(Boolean);
     const st = !ts.length ? 'No chores yet' : left.length ? `${left.length} of ${ts.length} chore${ts.length > 1 ? 's' : ''} left` : 'All chores done';
     return `<li><a class="gcard" href="#g=${esc(g.id)}"><span class="gt"><b>${esc(g.name)}</b><small>${st}${mine ? ` · <span class="mine">${mine} yours</span>` : ''}${inGroup(g.id) ? '' : ' · you’re not in it'}</small></span>
       <span class="avs">${ms.slice(0, 5).map(p => `<span class="av">${C.avatarHTML(p.name, p.avatar)}</span>`).join('')}${ms.length > 5 ? `<span class="av more">+${ms.length - 5}</span>` : ''}</span>
-      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>`; }).join('')}</ul>` + manageBtn();
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>`; }).join('')}</ul>`;
 }
 // the back arrow: from a group to the list; from the list to the front page (Puzzles and Groups)
 function backTo(where) {
@@ -133,13 +134,14 @@ function scores() {
       const rk = i && rows[i - 1].n === r.n ? rows.findIndex(x => x.n === r.n) + 1 : i + 1;
       return `<li${r.id === me() ? ' class="me"' : ''}><span class="rk">${rk}</span><span class="av">${C.avatarHTML(p?.name, p?.avatar)}</span><span class="nm">${esc(p?.name || 'Someone')}${rk === 1 && r.n ? '<span class="crown" aria-label="leading">★</span>' : ''}</span><span class="sc"><b>${r.n}</b> pts</span></li>`; }).join('')}</ol>`;
 }
-const manageBtn = () => admin() ? `<div class="manage"><button class="btn alt" id="bManage">Manage groups and chores</button></div>` : '';
+// the admin's Manage button lives in a bar pinned to the foot of the screen, on the list and in each group
+function paintFoot() { const f = $('fFoot'); f.hidden = !admin(); if (admin() && !f.firstChild) f.innerHTML = '<button class="btn alt" id="bManage">Manage groups and chores</button>'; }
+$('fFoot').onclick = e => { if (e.target.closest('#bManage')) openManage(); };
 
 $('fam').onclick = async e => {
   const b = e.target.closest('button');
   if (!b) { const li = e.target.closest('.chore'); if (li && !e.target.closest('.grip')) openChore(li.dataset.t); return; }
   if (b.dataset.b) { board = b.dataset.b; return paint(); }
-  if (b.id === 'bManage') return openManage();
   const t = D.tasks.find(x => x.id === (b.dataset.claim || b.dataset.undo)); if (!t) return;
   if (b.dataset.undo) return undo(t, b);
   b.disabled = true;
