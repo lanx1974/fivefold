@@ -19,7 +19,7 @@ function draw() {
     const s = t(g.id), a = `var(--a-${g.id})`;
     const mark = `<span class="mk" style="background:var(--t-${g.id})"><svg viewBox="0 0 24 24" aria-hidden="true">${MARK[g.id]?.(a) || ''}</svg></span>`;
     if (!g.live) return `<div class="card soon">${mark}<span class="tx"><span class="nm">${esc(g.name)}</span><span class="ds">${esc(g.blurb)}</span></span><span class="soon">Soon</span></div>`;
-    const right = s?.done ? `<span class="done" style="color:${a}">${CHECK}${esc(s.result)}</span>`
+    const right = s?.done ? `<span class="done" style="color:${a}">${s.won === false ? "" : CHECK}${esc(s.result)}</span>`
       : `<span class="pill" style="background:${a}">${s?.progress ? 'Continue' : 'Play'}</span>`;
     return `<a class="card" href="games/${g.id}/">${mark}<span class="tx"><span class="nm">${esc(g.name)}</span><span class="ds">${esc(s?.progress || g.blurb)}</span></span>${right}</a>`;
   }).join('');

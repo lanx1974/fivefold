@@ -1,0 +1,43 @@
+/* Groups: sixteen words, four groups of four */
+:root{--g0:light-dark(#e8dbf1,#4d3a5e);--g1:light-dark(#cdb2df,#674a85);--g2:light-dark(#a47fc2,#8463ab);--g3:light-dark(#7a4e9c,#a687c8);
+ --g0i:var(--ink);--g1i:var(--ink);--g2i:#fff;--g3i:#fff}
+main{flex:1;display:grid;place-items:center;padding:8px 16px;overflow:hidden}
+.gwrap{width:100%;max-width:460px;display:grid;gap:18px}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tile{height:clamp(56px,10.5svh,76px);border-radius:12px;background:var(--key);color:var(--ink);display:grid;place-items:center;padding:0 4px;
+ font:600 var(--fs,14px)/1.1 Inter,system-ui,sans-serif;letter-spacing:.2px;text-transform:uppercase;overflow-wrap:anywhere;text-align:center;
+ transition:background .15s,color .15s,transform .15s;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.tile:active{transform:scale(.96)}
+.tile.sel{background:var(--a-groups);color:#fff}
+.tile.jump{animation:jump .35s ease both}
+.tile.shake{animation:shake .4s ease both}
+@keyframes jump{40%{transform:translateY(-8px)}}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.band{grid-column:1 / -1;height:clamp(56px,10.5svh,76px);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 10px;text-align:center;animation:land .35s ease both}
+.band b{font-size:14px;letter-spacing:.3px;text-transform:uppercase}
+.band span{font-size:14px;text-transform:uppercase;letter-spacing:.2px}
+.band.missed{opacity:.92}
+.mist{display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;color:var(--soft);min-height:20px}
+.dots{display:flex;gap:6px}
+.dots i{width:10px;height:10px;border-radius:5px;background:var(--a-groups);transition:background .3s,transform .3s}
+.dots i.used{background:var(--line);transform:scale(.8)}
+.gfoot{display:flex;gap:10px;padding:4px 16px 14px;max-width:492px;width:100%;margin:0 auto}
+.gfoot .btn{flex:1;min-height:48px;font-size:16px}
+.gfoot .btn.go{flex:1.2;background:var(--a-groups);color:#fff}
+.gfoot[hidden]{display:none}
+/* results: each try as four small squares, shaded by the group each word belonged to */
+.tries{display:grid;gap:5px;justify-content:start}
+.tries div{display:flex;gap:5px}
+.tries i{width:24px;height:24px;border-radius:6px}
+.ex{display:flex;justify-content:center;margin:14px 0 6px}
+.ex .board{width:min(100%,300px);gap:6px}
+.ex .tile,.ex .band{height:44px;border-radius:9px;--fs:11px;animation:none}
+.ex .band b,.ex .band span{font-size:11px}
+#dStats[open]{animation-duration:.55s}
+@media (orientation:landscape) and (max-height:600px){
+ body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+ header{grid-column:1 / -1;padding-top:6px}
+ main{grid-column:1;grid-row:2 / 4;padding:4px 8px 10px}
+ .tile,.band{height:clamp(40px,15svh,60px)}
+ .gfoot{grid-column:2;grid-row:2;align-self:center;flex-direction:column}
+}

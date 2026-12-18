@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" data-root="{{ROOT}}">
+<head>
+<meta charset="utf-8">
+<title>Groups</title>
+<meta name="description" content="A daily word puzzle: sixteen words, four hidden groups of four.">
+<!--@ shared/head.html -->
+<style>
+<!--@ shared/fonts.css -->
+<!--@ shared/base.css -->
+<!--@ groups/game.css -->
+</style>
+</head>
+<body>
+<header>
+ <div class="hl"><a class="bk" id="bk" href="{{ROOT}}" aria-label="All games" hidden><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a><div style="flex:none"><h1>Groups</h1><div class="sub" id="sub"></div></div></div>
+ <button class="me" id="bMe" aria-label="Menu"><span class="av" id="meAv"></span></button>
+</header>
+<main><div class="gwrap">
+ <div class="board" id="gb" role="group" aria-label="Sixteen words"></div>
+ <div class="mist" id="mist"><span>Mistakes left</span><span class="dots" id="dots" aria-hidden="true"></span></div>
+</div></main>
+<div class="gfoot" id="gfoot"><button class="btn alt" id="bShuf">Shuffle</button><button class="btn alt" id="bDesel" disabled>Deselect</button><button class="btn go" id="bSub" disabled>Submit</button></div>
+
+<dialog id="dHelp" class="full" aria-labelledby="hpH"><div class="dc">
+ <div class="dh"><h2 id="hpH">How to play</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <p>Find the four groups of four. Tap four words that share something, then <b>Submit</b>.</p>
+ <div class="ex" id="hpEx"></div>
+ <p>Groups can be anything: kinds of thing, words that come before another word, hidden words. Some words look as if they fit more than one group, but each puzzle splits only one way.</p>
+ <p>You can make four mistakes. If three of your four words belong together, you’ll be told you’re one away.</p>
+ <p class="fine">A new puzzle arrives at midnight. The groups get trickier from lightest to darkest. Practice, in the menu, replays earlier puzzles.</p>
+</div></dialog>
+
+<dialog id="dStats" class="full" aria-label="Results"><div class="dc">
+ <div class="dh"><p class="cap" id="stCap"></p><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <section class="word groups" id="stWord" hidden aria-live="polite">
+  <div class="tries" id="wcTries" aria-hidden="true"></div>
+  <div><h2 class="wn" id="wcWord"></h2><p class="wp"><span id="wcSub"></span><span></span></p></div>
+ </section>
+ <h2 class="big" id="stTitle">Statistics</h2>
+ <div class="stats" id="stNums"></div>
+ <div id="stEnd"></div>
+ <textarea id="stCopy" rows="8" readonly hidden aria-label="Result to copy"></textarea>
+</div></dialog>
+
+<!--@ shared/dialogs.html -->
+
+<script><!--@ shared/words.js --></script>
+<script><!--@ shared/suite.js --></script>
+<script><!--@ shared/core.js --></script>
+<script><!--@ groups/puzzles.js --></script>
+<script><!--@ groups/game.js --></script>
+</body>
+</html>
