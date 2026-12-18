@@ -38,7 +38,7 @@ the suite's address straight to Fivefold again (add `?hub` to preview the hub).
 
 The home-screen icon (`icon-*.png`, `apple-touch-icon.png`) is the Elevenses mark: five tiles, one per game.
 
-Word lists come from SCOWL; see WORDLIST-LICENSE.txt. Fivefold uses British spelling: answers and accepted guesses follow the British English (en-GB) dictionary, so MOULD, ODOUR and FIBRE are words and COLOR, ODORS and FIBER are not. Definitions and example sentences use British spelling too.
+Word lists come from SCOWL; see WORDLIST-LICENSE.txt. Fivefold uses British spelling: answers and accepted guesses follow British English (SCOWL en-GB up to size 70, the "large" list, less slurs and American-only spellings), so MOULD, ODOUR and FIBRE are words and COLOR, ODORS and FIBER are not. Definitions and example sentences use British spelling too.
 
 ## Shared leaderboard (Supabase, free)
 1. Create a free project at supabase.com.
