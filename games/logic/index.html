@@ -224,7 +224,7 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:
 /* Logic: number clues, a hidden picture */
 main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;container-type:size}
 .lwrap{display:grid;justify-items:center;gap:12px}
-#lb{display:block;width:min(100cqw,calc(100cqh - 44px),470px);height:auto;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+#lb{display:block;overflow:hidden;width:min(100cqw,calc(100cqh - 44px),470px);height:auto;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;cursor:pointer}
 :is(#lb,.ex svg) .bg{fill:var(--card,var(--bg))}
 :is(#lb,.ex svg) .gl{stroke:var(--line);stroke-width:.03}
 :is(#lb,.ex svg) .gl.thick{stroke:var(--ink);stroke-width:.05}
@@ -235,7 +235,7 @@ main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;con
 #lb .cl.hot{fill:var(--a-logic);font-weight:700}
 #lb.won .x{opacity:0;transition:opacity .4s}
 #lb.won .gl{opacity:.35;transition:opacity .6s}
-#lb.won .f{animation:paint .5s ease both}
+#lb.won .f{animation:paint .5s ease both;transform-box:fill-box;transform-origin:center}   /* each square pops about its own centre, not the picture's corner */
 @keyframes paint{40%{transform:scale(1.12)}}
 #lb .f{transform-box:fill-box;transform-origin:center}
 .lcap{margin:0;font-size:14px;color:var(--soft);text-align:center;min-height:20px}
@@ -388,7 +388,7 @@ main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;con
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 52,
+  version: 53,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -1083,7 +1083,7 @@ function summary() {   // what the hub shows on Logic's card
 // ---------- drawing ----------
 const lb = $('lb');
 function boardSVG(p, k, cs, { hot = [], won = false } = {}) {
-  const n = p.n, LM = Math.max(...k.rows.map(r => r.length || 1)) * .52 + .45, TM = Math.max(...k.cols.map(c => c.length || 1)) * .46 + .35;
+  const n = p.n, LM = Math.max(...k.rows.map(r => r.length || 1)) * .42 + .38, TM = Math.max(...k.cols.map(c => c.length || 1)) * .46 + .35;
   let s = `<rect class="bg" x="0" y="0" width="${n}" height="${n}"/>`;
   for (let i = 0; i < n * n; i++) { const x = i % n, y = i / n | 0;
     if (cs[i] === 1) s += `<rect class="f" x="${x + .06}" y="${y + .06}" width=".88" height=".88" rx=".12"${won ? ` style="animation-delay:${(x + y) * 40}ms"` : ''}/>`;
@@ -1096,7 +1096,7 @@ function boardSVG(p, k, cs, { hot = [], won = false } = {}) {
   k.cols.forEach((clue, c) => { const done = ok(LP.runs(Array.from({ length: n }, (_, r) => cs[r * n + c] === 1 ? '#' : '.').join('')), clue);
     const list = clue.length ? clue : [0];
     s += `<text class="cl${done ? ' done' : ''}${hot[1] === c ? ' hot' : ''}" text-anchor="middle">${list.map((v, i) => `<tspan x="${c + .5}" y="${-.2 - (list.length - 1 - i) * .46}">${v}</tspan>`).join('')}</text>`; });
-  return { s, box: `${-LM} ${-TM} ${n + LM + .06} ${n + TM + .06}` };
+  return { s, box: `${-LM} ${-TM} ${n + 2 * LM} ${n + TM + .06}` };   // as much room right of the grid as the clues take on the left, so the grid sits centred
 }
 let hot = [];
 function draw(won) {

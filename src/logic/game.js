@@ -40,7 +40,7 @@ function summary() {   // what the hub shows on Logic's card
 // ---------- drawing ----------
 const lb = $('lb');
 function boardSVG(p, k, cs, { hot = [], won = false } = {}) {
-  const n = p.n, LM = Math.max(...k.rows.map(r => r.length || 1)) * .52 + .45, TM = Math.max(...k.cols.map(c => c.length || 1)) * .46 + .35;
+  const n = p.n, LM = Math.max(...k.rows.map(r => r.length || 1)) * .42 + .38, TM = Math.max(...k.cols.map(c => c.length || 1)) * .46 + .35;
   let s = `<rect class="bg" x="0" y="0" width="${n}" height="${n}"/>`;
   for (let i = 0; i < n * n; i++) { const x = i % n, y = i / n | 0;
     if (cs[i] === 1) s += `<rect class="f" x="${x + .06}" y="${y + .06}" width=".88" height=".88" rx=".12"${won ? ` style="animation-delay:${(x + y) * 40}ms"` : ''}/>`;
@@ -53,7 +53,7 @@ function boardSVG(p, k, cs, { hot = [], won = false } = {}) {
   k.cols.forEach((clue, c) => { const done = ok(LP.runs(Array.from({ length: n }, (_, r) => cs[r * n + c] === 1 ? '#' : '.').join('')), clue);
     const list = clue.length ? clue : [0];
     s += `<text class="cl${done ? ' done' : ''}${hot[1] === c ? ' hot' : ''}" text-anchor="middle">${list.map((v, i) => `<tspan x="${c + .5}" y="${-.2 - (list.length - 1 - i) * .46}">${v}</tspan>`).join('')}</text>`; });
-  return { s, box: `${-LM} ${-TM} ${n + LM + .06} ${n + TM + .06}` };
+  return { s, box: `${-LM} ${-TM} ${n + 2 * LM} ${n + TM + .06}` };   // as much room right of the grid as the clues take on the left, so the grid sits centred
 }
 let hot = [];
 function draw(won) {

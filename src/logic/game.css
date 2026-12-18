@@ -1,7 +1,7 @@
 /* Logic: number clues, a hidden picture */
 main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;container-type:size}
 .lwrap{display:grid;justify-items:center;gap:12px}
-#lb{display:block;width:min(100cqw,calc(100cqh - 44px),470px);height:auto;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+#lb{display:block;overflow:hidden;width:min(100cqw,calc(100cqh - 44px),470px);height:auto;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;cursor:pointer}
 :is(#lb,.ex svg) .bg{fill:var(--card,var(--bg))}
 :is(#lb,.ex svg) .gl{stroke:var(--line);stroke-width:.03}
 :is(#lb,.ex svg) .gl.thick{stroke:var(--ink);stroke-width:.05}
@@ -12,7 +12,7 @@ main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;con
 #lb .cl.hot{fill:var(--a-logic);font-weight:700}
 #lb.won .x{opacity:0;transition:opacity .4s}
 #lb.won .gl{opacity:.35;transition:opacity .6s}
-#lb.won .f{animation:paint .5s ease both}
+#lb.won .f{animation:paint .5s ease both;transform-box:fill-box;transform-origin:center}   /* each square pops about its own centre, not the picture's corner */
 @keyframes paint{40%{transform:scale(1.12)}}
 #lb .f{transform-box:fill-box;transform-origin:center}
 .lcap{margin:0;font-size:14px;color:var(--soft);text-align:center;min-height:20px}
