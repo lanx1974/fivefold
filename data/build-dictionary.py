@@ -11,7 +11,7 @@ for f in ['examples-1.txt', 'examples-2.txt', 'examples-3.txt', 'fixes.txt']:
         if len(p) >= 2 and p[0]: over[p[0]] = p
 out = {}
 for w in answers:
-    d = dict(defs[w])
+    d = dict(defs.get(w, {}))   # a British spelling WordNet lacks takes its meaning from fixes.txt
     if w in over:
         p = over[w]; d['e'] = p[1]
         if len(p) >= 3 and p[2]:

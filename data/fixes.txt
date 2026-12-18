@@ -34,3 +34,29 @@ leggy|The leggy foal wobbled after its mother.|having long legs|adj
 augur|The early sales augur well for the new shop.
 sable|She painted the fine details with a sable brush.
 fixer|The team hired a fixer to sort out their permits.
+drily|"Lovely weather," she said drily, as the rain poured down.|in a matter-of-fact or ironic way|adv
+flyer|A flyer for the summer fete came through the letterbox.|a printed leaflet advertising something|noun
+slyer|The fox grew slyer every winter.|more cunning and secretive|adj
+fibre|Eat plenty of fibre to stay healthy.|a thread or strand from which cloth is made; roughage in food|noun
+litre|Buy a litre of milk on your way home.|a metric unit of volume equal to 1,000 cubic centimetres|noun
+sabre|The cavalry officer drew his sabre.|a heavy sword with a curved blade|noun
+mould|There was mould on the bread, so we threw it away.|a furry growth of fungus on old food or damp surfaces|noun
+fogey|My grandad is a proud old fogey who refuses to own a mobile.|a person with old-fashioned ideas|noun
+hanky|She dabbed her eyes with a lace hanky.|a handkerchief|noun
+lupin|Pink and purple lupins filled the cottage garden.|a garden plant with tall spikes of brightly coloured flowers|noun
+baulk|The horse baulked at the last fence.|to hesitate or refuse to go on|verb
+whizz|Cars whizzed past on the motorway.|to move very fast with a whistling sound|verb
+odour|A strange odour drifted up from the drains.|a smell, especially an unpleasant one|noun
+prise|He prised the lid off the paint tin with a screwdriver.|to force something open or apart with a lever|verb
+metre|The pool is twenty-five metres long.|the basic metric unit of length, equal to 100 centimetres|noun
+spelt|He spelt his name out slowly for the receptionist.|past tense of spell: formed a word from its letters|verb
+miaow|A plaintive miaow came from behind the shed.|the crying sound a cat makes|noun
+maths|We have double maths on Monday morning.|mathematics, as a school subject|noun
+appal|The state of the hospital would appal anyone.|to shock and horrify|verb
+briar|Her sleeve caught on a briar as she climbed the stile.|a prickly wild shrub, such as a wild rose or bramble|noun
+ochre|The walls were painted a warm ochre.|an earthy yellow or brownish pigment|noun
+enrol|She decided to enrol on an evening course in pottery.|to sign up as a member or student|verb
+mitre|The bishop wore a gold mitre for the service.|the tall pointed hat worn by a bishop|noun
+moult|Our dog moults all over the sofa every spring.|to shed feathers, hair or skin to make way for new growth|verb
+leapt|The salmon leapt up the waterfall.|past tense of leap: jumped high or far|verb
+spilt|It's no use crying over spilt milk.|past tense of spill: caused to flow over the edge|verb
