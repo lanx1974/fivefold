@@ -84,7 +84,7 @@ function paint(msg) {
     const d = doneOf(t), p = d && D.players[d.player_id], n = d ? D.notes.filter(x => x.task_id === t.id && x.period === d.period).length : 0;
     const o = !d && ownerOf(t), op = o && D.players[o.id];
     const right = !d ? (o && o.id !== me() ? `<span class="by own"><span class="av">${C.avatarHTML(op?.name, op?.avatar)}</span><span>${esc(op?.name || 'Someone')}’s<small>${o.claim ? esc(turn(t)) : esc(often(t))}</small></span></span>`
-        : member ? `<button class="claim" data-claim="${esc(t.id)}">Done</button>` : '')
+        : member ? `<button class="claim open" data-see="${esc(t.id)}" aria-label="Open ${esc(t.name)}">Open</button>` : '')
       : `<span class="by"><span class="av">${C.avatarHTML(p?.name, p?.avatar)}</span><span>${esc(who(d.player_id))}<small>${esc(when(d.done_at))}</small></span></span>`
         + (d.player_id === me() ? `<button class="undo" data-undo="${esc(t.id)}">Undo</button>` : '');
     return `<li class="chore${d ? ' got' : ''}" data-t="${esc(t.id)}" tabindex="0" aria-label="${esc(t.name)}: open">${admin() ? `<span class="grip" aria-label="Drag to reorder">${GRIP}</span>` : ''}<span class="ct"><b>${esc(t.name)}</b><small>${pts(d ? d.points : t.points)}${t.every === 'week' ? ' · once a week' : ''}${o && o.id === me() ? ' · <span class="mine">yours</span>' : ''}${n ? ` <span class="nn" aria-label="${n} note${n > 1 ? 's' : ''}">${NOTE}${n > 1 ? n : ''}</span>` : ''}</small></span>${right}</li>`;
@@ -142,18 +142,9 @@ $('fam').onclick = async e => {
   const b = e.target.closest('button');
   if (!b) { const li = e.target.closest('.chore'); if (li && !e.target.closest('.grip')) openChore(li.dataset.t); return; }
   if (b.dataset.b) { board = b.dataset.b; return paint(); }
-  const t = D.tasks.find(x => x.id === (b.dataset.claim || b.dataset.undo)); if (!t) return;
-  if (b.dataset.undo) return undo(t, b);
-  b.disabled = true;
-  {
-    try {
-      await C.api('task_done', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id }]) });
-      C.toast(`+${pts(t.points)}`, 1800);
-      D.done.push({ task_id: t.id, period: period(t), player_id: me(), points: t.points, done_at: new Date().toISOString() });
-      paint(); document.querySelector(`[data-t="${t.id}"]`)?.classList.add('pop');
-    } catch (err) { C.toast(doneErr(err, t), 2400); }
-  }
-  load();
+  // Chores are marked done only on their own page, where the instructions are, so Open goes there.
+  if (b.dataset.see) return openChore(b.dataset.see);
+  const t = D.tasks.find(x => x.id === b.dataset.undo); if (t) undo(t, b);
 };
 $('fam').onkeydown = e => { const li = e.target.closest?.('.chore'); if (li && e.target === li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openChore(li.dataset.t); } };
 

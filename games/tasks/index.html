@@ -239,6 +239,7 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
 .chore.got .ct b{color:var(--soft);text-decoration:line-through;text-decoration-color:var(--gone)}
 .claim{height:40px;padding:0 18px;border-radius:20px;background:var(--a-tasks);color:#fff;font-weight:600;font-size:15px;flex:none}
 .claim:disabled{opacity:.5}
+.claim.open{background:none;color:var(--a-tasks);box-shadow:inset 0 0 0 2px var(--a-tasks)}
 .by{display:flex;align-items:center;gap:8px;flex:none;font-size:14px;max-width:52%}
 .by .av{width:32px;height:32px;font-size:11px}
 .by span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -355,6 +356,15 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 .ffoot{flex:none;padding:8px 20px max(8px, calc(env(safe-area-inset-bottom) - 12px));border-top:1px solid var(--rule);background:var(--bg)}
 .ffoot[hidden]{display:none}
 .ffoot .btn{max-width:460px;margin:0 auto;min-height:42px;font-size:15px}
+/* A chore's page keeps two vertical lines on the right. The outer line is the content edge: the close cross,
+   Edit chore, the edges of every box and I'll do it all end there. The inner line is 16px inside a box:
+   the Done button and the select chevrons end there, and box text starts 16px in on the left. */
+#dChore .dh{margin-right:-16px}
+#dChore .chmeta .link{padding:0 0 0 8px}
+#dChore .stx{padding:12px 16px}
+#dChore .chcard{padding:14px 16px}
+#dChore .alloc select.inp{appearance:none;-webkit-appearance:none;padding:0 44px 0 16px;
+ background:var(--key) no-repeat right 16px center/12px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 16'%3E%3Cpath d='M2 6l4-4 4 4M2 10l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 </style>
 </head>
 <body>
@@ -472,7 +482,7 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 46,
+  version: 48,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -1074,7 +1084,7 @@ function paint(msg) {
     const d = doneOf(t), p = d && D.players[d.player_id], n = d ? D.notes.filter(x => x.task_id === t.id && x.period === d.period).length : 0;
     const o = !d && ownerOf(t), op = o && D.players[o.id];
     const right = !d ? (o && o.id !== me() ? `<span class="by own"><span class="av">${C.avatarHTML(op?.name, op?.avatar)}</span><span>${esc(op?.name || 'Someone')}’s<small>${o.claim ? esc(turn(t)) : esc(often(t))}</small></span></span>`
-        : member ? `<button class="claim" data-claim="${esc(t.id)}">Done</button>` : '')
+        : member ? `<button class="claim open" data-see="${esc(t.id)}" aria-label="Open ${esc(t.name)}">Open</button>` : '')
       : `<span class="by"><span class="av">${C.avatarHTML(p?.name, p?.avatar)}</span><span>${esc(who(d.player_id))}<small>${esc(when(d.done_at))}</small></span></span>`
         + (d.player_id === me() ? `<button class="undo" data-undo="${esc(t.id)}">Undo</button>` : '');
     return `<li class="chore${d ? ' got' : ''}" data-t="${esc(t.id)}" tabindex="0" aria-label="${esc(t.name)}: open">${admin() ? `<span class="grip" aria-label="Drag to reorder">${GRIP}</span>` : ''}<span class="ct"><b>${esc(t.name)}</b><small>${pts(d ? d.points : t.points)}${t.every === 'week' ? ' · once a week' : ''}${o && o.id === me() ? ' · <span class="mine">yours</span>' : ''}${n ? ` <span class="nn" aria-label="${n} note${n > 1 ? 's' : ''}">${NOTE}${n > 1 ? n : ''}</span>` : ''}</small></span>${right}</li>`;
@@ -1132,18 +1142,9 @@ $('fam').onclick = async e => {
   const b = e.target.closest('button');
   if (!b) { const li = e.target.closest('.chore'); if (li && !e.target.closest('.grip')) openChore(li.dataset.t); return; }
   if (b.dataset.b) { board = b.dataset.b; return paint(); }
-  const t = D.tasks.find(x => x.id === (b.dataset.claim || b.dataset.undo)); if (!t) return;
-  if (b.dataset.undo) return undo(t, b);
-  b.disabled = true;
-  {
-    try {
-      await C.api('task_done', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id }]) });
-      C.toast(`+${pts(t.points)}`, 1800);
-      D.done.push({ task_id: t.id, period: period(t), player_id: me(), points: t.points, done_at: new Date().toISOString() });
-      paint(); document.querySelector(`[data-t="${t.id}"]`)?.classList.add('pop');
-    } catch (err) { C.toast(doneErr(err, t), 2400); }
-  }
-  load();
+  // Chores are marked done only on their own page, where the instructions are, so Open goes there.
+  if (b.dataset.see) return openChore(b.dataset.see);
+  const t = D.tasks.find(x => x.id === b.dataset.undo); if (t) undo(t, b);
 };
 $('fam').onkeydown = e => { const li = e.target.closest?.('.chore'); if (li && e.target === li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openChore(li.dataset.t); } };
 
