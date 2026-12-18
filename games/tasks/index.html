@@ -449,7 +449,7 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 41,
+  version: 42,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -736,7 +736,7 @@ $('rsGo').onclick = async () => {
       askedPriv: 1, recSeen: 1, recovery: { code, synced: 1 } });
     if (G.id) gstate(G.id).seenHelp = 1;
     save(); $('dRestore').close(); $('dName').close();
-    await syncMe(); paintMe(); G.render?.(); checkAdmin();
+    await syncMe(); paintMe(); G.render?.(); checkAdmin(); checkGroups();
     toast(`Welcome back, ${r.name}`, 2400);
   } catch { E.textContent = 'Couldn’t reach the leaderboard. Check your connection.'; }
   finally { B.disabled = false; B.textContent = 'Restore'; }
@@ -893,6 +893,7 @@ if (isStandalone()) { document.documentElement.classList.add('app'); $('instTxt'
 
 // ---------- menu and settings, with the game's own rows ----------
 const ICON = {
+  groups: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.4-.3 4.2 1.3 4.6 4.3"/>',
   board: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
   mode: '<path d="M3 7h12l-3-3M21 17H9l3 3"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .8c0 1.8-2.5 2.2-2.5 4"/><path d="M12 17.2h.01"/>',
@@ -908,11 +909,26 @@ function buildMenu() {
   $('setFine').textContent = `${G.credits ? G.credits + ' ' : ''}Type: Inter and Newsreader (SIL Open Font License). Your stats are saved on this device. Daily results, your player name and picture go to the shared leaderboard; your real name and who referred you are visible only to the organiser. Version ${SUITE.version}.`;
   const bk = $('bk'); if (bk && hubOn()) { bk.hidden = false; bk.closest('header')?.classList.add('withbk'); }
 }
+// Groups: a menu item only for members of a group (and nobody else sees a sign of it), never on the hub
+const onGroupsPage = () => /\/games\/tasks\/?(index\.html)?$/.test(location.pathname);
+function paintGroupsItem() {
+  const L = $('menuList'), old = $('miGroups');
+  if (!store.inGroup || onGroupsPage()) { old?.remove(); return; }
+  if (old) return;
+  const li = document.createElement('li'); li.id = 'miGroups';
+  li.innerHTML = `<button data-go="groups"><svg viewBox="0 0 24 24">${ICON.groups}</svg>Groups</button>`;
+  L.insertBefore(li, L.querySelector('[data-go="share"]')?.closest('li') || null);
+}
+async function checkGroups() {
+  if (!online() || !store.auth?.uid) return;
+  try { const r = await api(`group_members?select=group_id&player_id=eq.${store.auth.uid}&limit=1`); store.inGroup = !!r?.length; save(); } catch {}
+  paintGroupsItem();
+}
 $('bMe').onclick = () => show($('dMenu'));
 $('dMenu').addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (!b) return;
   $('dMenu').close();
-  const core = { board: openBoard, settings: () => show($('dSet')), share: shareApp, rec: openRec };
+  const core = { board: openBoard, settings: () => show($('dSet')), share: shareApp, rec: openRec, groups: () => { location.href = ROOT + 'games/tasks/'; } };
   (core[b.dataset.go] || (() => G.onMenu?.(b.dataset.go)))();
 });
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
@@ -927,7 +943,7 @@ function boot(data) {
   applyTheme(); save();
   setTimeout(sendResult, 1500);
   paintMe();
-  lookupReferrer(); setTimeout(checkAdmin, 2000);
+  lookupReferrer(); setTimeout(checkAdmin, 2000); paintGroupsItem(); setTimeout(checkGroups, 2200);
   setTimeout(() => syncMe().then(syncRecovery), 1800);
   const later = (f, ms) => (window.splashDone || Promise.resolve()).then(() => setTimeout(f, ms));
   later(greet, 150);
