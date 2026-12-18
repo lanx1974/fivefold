@@ -72,7 +72,7 @@ close and reopen the app.
 
 ## Groups: chores and points
 
-`games/tasks/` is for members of a group only. The admin opens it from Settings → Groups (shown only to admins), then **Manage groups and chores**: make a group (any name: Family, Flatmates, Team…), switch on who is in it, and add chores with points, daily or weekly. Members tap **Done**; the first to do a chore that day (or week, from Monday, UK time) gets its points, and can undo it until the day or week ends. Scores show this week and all time. Switching a chore off keeps its points; removing it takes them away.
+`games/tasks/` is for members of a group only. The admin opens it from Settings → Groups (shown only to admins), then **Manage groups and chores**: make a group (any name: Family, Flatmates, Team…), switch on who is in it, and add chores with points, daily or weekly. Members tap **Done**; the first to do a chore that day (or week, from Monday, UK time) gets its points, and can undo it until the day or week ends. Scores show this week and all time. Switching a chore off keeps its points; removing it takes them away. The admin drags chores into order by the grip on each tile; everyone sees that order. Tap a chore for its own page: who did it and exactly when, notes from the group (any member can add one once it's done; a small notepad on the tile shows there are notes), and the last two weeks. Undo takes two presses: the first says what will come off, the second does it. Undoing a chore removes its notes too.
 
 Nobody outside a group sees the page, the chores or the scores. The database enforces this (the "Groups and tasks" section of `supabase.sql`), and it records who did a chore, when and for how many points, so the app can't claim for someone else or pick its own points.
 

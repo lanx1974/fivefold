@@ -262,6 +262,41 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
 .addrow .pts{height:48px}
 .addrow .btn.sm{min-height:48px;border-radius:24px}
 .mgl .off .nm{color:var(--soft)}
+/* tiles: tap for the chore's page; the admin drags them by the grip */
+.chore{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.chore:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.grip{width:28px;height:44px;margin:0 -6px 0 -10px;display:grid;place-items:center;flex:none;cursor:grab;touch-action:none;color:var(--gone)}
+.grip svg{width:16px;height:16px;fill:currentColor}
+.chore.lift{position:relative;z-index:2;box-shadow:0 10px 28px rgb(0 0 0/.18);cursor:grabbing;transition:none}
+.nn{display:inline-flex;align-items:center;gap:2px;vertical-align:-2px;margin-left:4px;color:var(--a-tasks);font-weight:600}
+.ni{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.undo.sure,.undo2.sure{background:#c9372c;color:#fff;text-decoration:none;border-radius:16px;padding:6px 10px}
+/* a chore's own page */
+#chH{overflow-wrap:anywhere}
+.chmeta{color:var(--soft);font-size:15px;margin:2px 0 16px!important}
+.chcard{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 16px;border-radius:18px;background:var(--card);box-shadow:0 1px 2px rgb(0 0 0/.04),0 0 0 1px light-dark(rgb(0 0 0/.03),transparent)}
+.chcard .cw{flex:1;min-width:0}
+.chcard .cw b{display:block;font-size:18px;margin:1px 0}
+.chcard .cw small{display:block;font-size:13px;color:var(--soft)}
+.chcard.got{background:var(--t-tasks)}
+.notes{list-style:none;margin:0;padding:0}
+.notes li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--rule)}
+.notes .av{width:32px;height:32px;font-size:11px}
+.notes .nb{flex:1;min-width:0;font-size:15px;line-height:1.4;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+.notes .nh{display:block;font-size:13px}
+.notes .nh small{color:var(--soft)}
+.notes.sm li{border:0;padding:6px 0 0}
+.notes.sm .av{width:24px;height:24px;font-size:9px}
+.notes.sm .nb{font-size:14px}
+.chnone{color:var(--soft);font-size:14px;margin:4px 0!important}
+.addnote{display:grid;gap:8px;margin-top:10px;justify-items:end}
+.addnote .inp{height:auto;min-height:72px;padding:12px 16px;font-size:16px;resize:vertical}
+.hist{list-style:none;margin:0;padding:0}
+.hist>li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--rule)}
+.hist .hw{flex:1;min-width:0}
+.hist .hw b{display:block;font-size:15px}
+.hist .hw small{display:block;font-size:13px;color:var(--soft)}
+.chore:has(.undo.sure) .by{display:none}
 </style>
 </head>
 <body>
@@ -275,6 +310,11 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
  <div class="dh"><h2 id="mgH">Groups and chores</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
  <div id="mg"></div>
  <p class="note" id="mgNote"></p>
+</div></dialog>
+
+<dialog id="dChore" class="full" aria-labelledby="chH"><div class="dc">
+ <div class="dh"><h2 id="chH"></h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div id="ch"></div>
 </div></dialog>
 
 <div id="toasts" aria-live="polite"></div>
@@ -373,7 +413,7 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 36,
+  version: 37,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -875,10 +915,11 @@ window.Core = { $, esc, ord, fmtTime, toast, show, dayIndex, avatarHTML, online,
 }</script>
 <script>// Groups: a private group's chores. The first member to do a chore today (or this week) gets its points.
 // Only the group's members see any of it; the database enforces that (supabase.sql, "Groups and tasks").
-// The admin makes groups, picks members and sets the chores, from Manage at the foot of the page.
+// The admin makes groups, picks members and sets the chores, from Manage at the foot of the page, and drags the
+// chores into order. Tap a chore for its own page: who did it and when, its notes, and its recent history.
 {
 const C = window.Core, $ = C.$, esc = C.esc;
-let D = null;         // { groups, members, tasks, done, totals, players }
+let D = null;         // { groups, members, tasks, done, notes, totals, players }
 let gid = null;       // the group showing
 let board = 'week';   // scoreboard: this week or all time
 let mg = null;        // the admin's screen: { players, real }
@@ -890,34 +931,47 @@ const admin = () => !!C.store().isAdmin;
 const ukDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 const monday = () => { const d = new Date(ukDay() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
 const period = t => t.every === 'week' ? monday() : ukDay();
+const clock = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const when = iso => { const d = new Date(iso); return d.toLocaleDateString('en-CA', { timeZone: 'Europe/London' }) === ukDay()
-  ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { weekday: 'short' }); };
+  ? clock(d) : d.toLocaleDateString([], { weekday: 'short' }) + ' ' + clock(d); };
+const whenLong = iso => { const d = new Date(iso); return d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) + ' at ' + clock(d); };
+const dayName = ymd => new Date(ymd + 'T12:00:00Z').toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const NOTE = '<svg class="ni" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="1.8" width="10" height="12.4" rx="1.6"/><path d="M5.6 5.6h4.8M5.6 8h4.8M5.6 10.4h3"/></svg>';
+const GRIP = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="4" r="1.3"/><circle cx="10.5" cy="4" r="1.3"/><circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/><circle cx="5.5" cy="12" r="1.3"/><circle cx="10.5" cy="12" r="1.3"/></svg>';
+const byOrder = (a, b) => (a.sort - b.sort) || String(a.created_at).localeCompare(String(b.created_at));
 const pts = n => `${n} point${n === 1 ? '' : 's'}`;
 
 // ---------- loading ----------
 async function load() {
   if (!C.online()) { D = null; return paint('Groups needs the internet.'); }
   try {
-    const [groups, members, tasks, done] = await Promise.all([
+    const [groups, members, tasks, done, notes] = await Promise.all([
       C.api('groups?select=id,name&order=created_at'),
       C.api('group_members?select=group_id,player_id'),
-      C.api('tasks?select=id,group_id,name,points,every,active&order=created_at'),
-      C.api(`task_done?select=task_id,period,player_id,points,done_at&period=gte.${monday()}`)]);
-    D = { groups: groups || [], members: members || [], tasks: tasks || [], done: done || [], totals: [], players: D?.players || {} };
+      C.api('tasks?select=id,group_id,name,points,every,active,sort,created_at&order=sort,created_at'),
+      C.api(`task_done?select=task_id,period,player_id,points,done_at&period=gte.${monday()}`),
+      C.api(`task_notes?select=id,task_id,period,player_id,body,created_at&period=gte.${monday()}&order=created_at`)]);
+    D = { groups: groups || [], members: members || [], tasks: (tasks || []).sort(byOrder), done: done || [], notes: notes || [], totals: [], players: D?.players || {} };
     const mine = D.groups.filter(g => inGroup(g.id));
     if (!D.groups.some(g => g.id === gid)) gid = [fst().g, ...mine.map(g => g.id), D.groups[0]?.id].find(id => D.groups.some(g => g.id === id)) || null;
     if (gid) D.totals = (await C.api('rpc/task_totals', { method: 'POST', body: JSON.stringify({ g: gid }) })) || [];
-    const ids = [...new Set([...D.members.map(m => m.player_id), ...D.done.map(d => d.player_id), ...D.totals.map(t => t.player_id)])].filter(id => !D.players[id]);
-    if (ids.length) for (const p of (await C.api(`players?select=id,name,avatar&id=in.(${ids.join(',')})`)) || []) D.players[p.id] = p;
+    await needPlayers([...D.members, ...D.done, ...D.notes, ...D.totals].map(x => x.player_id));
     paint();
+    if ($('dChore').open) drawChore();
   } catch { paint(D ? '' : 'Couldn’t load your group. Check your connection.'); }
 }
+async function needPlayers(list) {
+  const ids = [...new Set(list)].filter(id => id && !D.players[id]);
+  if (ids.length) for (const p of (await C.api(`players?select=id,name,avatar&id=in.(${ids.join(',')})`)) || []) D.players[p.id] = p;
+}
+const who = id => id === me() ? 'You' : D.players[id]?.name || 'Someone';
 const inGroup = (g, p = me()) => D.members.some(m => m.group_id === g && m.player_id === p);
 const doneOf = t => D.done.find(d => d.task_id === t.id && d.period === period(t));
 
 // ---------- the page ----------
 function paintSub() { $('sub').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); }
 function paint(msg) {
+  if (drag) { drag.later = true; return; }   // never redraw under a finger mid-drag
   const F = $('fam');
   if (!C.isGreeting()) paintSub();
   if (!D) { F.innerHTML = `<p class="fempty">${esc(msg || 'Loading…')}</p>`; return; }
@@ -931,11 +985,11 @@ function paint(msg) {
   const day = tasks.filter(t => t.every === 'day'), week = tasks.filter(t => t.every === 'week');
   const list = (ts, title) => !ts.length ? '' : `<h2 class="fh">${title}<span>${ts.filter(doneOf).length} of ${ts.length} done</span></h2><ul class="chores">${ts.map(row).join('')}</ul>`;
   function row(t) {
-    const d = doneOf(t), p = d && D.players[d.player_id];
+    const d = doneOf(t), p = d && D.players[d.player_id], n = d ? D.notes.filter(x => x.task_id === t.id && x.period === d.period).length : 0;
     const right = !d ? (member ? `<button class="claim" data-claim="${esc(t.id)}">Done</button>` : '')
-      : `<span class="by"><span class="av">${C.avatarHTML(p?.name, p?.avatar)}</span><span>${d.player_id === me() ? 'You' : esc(p?.name || 'Someone')}<small>${esc(when(d.done_at))}</small></span></span>`
+      : `<span class="by"><span class="av">${C.avatarHTML(p?.name, p?.avatar)}</span><span>${esc(who(d.player_id))}<small>${esc(when(d.done_at))}</small></span></span>`
         + (d.player_id === me() ? `<button class="undo" data-undo="${esc(t.id)}">Undo</button>` : '');
-    return `<li class="chore${d ? ' got' : ''}" data-t="${esc(t.id)}"><span class="ct"><b>${esc(t.name)}</b><small>${pts(d ? d.points : t.points)}${t.every === 'week' ? ' · once a week' : ''}</small></span>${right}</li>`;
+    return `<li class="chore${d ? ' got' : ''}" data-t="${esc(t.id)}" tabindex="0" aria-label="${esc(t.name)}: open">${admin() ? `<span class="grip" aria-label="Drag to reorder">${GRIP}</span>` : ''}<span class="ct"><b>${esc(t.name)}</b><small>${pts(d ? d.points : t.points)}${t.every === 'week' ? ' · once a week' : ''}${n ? ` <span class="nn" aria-label="${n} note${n > 1 ? 's' : ''}">${NOTE}${n > 1 ? n : ''}</span>` : ''}</small></span>${right}</li>`;
   }
   const tabs = D.groups.length > 1 ? `<div class="tabs" role="group" aria-label="Group">${D.groups.map(x => `<button data-g="${esc(x.id)}" aria-pressed="${x.id === gid}">${esc(x.name)}</button>`).join('')}</div>` : '';
   F.innerHTML = tabs
@@ -958,27 +1012,139 @@ function scores() {
 const manageBtn = () => admin() ? `<div class="manage"><button class="btn alt" id="bManage">Manage groups and chores</button></div>` : '';
 
 $('fam').onclick = async e => {
-  const b = e.target.closest('button'); if (!b) return;
+  const b = e.target.closest('button');
+  if (!b) { const li = e.target.closest('.chore'); if (li && !e.target.closest('.grip')) openChore(li.dataset.t); return; }
   if (b.dataset.g) { gid = b.dataset.g; fst().g = gid; C.save(); D.totals = []; paint(); return load(); }
   if (b.dataset.b) { board = b.dataset.b; return paint(); }
   if (b.id === 'bManage') return openManage();
   const t = D.tasks.find(x => x.id === (b.dataset.claim || b.dataset.undo)); if (!t) return;
+  if (b.dataset.undo) return undo(t, b);
   b.disabled = true;
-  if (b.dataset.claim) {
+  {
     try {
       await C.api('task_done', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id }]) });
       C.toast(`+${pts(t.points)}`, 1800);
       D.done.push({ task_id: t.id, period: period(t), player_id: me(), points: t.points, done_at: new Date().toISOString() });
       paint(); document.querySelector(`[data-t="${t.id}"]`)?.classList.add('pop');
     } catch (err) { C.toast(err.status === 409 ? 'Someone’s already done that one' : err.status === 403 ? 'That chore is switched off' : 'Couldn’t save. Check your connection.', 2400); }
-  } else {
-    try {
-      const gone = await C.api(`task_done?task_id=eq.${t.id}&period=eq.${period(t)}`, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
-      C.toast(gone?.length ? 'Undone' : 'Couldn’t undo that', 1800);
-    } catch { C.toast('Couldn’t reach the database. Try again.', 2400); }
   }
   load();
 };
+$('fam').onkeydown = e => { const li = e.target.closest?.('.chore'); if (li && e.target === li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openChore(li.dataset.t); } };
+
+// Undo takes two presses: the first says what will happen, the second does it.
+async function undo(t, b, p = period(t)) {
+  const d = D.done.find(x => x.task_id === t.id && x.period === p) || hist?.find(x => x.period === p); if (!d) return;
+  if (!b.classList.contains('sure')) {
+    const n = p === period(t) ? D.notes.filter(x => x.task_id === t.id && x.period === p).length : hist?.find(x => x.period === p)?.notes.length || 0;
+    b.classList.add('sure'); b.textContent = 'Tap again to undo';
+    C.toast(`Press again to undo “${t.name}”. ${d.player_id === me() ? 'Your' : who(d.player_id) + '’s'} ${pts(d.points)} come off${n ? `, and its note${n > 1 ? 's go' : ' goes'} too` : ''}.`, 3800);
+    clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('sure'); b.textContent = b.dataset.label || 'Undo'; }, 4000);
+    return;
+  }
+  clearTimeout(b._t); b.disabled = true;
+  try {
+    const gone = await C.api(`task_done?task_id=eq.${t.id}&period=eq.${p}`, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
+    C.toast(gone?.length ? `Undone: ${t.name}` : 'Couldn’t undo that. It may be from an earlier day.', 2200);
+  } catch { C.toast('Couldn’t reach the database. Try again.', 2400); }
+  await load(); if ($('dChore').open) openChore(t.id);
+}
+
+// ---------- drag to reorder (the admin) ----------
+let drag = null;
+$('fam').addEventListener('pointerdown', e => {
+  const h = e.target.closest('.grip'); if (!h || !admin()) return;
+  const li = h.closest('.chore'), r = li.getBoundingClientRect();
+  e.preventDefault(); h.setPointerCapture(e.pointerId);
+  drag = { li, ul: li.parentNode, off: e.clientY - r.top, before: [...li.parentNode.children].map(x => x.dataset.t) };
+  li.classList.add('lift');
+});
+$('fam').addEventListener('pointermove', e => {
+  if (!drag) return;
+  const { li, ul, off } = drag, y = e.clientY, sibs = [...ul.children].filter(x => x !== li);
+  const at = sibs.find(s => { const r = s.getBoundingClientRect(); return y < r.top + r.height / 2; }) || null;
+  if (at !== li.nextElementSibling) ul.insertBefore(li, at);
+  li.style.transform = ''; li.style.transform = `translateY(${y - off - li.getBoundingClientRect().top}px)`;
+  const m = $('fam').closest('main'), mr = m.getBoundingClientRect();   // near an edge: scroll
+  if (y < mr.top + 40) m.scrollTop -= 8; else if (y > mr.bottom - 40) m.scrollTop += 8;
+});
+const drop = async () => {
+  if (!drag) return;
+  const { li, ul, before, later } = drag; drag = null;
+  li.classList.remove('lift'); li.style.transform = '';
+  const ids = [...ul.children].map(x => x.dataset.t);
+  if (ids.join() === before.join()) { if (later) paint(); return; }
+  const base = Math.min(...ids.map(id => D.tasks.find(t => t.id === id).sort)), ch = [];
+  ids.forEach((id, i) => { const t = D.tasks.find(x => x.id === id); if (t.sort !== base + i) { t.sort = base + i; ch.push(t); } });
+  // keep the order unique across the whole group, so the other list never ties with this one
+  const rest = D.tasks.filter(t => t.group_id === gid && !ids.includes(t.id) && t.sort >= base && t.sort < base + ids.length);
+  rest.forEach((t, i) => { t.sort = base + ids.length + i; ch.push(t); });
+  D.tasks.sort(byOrder); paint();
+  try { await Promise.all(ch.map(t => C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ sort: t.sort }) }))); C.toast('Order saved', 1200); }
+  catch { C.toast('Couldn’t save the order. Check your connection.', 2400); load(); }
+};
+$('fam').addEventListener('pointerup', drop);
+$('fam').addEventListener('pointercancel', drop);
+
+// ---------- a chore's own page ----------
+let cur = null, hist = null;   // the chore showing, and its recent days: [{ period, player_id, points, done_at, notes }]
+async function openChore(id) {
+  const t = D.tasks.find(x => x.id === id); if (!t) return;
+  cur = id; hist = null;
+  if (!$('dChore').open) { C.show($('dChore')); try { history.pushState({ chore: id }, ''); } catch {} }
+  drawChore();
+  try {
+    const [done, notes] = await Promise.all([
+      C.api(`task_done?select=period,player_id,points,done_at&task_id=eq.${id}&order=period.desc&limit=14`),
+      C.api(`task_notes?select=id,task_id,period,player_id,body,created_at&task_id=eq.${id}&order=created_at&limit=300`)]);
+    if (cur !== id) return;
+    const ds = (done || []).sort((a, b) => b.period.localeCompare(a.period)).slice(0, 14);
+    hist = ds.map(d => ({ ...d, notes: (notes || []).filter(n => n.period === d.period).sort((a, b) => a.created_at.localeCompare(b.created_at)) }));
+    await needPlayers([...ds, ...(notes || [])].map(x => x.player_id));
+    drawChore();
+  } catch { hist = []; drawChore(); }
+}
+function drawChore() {
+  const t = D?.tasks.find(x => x.id === cur); if (!t) { $('dChore').close(); return; }
+  const d = doneOf(t), member = inGroup(t.group_id), p = d && D.players[d.player_id];
+  const notes = d ? D.notes.filter(n => n.task_id === t.id && n.period === d.period) : [];
+  const noteLi = n => { const a = D.players[n.player_id]; return `<li><span class="av">${C.avatarHTML(a?.name, a?.avatar)}</span><span class="nb"><span class="nh"><b>${esc(who(n.player_id))}</b> <small>${esc(when(n.created_at))}</small></span>${esc(n.body)}</span>${n.player_id === me() || admin() ? `<button class="rm" data-dn="${esc(n.id)}">Delete</button>` : ''}</li>`; };
+  const now = period(t), past = (hist || []).filter(h => h.period !== now);
+  $('chH').textContent = t.name;
+  $('ch').innerHTML = `<p class="chmeta">${pts(t.points)} · ${t.every === 'week' ? 'once a week, Monday to Sunday' : 'every day'}${t.active ? '' : ' · switched off'}</p>
+    <div class="chcard${d ? ' got' : ''}">${d
+      ? `<span class="av">${C.avatarHTML(p?.name, p?.avatar)}</span><span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'} · done by</small><b>${esc(who(d.player_id))}</b><small>${esc(whenLong(d.done_at))} · ${pts(d.points)}</small></span>`
+        + (d.player_id === me() || admin() ? `<button class="btn alt sm undo2" data-undo2="${esc(d.period)}" data-label="Undo">Undo</button>` : '')
+      : `<span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'}</small><b>Not done yet</b><small>${member ? `First to do it gets ${pts(t.points)}.` : 'Only members of the group can log it.'}</small></span>`
+        + (member && t.active ? `<button class="claim" data-claim2="1">Done</button>` : '')}</div>
+    <h3 class="mgsec">Notes</h3>
+    ${notes.length ? `<ul class="notes">${notes.map(noteLi).join('')}</ul>` : `<p class="chnone">${d ? 'No notes yet.' : 'Notes can be added once the chore is done.'}</p>`}
+    ${d && member ? `<div class="addnote"><textarea class="inp" id="chNote" rows="2" maxlength="280" placeholder="Add a note for the group, e.g. the dog didn’t eat straight away"></textarea><button class="btn sm" id="chAdd">Add note</button></div>` : ''}
+    <h3 class="mgsec">Recently</h3>
+    ${!hist ? '<p class="chnone">Loading…</p>' : !past.length ? '<p class="chnone">Nothing before this.</p>'
+      : `<ul class="hist">${past.map(h => { const a = D.players[h.player_id]; return `<li><span class="av">${C.avatarHTML(a?.name, a?.avatar)}</span><span class="hw"><b>${esc(who(h.player_id))}</b><small>${esc(t.every === 'week' ? 'Week of ' + dayName(h.period) : dayName(h.period))} · ${esc(clock(new Date(h.done_at)))} · ${pts(h.points)}</small>${h.notes.length ? `<ul class="notes sm">${h.notes.map(noteLi).join('')}</ul>` : ''}</span></li>`; }).join('')}</ul>`}`;
+}
+$('ch').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const t = D.tasks.find(x => x.id === cur); if (!t) return;
+  if (b.dataset.undo2) return undo(t, b, b.dataset.undo2);
+  if (b.dataset.claim2) { b.disabled = true;
+    try { await C.api('task_done', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id }]) }); C.toast(`+${pts(t.points)}`, 1800); }
+    catch (err) { C.toast(err.status === 409 ? 'Someone’s already done that one' : 'Couldn’t save. Check your connection.', 2400); }
+    await load(); return openChore(t.id); }
+  if (b.id === 'chAdd') { const body = $('chNote').value.trim(), d = doneOf(t); if (!body) return $('chNote').focus(); if (!d) return;
+    b.disabled = true;
+    try { await C.api('task_notes', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id, period: d.period, body }]) }); C.toast('Note added', 1400); }
+    catch { C.toast('Couldn’t save the note. Check your connection.', 2400); b.disabled = false; return; }
+    await load(); return openChore(t.id); }
+  if (b.dataset.dn) {
+    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap again'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Delete'; }, 4000); return; }
+    b.disabled = true;
+    try { await C.api('task_notes?id=eq.' + b.dataset.dn, { method: 'DELETE' }); } catch { C.toast('Couldn’t delete it. Check your connection.', 2400); }
+    await load(); return openChore(t.id); }
+};
+$('dChore').addEventListener('close', () => { cur = null; hist = null; try { if (history.state?.chore) history.back(); } catch {} });
+addEventListener('popstate', () => { if ($('dChore').open) $('dChore').close(); });
 
 // ---------- the admin's screen ----------
 async function openManage() {
@@ -991,7 +1157,7 @@ async function openManage() {
   } catch { $('mg').innerHTML = ''; $('mgNote').textContent = 'Couldn’t load players. Check your connection.'; }
 }
 function drawManage() {
-  const g = D.groups.find(x => x.id === gid), tasks = D.tasks.filter(t => t.group_id === gid);
+  const g = D.groups.find(x => x.id === gid), tasks = D.tasks.filter(t => t.group_id === gid).sort((a, b) => (a.every > b.every) - (a.every < b.every) || byOrder(a, b));
   const sw = (attr, on, label) => `<input type="checkbox" class="sw" ${attr} ${on ? 'checked' : ''} aria-label="${esc(label)}">`;
   $('mg').innerHTML = (D.groups.length ? `<div class="tabs" role="group" aria-label="Group">${D.groups.map(x => `<button data-mg="${esc(x.id)}" aria-pressed="${x.id === gid}">${esc(x.name)}</button>`).join('')}</div>` : '')
     + `<div class="addrow"><input class="inp" id="mgGName" maxlength="40" placeholder="New group, e.g. Family or Flatmates" autocomplete="off"><button class="btn sm" id="mgGAdd">Add group</button></div>`
@@ -1024,7 +1190,7 @@ $('mg').onclick = e => {
   if (b.id === 'mgTAdd') { const name = $('mgTName').value.trim(), points = Math.round(+$('mgTPts').value);
     if (!name) return $('mgTName').focus(); if (!(points >= 1 && points <= 1000)) return $('mgTPts').focus();
     const every = $('mg').querySelector('[data-ev][aria-pressed=true]')?.dataset.ev || 'day';
-    return act(() => C.api('tasks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: gid, name, points, every }]) })); }
+    return act(() => C.api('tasks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: gid, name, points, every, sort: Math.max(0, ...D.tasks.filter(t => t.group_id === gid).map(t => t.sort + 1)) }]) })); }
   if (b.dataset.del) return twice(b, 'Tap again: removes its points too', () => C.api('tasks?id=eq.' + b.dataset.del, { method: 'DELETE' }));
   if (b.id === 'mgGDel') return twice(b, 'Tap again to delete the group and its scores', async () => { await C.api('groups?id=eq.' + gid, { method: 'DELETE' }); gid = null; });
 };

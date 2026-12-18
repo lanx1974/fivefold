@@ -237,6 +237,8 @@ create table if not exists public.tasks (
   created_at timestamptz not null default now()
 );
 create index if not exists tasks_group on public.tasks (group_id);
+-- the order the chores show in; the admin drags them into place
+alter table public.tasks add column if not exists sort int not null default 0;
 -- one row per task per day (or per week, dated its Monday): the first to log it gets it
 create table if not exists public.task_done (
   task_id uuid not null references public.tasks(id) on delete cascade,
@@ -247,6 +249,19 @@ create table if not exists public.task_done (
   primary key (task_id, period)
 );
 create index if not exists task_done_player on public.task_done (player_id);
+-- notes on a chore once it's done ("the dog didn't eat straight away"), by any member of its group.
+-- Undoing the chore takes its notes with it.
+create table if not exists public.task_notes (
+  id uuid primary key default gen_random_uuid(),
+  task_id uuid not null,
+  period date not null,
+  player_id uuid not null references public.players(id) on delete cascade on update cascade,
+  body text not null check (char_length(trim(body)) between 1 and 280),
+  created_at timestamptz not null default now(),
+  foreign key (task_id, period) references public.task_done (task_id, period) on delete cascade
+);
+create index if not exists task_notes_chore on public.task_notes (task_id, period);
+create index if not exists task_notes_player on public.task_notes (player_id);
 
 create or replace function private.in_group(g uuid) returns boolean
   language sql stable security definer set search_path = public
@@ -275,16 +290,29 @@ end $$;
 drop trigger if exists task_done_fill on public.task_done;
 create trigger task_done_fill before insert on public.task_done for each row execute function private.task_done_fill();
 revoke all on function private.task_done_fill() from public, anon, authenticated;
+create or replace function private.task_note_fill() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  new.player_id := auth.uid();
+  new.created_at := now();
+  return new;
+end $$;
+revoke all on function private.task_note_fill() from public, anon, authenticated;
+drop trigger if exists task_note_fill on public.task_notes;
+create trigger task_note_fill before insert on public.task_notes for each row execute function private.task_note_fill();
 
-revoke all on public.groups, public.group_members, public.tasks, public.task_done from anon, authenticated;
+revoke all on public.groups, public.group_members, public.tasks, public.task_done, public.task_notes from anon, authenticated;
 grant select, insert, update, delete on public.groups, public.group_members, public.tasks to authenticated;
 grant select, delete on public.task_done to authenticated;
 grant insert (task_id) on public.task_done to authenticated;
+grant select, delete on public.task_notes to authenticated;
+grant insert (task_id, period, body) on public.task_notes to authenticated;
 
 alter table public.groups enable row level security;
 alter table public.group_members enable row level security;
 alter table public.tasks enable row level security;
 alter table public.task_done enable row level security;
+alter table public.task_notes enable row level security;
 
 drop policy if exists "members see their groups" on public.groups;
 drop policy if exists "admin manages groups" on public.groups;
@@ -296,6 +324,9 @@ drop policy if exists "members see who did what" on public.task_done;
 drop policy if exists "members log tasks" on public.task_done;
 drop policy if exists "undo own task today" on public.task_done;
 drop policy if exists "admin removes task logs" on public.task_done;
+drop policy if exists "members read notes" on public.task_notes;
+drop policy if exists "members write notes" on public.task_notes;
+drop policy if exists "delete own notes" on public.task_notes;
 
 create policy "members see their groups"   on public.groups for select to authenticated using (private.in_group(id) or private.is_admin());
 create policy "admin manages groups"       on public.groups for all to authenticated using (private.is_admin()) with check (private.is_admin());
@@ -311,6 +342,10 @@ create policy "members log tasks"          on public.task_done for insert to aut
 create policy "undo own task today"        on public.task_done for delete to authenticated
   using (player_id = auth.uid() and period = private.task_period(task_id));
 create policy "admin removes task logs"    on public.task_done for delete to authenticated using (private.is_admin());
+create policy "members read notes"         on public.task_notes for select to authenticated using (private.in_group(private.task_group(task_id)) or private.is_admin());
+create policy "members write notes"        on public.task_notes for insert to authenticated
+  with check (player_id = auth.uid() and private.in_group(private.task_group(task_id)));
+create policy "delete own notes"           on public.task_notes for delete to authenticated using (player_id = auth.uid() or private.is_admin());
 
 -- the scoreboard: each member's points this week (since Monday, UK time) and of all time. Runs as the
 -- player asking, so it only ever counts what they're allowed to see.
