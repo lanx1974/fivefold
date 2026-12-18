@@ -1,7 +1,7 @@
 {
   "name": "Elevenses",
   "short_name": "Elevenses",
-  "description": "Five daily puzzles: Fivefold, Groups, Search, Logic and Path.",
+  "description": "Five daily puzzles: Fivefold, Four, Search, Logic and Path.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

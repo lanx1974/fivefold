@@ -2,7 +2,7 @@
 <html lang="en" data-root="../../">
 <head>
 <meta charset="utf-8">
-<title>Family</title>
+<title>Groups</title>
 <meta name="description" content="Chores and points, for members of a group.">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
@@ -53,7 +53,7 @@
 --a-fivefold:var(--hit);--t-fivefold:light-dark(#e8f1ea,#17241b);--a-groups:light-dark(#7a4e9c,#9572b5);--t-groups:light-dark(#f2ebf6,#241b2b);
 --a-search:light-dark(#3d6fd1,#5a86db);--t-search:light-dark(#e9effb,#172033);--a-logic:light-dark(#d2603f,#d8735a);--t-logic:light-dark(#fbede8,#2c1a15);
 --a-path:light-dark(#2e8a86,#3a9c97);--t-path:light-dark(#e5f2f1,#132624);
---a-family:light-dark(#c2477a,#d0628f);--t-family:light-dark(#fbeaf1,#2b1720);--scrim:rgb(0 0 0/.32);--serif:Newsreader,Georgia,'Times New Roman',serif}
+--a-tasks:light-dark(#c2477a,#d0628f);--t-tasks:light-dark(#fbeaf1,#2b1720);--scrim:rgb(0 0 0/.32);--serif:Newsreader,Georgia,'Times New Roman',serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -221,7 +221,7 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:
 .sumline{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin:0 0 6px}
 .sumline b{color:var(--ink)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}
-/* Family: a group's chores, who did them, and the points */
+/* Groups: a group's chores, who did them, and the points */
 main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:touch}
 .fwrap{max-width:460px;margin:0 auto}
 .fwrap .tabs{overflow-x:auto;margin-bottom:0}
@@ -234,7 +234,7 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
 .chore .ct b{display:block;font-size:16px;font-weight:600;letter-spacing:-.1px;overflow-wrap:anywhere}
 .chore .ct small{display:block;font-size:13px;color:var(--soft);margin-top:2px}
 .chore.got .ct b{color:var(--soft);text-decoration:line-through;text-decoration-color:var(--gone)}
-.claim{height:40px;padding:0 18px;border-radius:20px;background:var(--a-family);color:#fff;font-weight:600;font-size:15px;flex:none}
+.claim{height:40px;padding:0 18px;border-radius:20px;background:var(--a-tasks);color:#fff;font-weight:600;font-size:15px;flex:none}
 .claim:disabled{opacity:.5}
 .by{display:flex;align-items:center;gap:8px;flex:none;font-size:14px;max-width:52%}
 .by .av{width:32px;height:32px;font-size:11px}
@@ -247,7 +247,7 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
 .fempty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
 .fwrap .lb li{min-height:56px}
 .fwrap .lb .sc b{color:var(--ink);font-weight:600}
-.crown{color:var(--a-family);margin-left:6px}
+.crown{color:var(--a-tasks);margin-left:6px}
 .manage{margin-top:28px}
 /* the admin's screen */
 .mgsec{margin:22px 0 6px;font-size:13px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--soft)}
@@ -255,7 +255,7 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
 .mgl li{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0;border-bottom:1px solid var(--rule)}
 .mgl .nm{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}
 .mgl .nm small{display:block;font-size:13px;color:var(--soft);font-weight:400}
-.mgl .sw:checked{background:var(--a-family)}
+.mgl .sw:checked{background:var(--a-tasks)}
 .pts{width:64px;height:40px;border:0;border-radius:10px;background:var(--key);color:var(--ink);font:inherit;font-size:15px;text-align:center;-webkit-user-select:text;user-select:text}
 .addrow{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
 .addrow .inp{flex:1 1 180px;height:48px;font-size:16px}
@@ -266,7 +266,7 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
 </head>
 <body>
 <header>
- <div class="hl"><a class="bk" id="bk" href="../../" aria-label="All games" hidden><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a><div style="flex:none"><h1 id="fTitle">Family</h1><div class="sub" id="sub"></div></div></div>
+ <div class="hl"><a class="bk" id="bk" href="../../" aria-label="All games" hidden><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a><div style="flex:none"><h1 id="fTitle">Groups</h1><div class="sub" id="sub"></div></div></div>
  <button class="me" id="bMe" aria-label="Menu"><span class="av" id="meAv"></span></button>
 </header>
 <main class="fam"><div class="fwrap" id="fam"><p class="note">Loading…</p></div></main>
@@ -360,7 +360,7 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
  <div class="set"><span>Install on your phone<small id="instTxt">Add Elevenses to your Home Screen</small></span><button class="btn alt sm" id="bHow">Show me</button></div>
  <div id="adRow" hidden>
   <div class="set"><span>Players<small>Admin: real names and referrals</small></span><button class="btn alt sm" id="bAdmin">Open</button></div>
-  <div class="set"><span>Family<small>Admin: groups, chores and points</small></span><a class="btn alt sm" href="../../games/family/" style="text-decoration:none">Open</a></div>
+  <div class="set"><span>Groups<small>Admin: groups, chores and points</small></span><a class="btn alt sm" href="../../games/tasks/" style="text-decoration:none">Open</a></div>
  </div>
  <p class="fine" style="margin-top:20px" id="setFine"></p>
 </div></dialog>
@@ -373,10 +373,11 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 35,
+  version: 36,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
-    { id: 'groups', name: 'Groups', blurb: 'Four groups of four', live: true },
+    { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
+      blurb: 'Four groups of four', live: true },
     { id: 'search', name: 'Search', blurb: 'Find the theme words', live: true },
     { id: 'logic', name: 'Logic', blurb: 'Fill the grid, find the picture', live: true },
     { id: 'path', name: 'Path', blurb: 'One line, every square', live: true },
@@ -872,8 +873,8 @@ function start(game) {
 window.Core = { $, esc, ord, fmtTime, toast, show, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
   maybeTip, markPlayed, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
 }</script>
-<script>// Family: a private group's chores. The first member to do a chore today (or this week) gets its points.
-// Only the group's members see any of it; the database enforces that (supabase.sql, "Groups and family tasks").
+<script>// Groups: a private group's chores. The first member to do a chore today (or this week) gets its points.
+// Only the group's members see any of it; the database enforces that (supabase.sql, "Groups and tasks").
 // The admin makes groups, picks members and sets the chores, from Manage at the foot of the page.
 {
 const C = window.Core, $ = C.$, esc = C.esc;
@@ -881,7 +882,7 @@ let D = null;         // { groups, members, tasks, done, totals, players }
 let gid = null;       // the group showing
 let board = 'week';   // scoreboard: this week or all time
 let mg = null;        // the admin's screen: { players, real }
-const fst = () => C.gstate('family');
+const fst = () => C.gstate('tasks');
 const me = () => C.store().auth?.uid;
 const admin = () => !!C.store().isAdmin;
 
@@ -895,7 +896,7 @@ const pts = n => `${n} point${n === 1 ? '' : 's'}`;
 
 // ---------- loading ----------
 async function load() {
-  if (!C.online()) { D = null; return paint('Family needs the internet.'); }
+  if (!C.online()) { D = null; return paint('Groups needs the internet.'); }
   try {
     const [groups, members, tasks, done] = await Promise.all([
       C.api('groups?select=id,name&order=created_at'),
@@ -921,7 +922,7 @@ function paint(msg) {
   if (!C.isGreeting()) paintSub();
   if (!D) { F.innerHTML = `<p class="fempty">${esc(msg || 'Loading…')}</p>`; return; }
   const g = D.groups.find(x => x.id === gid);
-  $('fTitle').textContent = g?.name || 'Family';
+  $('fTitle').textContent = g?.name || 'Groups';
   if (!g) {
     F.innerHTML = `<div class="fempty"><b>Nothing here yet</b>${admin() ? 'Make a group, choose who’s in it and add some chores.' : 'This is for members of a group. Ask the organiser to add you.'}</div>${manageBtn()}`;
     return;
@@ -993,7 +994,7 @@ function drawManage() {
   const g = D.groups.find(x => x.id === gid), tasks = D.tasks.filter(t => t.group_id === gid);
   const sw = (attr, on, label) => `<input type="checkbox" class="sw" ${attr} ${on ? 'checked' : ''} aria-label="${esc(label)}">`;
   $('mg').innerHTML = (D.groups.length ? `<div class="tabs" role="group" aria-label="Group">${D.groups.map(x => `<button data-mg="${esc(x.id)}" aria-pressed="${x.id === gid}">${esc(x.name)}</button>`).join('')}</div>` : '')
-    + `<div class="addrow"><input class="inp" id="mgGName" maxlength="40" placeholder="New group, e.g. Family" autocomplete="off"><button class="btn sm" id="mgGAdd">Add group</button></div>`
+    + `<div class="addrow"><input class="inp" id="mgGName" maxlength="40" placeholder="New group, e.g. Family or Flatmates" autocomplete="off"><button class="btn sm" id="mgGAdd">Add group</button></div>`
     + (!g ? '' : `<h3 class="mgsec">Chores in ${esc(g.name)}</h3>
     <ul class="mgl">${tasks.map(t => `<li class="${t.active ? '' : 'off'}"><span class="nm">${esc(t.name)}<small>${t.every === 'week' ? 'Once a week' : 'Every day'}${t.active ? '' : ' · switched off'}</small></span>
       <input class="pts" type="number" inputmode="numeric" min="1" max="1000" value="${t.points}" data-pts="${esc(t.id)}" aria-label="Points for ${esc(t.name)}">

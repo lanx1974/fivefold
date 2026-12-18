@@ -1,4 +1,4 @@
-// Groups: sixteen words, four hidden groups of four. Find them with fewer than four mistakes.
+// Four (id "groups"): sixteen words, four hidden groups of four. Find them with fewer than four mistakes.
 {
 const C = window.Core, $ = C.$, esc = C.esc, dayIndex = C.dayIndex;
 const G = GroupsPuzzles;
@@ -23,7 +23,7 @@ function newFree() {
   gs.free = fresh(z, { n });
 }
 const groupOf = w => groups.findIndex(g => g.words.includes(w));
-function summary() {   // what the hub shows on Groups' card
+function summary() {   // what the hub shows on Four's card
   const d = gs.daily;
   gs.today = { day: d.day, done: d.status !== 'play', won: d.status === 'won',
     result: d.status === 'won' ? (d.mistakes ? `${d.mistakes} mistake${d.mistakes > 1 ? 's' : ''}` : 'Perfect') : d.status === 'lost' ? 'Not solved' : '',
@@ -154,7 +154,7 @@ function shareText() {
   const rows = game.tries.map(t => t.map(w => ['1️⃣', '2️⃣', '3️⃣', '4️⃣'][groupOf(w)]).join('')).join('\n');
   let url = '';
   try { if (window.top === window && /^https?:/.test(location.protocol)) url = '\n' + location.origin + location.pathname.replace(/index\.html$/, ''); } catch {}
-  return `${mode === 'daily' ? `Groups #${G.number(game.day)}` : 'Groups practice'} · ${outcome()}\n${rows}${url}`;
+  return `${mode === 'daily' ? `Four #${G.number(game.day)}` : 'Four practice'} · ${outcome()}\n${rows}${url}`;
 }
 async function share() {
   const text = shareText(), ta = $('stCopy');
@@ -209,7 +209,7 @@ $('hpEx').innerHTML = `<div class="board"><div class="band" style="background:va
 
 C.start({
   id: 'groups',
-  invite: 'Play today’s Groups with me: sixteen words, four hidden groups.',
+  invite: 'Play today’s Four with me: sixteen words, four hidden groups.',
   menu: [{ go: 'mode', id: 'bMode', label: '<span id="modeTxt">Practice</span>' }, { go: 'help', label: 'How to play' }],
   onMenu: go => ({ help: () => C.show($('dHelp')), mode: () => setMode(mode === 'daily' ? 'free' : 'daily') })[go]?.(),
   boot() {

@@ -1,7 +1,7 @@
-// Groups: the daily puzzles, written by hand. Each is four groups of four, easiest first.
+// Four (id "groups"): the daily puzzles, written by hand. Each is four groups of four, easiest first.
 // A group is 'NAME|WORD WORD WORD WORD'. Every word is in exactly one group, and each puzzle has only one
 // way to split its sixteen words, even where a word looks as if it belongs somewhere else.
-// Puzzle 1 is the day Groups launched (START); after the last one the list starts again from the top.
+// Puzzle 1 is the day the game launched (as Groups) (START); after the last one the list starts again from the top.
 // Add new puzzles to the end, and run node tools/groups-check.js.
 const GroupsPuzzles = (() => {
   const START = 351;   // 18 December 2026

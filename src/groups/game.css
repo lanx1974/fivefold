@@ -1,4 +1,4 @@
-/* Groups: sixteen words, four groups of four */
+/* Four (id "groups"): sixteen words, four groups of four */
 :root{--g0:light-dark(#e8dbf1,#4d3a5e);--g1:light-dark(#cdb2df,#674a85);--g2:light-dark(#a47fc2,#8463ab);--g3:light-dark(#7a4e9c,#a687c8);
  --g0i:var(--ink);--g1i:var(--ink);--g2i:#fff;--g3i:#fff}
 main{flex:1;display:grid;place-items:center;padding:8px 16px;overflow:hidden}

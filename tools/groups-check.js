@@ -1,4 +1,4 @@
-// Checks the Groups puzzles: node tools/groups-check.js
+// Checks the Four puzzles (id "groups"): node tools/groups-check.js
 // Each group is 'NAME|W W W W|DECOYS', where DECOYS are words from other groups in the same puzzle that also
 // fit this group's name. The check tries every way of giving each group four of its words plus its decoys,
 // and passes a puzzle only if exactly one split uses all sixteen words. It is only as good as the decoys

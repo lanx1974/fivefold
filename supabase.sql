@@ -212,8 +212,8 @@ begin
 end $$;
 revoke all on function public.move_player(text, text) from public, anon, authenticated;
 
--- ── Groups and family tasks ──────────────────────────────────────────
--- The admin makes groups (say, "Family") and chooses which players belong. Only members see a group, its
+-- ── Groups and tasks ─────────────────────────────────────────────────
+-- The admin makes groups (say, "Family" or "Flatmates") and chooses which players belong. Only members see a group, its
 -- tasks and its scores; everyone else, even someone calling the database directly, sees nothing.
 -- Members log chores (honour system); the first to do a task each day (or week) gets its points.
 create table if not exists public.groups (

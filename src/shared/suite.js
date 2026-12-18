@@ -5,10 +5,11 @@
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 35,
+  version: 36,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
-    { id: 'groups', name: 'Groups', blurb: 'Four groups of four', live: true },
+    { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
+      blurb: 'Four groups of four', live: true },
     { id: 'search', name: 'Search', blurb: 'Find the theme words', live: true },
     { id: 'logic', name: 'Logic', blurb: 'Fill the grid, find the picture', live: true },
     { id: 'path', name: 'Path', blurb: 'One line, every square', live: true },

@@ -1,5 +1,5 @@
-// Family: a private group's chores. The first member to do a chore today (or this week) gets its points.
-// Only the group's members see any of it; the database enforces that (supabase.sql, "Groups and family tasks").
+// Groups: a private group's chores. The first member to do a chore today (or this week) gets its points.
+// Only the group's members see any of it; the database enforces that (supabase.sql, "Groups and tasks").
 // The admin makes groups, picks members and sets the chores, from Manage at the foot of the page.
 {
 const C = window.Core, $ = C.$, esc = C.esc;
@@ -7,7 +7,7 @@ let D = null;         // { groups, members, tasks, done, totals, players }
 let gid = null;       // the group showing
 let board = 'week';   // scoreboard: this week or all time
 let mg = null;        // the admin's screen: { players, real }
-const fst = () => C.gstate('family');
+const fst = () => C.gstate('tasks');
 const me = () => C.store().auth?.uid;
 const admin = () => !!C.store().isAdmin;
 
@@ -21,7 +21,7 @@ const pts = n => `${n} point${n === 1 ? '' : 's'}`;
 
 // ---------- loading ----------
 async function load() {
-  if (!C.online()) { D = null; return paint('Family needs the internet.'); }
+  if (!C.online()) { D = null; return paint('Groups needs the internet.'); }
   try {
     const [groups, members, tasks, done] = await Promise.all([
       C.api('groups?select=id,name&order=created_at'),
@@ -47,7 +47,7 @@ function paint(msg) {
   if (!C.isGreeting()) paintSub();
   if (!D) { F.innerHTML = `<p class="fempty">${esc(msg || 'Loading…')}</p>`; return; }
   const g = D.groups.find(x => x.id === gid);
-  $('fTitle').textContent = g?.name || 'Family';
+  $('fTitle').textContent = g?.name || 'Groups';
   if (!g) {
     F.innerHTML = `<div class="fempty"><b>Nothing here yet</b>${admin() ? 'Make a group, choose who’s in it and add some chores.' : 'This is for members of a group. Ask the organiser to add you.'}</div>${manageBtn()}`;
     return;
@@ -119,7 +119,7 @@ function drawManage() {
   const g = D.groups.find(x => x.id === gid), tasks = D.tasks.filter(t => t.group_id === gid);
   const sw = (attr, on, label) => `<input type="checkbox" class="sw" ${attr} ${on ? 'checked' : ''} aria-label="${esc(label)}">`;
   $('mg').innerHTML = (D.groups.length ? `<div class="tabs" role="group" aria-label="Group">${D.groups.map(x => `<button data-mg="${esc(x.id)}" aria-pressed="${x.id === gid}">${esc(x.name)}</button>`).join('')}</div>` : '')
-    + `<div class="addrow"><input class="inp" id="mgGName" maxlength="40" placeholder="New group, e.g. Family" autocomplete="off"><button class="btn sm" id="mgGAdd">Add group</button></div>`
+    + `<div class="addrow"><input class="inp" id="mgGName" maxlength="40" placeholder="New group, e.g. Family or Flatmates" autocomplete="off"><button class="btn sm" id="mgGAdd">Add group</button></div>`
     + (!g ? '' : `<h3 class="mgsec">Chores in ${esc(g.name)}</h3>
     <ul class="mgl">${tasks.map(t => `<li class="${t.active ? '' : 'off'}"><span class="nm">${esc(t.name)}<small>${t.every === 'week' ? 'Once a week' : 'Every day'}${t.active ? '' : ' · switched off'}</small></span>
       <input class="pts" type="number" inputmode="numeric" min="1" max="1000" value="${t.points}" data-pts="${esc(t.id)}" aria-label="Points for ${esc(t.name)}">
