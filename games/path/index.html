@@ -65,6 +65,15 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 button:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px 0 24px}
 header h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.45px;line-height:26px}
+/* the large header of the home pages (Elevenses, Puzzles, Groups): the date above a large title */
+.hubhd{align-items:flex-start;padding-top:16px}
+.hubt{font-size:34px!important;line-height:40px!important;letter-spacing:-.8px!important}
+.hubhd button.me{margin-top:6px}
+.hubhd .hl{flex:1;align-items:flex-start}
+.hubhd .bk{margin-top:18px}
+/* the line under it: how today stands */
+.prog{display:flex;align-items:center;gap:10px;padding:12px 24px 0;font-size:13px;color:var(--soft)}
+.prog:empty{display:none}
 .hl{display:flex;align-items:center;flex:none}
 .bk{width:34px;height:46px;margin-left:-14px;display:grid;place-items:center;color:var(--soft);border-radius:12px}
 .bk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -378,7 +387,7 @@ main{flex:1;display:grid;place-items:center;padding:8px 20px;overflow:hidden;con
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 54,
+  version: 55,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on

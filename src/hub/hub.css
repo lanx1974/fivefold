@@ -1,8 +1,4 @@
 /* the hub: today's games, one card each, in each game's colour */
-.hubhd{align-items:flex-start;padding-top:16px}
-.hubt{font-size:34px!important;line-height:40px!important;letter-spacing:-.8px!important}
-.hubhd button.me{margin-top:6px}
-.prog{display:flex;align-items:center;gap:10px;padding:12px 24px 0;font-size:13px;color:var(--soft)}
 .prog .bars{display:flex;gap:4px}
 .prog .bars i{width:22px;height:4px;border-radius:2px;background:var(--line)}
 main.hub{flex:1;overflow:auto;display:grid;place-items:center;padding:16px}
@@ -33,5 +29,3 @@ a.card:active{transform:scale(.98)}
 .tile2 .dots{width:64px;height:64px;border-radius:18px;background:var(--key);flex:none;display:grid;grid-template-columns:repeat(3,12px);gap:6px;place-content:center}
 .tile2 .dots i{width:12px;height:12px;border-radius:4px}
 .tile2 .go{font-size:28px;color:var(--gone);flex:none;line-height:1}
-.hubhd .hl{flex:1;align-items:flex-start}
-.hubhd .bk{margin-top:18px}

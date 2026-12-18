@@ -97,15 +97,20 @@ const often = t => t.every === 'week' ? 'every week' : 'every day';
 const turn = t => t.every === 'week' ? 'this week' : 'today';
 
 // ---------- the page ----------
-function paintSub() { $('sub').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); }
+function paintSub() { $('fDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); }
 function paint(msg) {
   if (drag) { drag.later = true; return; }   // never redraw under a finger mid-drag
   const F = $('fam');
   paintFoot();
-  if (!C.isGreeting()) paintSub();
+  paintSub();
   if (!D) { F.innerHTML = `<p class="fempty">${esc(msg || 'Loading…')}</p>`; return; }
   const g = view === 'group' && D.groups.find(x => x.id === gid);
   $('fTitle').textContent = g ? g.name : 'Groups';
+  // the line under the title, like the hub's "2 of 5 solved"
+  const live = id => D.tasks.filter(t => t.group_id === id && t.active && !t.removed_at), mineG = D.groups.filter(x => inGroup(x.id) || admin());
+  const left = mineG.reduce((n, x) => n + live(x.id).filter(t => !doneOf(t)).length, 0), gt = g && live(g.id);
+  $('fProg').textContent = g ? (gt.length ? `${gt.filter(doneOf).length} of ${gt.length} done` : '')
+    : mineG.length ? `${mineG.length} group${mineG.length > 1 ? 's' : ''} · ${left ? `${left} chore${left > 1 ? 's' : ''} left` : 'all chores done'}` : '';
   backTo(g ? 'list' : 'front');
   if (!g) return paintList(F);
   const member = inGroup(gid), tasks = D.tasks.filter(t => t.group_id === gid && t.active);
