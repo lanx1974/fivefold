@@ -32,7 +32,7 @@ function summary() {   // what the hub shows on Groups' card
 
 // ---------- drawing ----------
 const gb = $('gb');
-const fit = w => w.length > 9 ? 10 : w.length > 8 ? 11 : w.length > 7 ? 12 : w.length > 6 ? 13 : 14;
+const fit = w => w.length > 10 ? 9 : w.length > 9 ? 10 : w.length > 8 ? 11 : w.length > 7 ? 12 : w.length > 6 ? 13 : 14;
 function bandHTML(gi, missed) {
   const g = groups[gi];
   return `<div class="band${missed ? ' missed' : ''}" style="background:var(--g${gi});color:var(--g${gi}i)" role="status"><b>${esc(g.name)}</b><span>${esc(g.words.join(', '))}</span></div>`;
