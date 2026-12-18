@@ -80,3 +80,12 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
 .mgl .nm{flex:1 1 96px}
 .mgl .rm{min-width:72px;padding:8px 6px;text-align:center}
 .mgl .why{flex-basis:100%;margin:0!important;font-size:13px;color:#c9372c;line-height:1.4}
+/* whose turn: claimed or allocated */
+.by.own{color:var(--soft)}
+.by.own .av{opacity:.8}
+.mine{color:var(--a-tasks);font-weight:600}
+.turn{display:flex;align-items:center;gap:12px;justify-content:space-between;font-size:15px;line-height:1.4;padding:4px 0 6px}
+.turn .btn{flex:none}
+.alloc{display:grid;gap:10px;margin-top:8px}
+.alloc label{display:grid;gap:6px;font-size:13px;color:var(--soft)}
+.alloc select.inp{height:48px;font-size:16px;appearance:auto}

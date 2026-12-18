@@ -241,6 +241,8 @@ create index if not exists tasks_group on public.tasks (group_id);
 alter table public.tasks add column if not exists sort int not null default 0;
 -- a removed chore is only hidden, never deleted, so the points people earned from it stay in the scores
 alter table public.tasks add column if not exists removed_at timestamptz;
+-- a chore can belong to one person every day (or week): only they can log it
+alter table public.tasks add column if not exists assigned_to uuid references public.players(id) on delete set null on update cascade;
 -- one row per task per day (or per week, dated its Monday): the first to log it gets it
 create table if not exists public.task_done (
   task_id uuid not null references public.tasks(id) on delete cascade,
@@ -251,6 +253,17 @@ create table if not exists public.task_done (
   primary key (task_id, period)
 );
 create index if not exists task_done_player on public.task_done (player_id);
+-- "I'll do it": someone claims today's (or this week's) chore in advance, or the admin hands it to someone.
+-- While it's claimed, only that person can log it. Tomorrow it's open again (or back to whoever it's assigned to).
+create table if not exists public.task_claims (
+  task_id uuid not null references public.tasks(id) on delete cascade,
+  period date not null,
+  player_id uuid not null references public.players(id) on delete cascade on update cascade,
+  claimed_by uuid references public.players(id) on delete set null on update cascade,
+  claimed_at timestamptz not null default now(),
+  primary key (task_id, period)
+);
+create index if not exists task_claims_player on public.task_claims (player_id);
 -- notes on a chore once it's done ("the dog didn't eat straight away"), by any member of its group.
 -- Undoing the chore takes its notes with it.
 create table if not exists public.task_notes (
@@ -276,6 +289,21 @@ create or replace function private.task_period(t uuid) returns date
   language sql stable security definer set search_path = public
   as $$ select case when every = 'week' then date_trunc('week', now() at time zone 'Europe/London')::date
                     else (now() at time zone 'Europe/London')::date end from public.tasks where id = t $$;
+-- whose turn it is: today's claim, else the person it's assigned to, as long as they're still in the group
+create or replace function private.task_owner(t uuid, p date) returns uuid
+  language sql stable security definer set search_path = public
+  as $$ select o from (select coalesce((select player_id from public.task_claims where task_id = t and period = p),
+                                        (select assigned_to from public.tasks where id = t)) o) x
+        where exists (select 1 from public.group_members m join public.tasks k on k.group_id = m.group_id where k.id = t and m.player_id = x.o) $$;
+create or replace function private.is_member(t uuid, p uuid) returns boolean
+  language sql stable security definer set search_path = public
+  as $$ select exists (select 1 from public.group_members m join public.tasks k on k.group_id = m.group_id where k.id = t and m.player_id = p) $$;
+create or replace function private.task_open(t uuid) returns boolean   -- live, and not yet done this day (or week)
+  language sql stable security definer set search_path = public
+  as $$ select exists (select 1 from public.tasks where id = t and active and removed_at is null)
+           and not exists (select 1 from public.task_done where task_id = t and period = private.task_period(t)) $$;
+revoke all on function private.task_owner(uuid, date), private.is_member(uuid, uuid), private.task_open(uuid) from public, anon;
+grant execute on function private.task_owner(uuid, date), private.is_member(uuid, uuid), private.task_open(uuid) to authenticated;
 revoke all on function private.in_group(uuid), private.task_group(uuid), private.task_period(uuid) from public, anon;
 grant execute on function private.in_group(uuid), private.task_group(uuid), private.task_period(uuid) to authenticated;
 
@@ -302,20 +330,35 @@ end $$;
 revoke all on function private.task_note_fill() from public, anon, authenticated;
 drop trigger if exists task_note_fill on public.task_notes;
 create trigger task_note_fill before insert on public.task_notes for each row execute function private.task_note_fill();
+create or replace function private.task_claim_fill() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  if new.player_id is null or not private.is_admin() then new.player_id := auth.uid(); end if;   -- only the admin claims for someone else
+  new.period := private.task_period(new.task_id);
+  new.claimed_by := auth.uid();
+  new.claimed_at := now();
+  return new;
+end $$;
+revoke all on function private.task_claim_fill() from public, anon, authenticated;
+drop trigger if exists task_claim_fill on public.task_claims;
+create trigger task_claim_fill before insert on public.task_claims for each row execute function private.task_claim_fill();
 
-revoke all on public.groups, public.group_members, public.tasks, public.task_done, public.task_notes from anon, authenticated;
+revoke all on public.groups, public.group_members, public.tasks, public.task_done, public.task_notes, public.task_claims from anon, authenticated;
 grant select, insert, update, delete on public.groups, public.group_members to authenticated;
 grant select, insert, update on public.tasks to authenticated;   -- no delete: chores are removed by hiding them (removed_at)
 grant select, delete on public.task_done to authenticated;
 grant insert (task_id) on public.task_done to authenticated;
 grant select, delete on public.task_notes to authenticated;
 grant insert (task_id, period, body) on public.task_notes to authenticated;
+grant select, delete on public.task_claims to authenticated;
+grant insert (task_id, player_id) on public.task_claims to authenticated;
 
 alter table public.groups enable row level security;
 alter table public.group_members enable row level security;
 alter table public.tasks enable row level security;
 alter table public.task_done enable row level security;
 alter table public.task_notes enable row level security;
+alter table public.task_claims enable row level security;
 
 drop policy if exists "members see their groups" on public.groups;
 drop policy if exists "admin manages groups" on public.groups;
@@ -330,6 +373,9 @@ drop policy if exists "admin removes task logs" on public.task_done;
 drop policy if exists "members read notes" on public.task_notes;
 drop policy if exists "members write notes" on public.task_notes;
 drop policy if exists "delete own notes" on public.task_notes;
+drop policy if exists "members see claims" on public.task_claims;
+drop policy if exists "claim a chore" on public.task_claims;
+drop policy if exists "hand back a claim" on public.task_claims;
 
 create policy "members see their groups"   on public.groups for select to authenticated using (private.in_group(id) or private.is_admin());
 create policy "admin manages groups"       on public.groups for all to authenticated using (private.is_admin()) with check (private.is_admin());
@@ -340,7 +386,8 @@ create policy "admin manages tasks"        on public.tasks for all to authentica
 create policy "members see who did what"   on public.task_done for select to authenticated using (private.in_group(private.task_group(task_id)) or private.is_admin());
 -- a member logs a live task in their own group, as themselves, for today (or this week)
 create policy "members log tasks"          on public.task_done for insert to authenticated
-  with check (player_id = auth.uid() and points is not null and private.in_group(private.task_group(task_id)));
+  with check (player_id = auth.uid() and points is not null and private.in_group(private.task_group(task_id))
+              and coalesce(private.task_owner(task_id, period) = auth.uid(), true));   -- claimed or assigned: only that person
 -- tapped Done by mistake: undo your own, until the day (or week) is over
 create policy "undo own task today"        on public.task_done for delete to authenticated
   using (player_id = auth.uid() and period = private.task_period(task_id));
@@ -349,6 +396,12 @@ create policy "members read notes"         on public.task_notes for select to au
 create policy "members write notes"        on public.task_notes for insert to authenticated
   with check (player_id = auth.uid() and private.in_group(private.task_group(task_id)));
 create policy "delete own notes"           on public.task_notes for delete to authenticated using (player_id = auth.uid() or private.is_admin());
+create policy "members see claims"         on public.task_claims for select to authenticated using (private.in_group(private.task_group(task_id)) or private.is_admin());
+-- a member claims an open chore for themselves; the admin can give anyone in the group today's turn
+create policy "claim a chore"              on public.task_claims for insert to authenticated
+  with check (private.task_open(task_id) and private.is_member(task_id, player_id)
+              and (private.is_admin() or (player_id = auth.uid() and private.task_owner(task_id, period) is null)));
+create policy "hand back a claim"          on public.task_claims for delete to authenticated using (player_id = auth.uid() or private.is_admin());
 
 -- the scoreboard: each member's points this week (since Monday, UK time) and of all time. Runs as the
 -- player asking, so it only ever counts what they're allowed to see.
