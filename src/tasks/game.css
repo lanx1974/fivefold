@@ -139,3 +139,23 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 #dChore .chcard{padding:14px 16px}
 #dChore .alloc select.inp{appearance:none;-webkit-appearance:none;padding:0 44px 0 16px;
  background:var(--key) no-repeat right 16px center/12px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 16'%3E%3Cpath d='M2 6l4-4 4 4M2 10l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+/* the open control on a chore tile: a soft pink circle with a chevron */
+.go{width:40px;height:40px;border-radius:20px;flex:none;display:grid;place-items:center;background:var(--t-tasks)}
+.go svg{width:18px;height:18px;fill:none;stroke:var(--a-tasks);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* the time window: on the tile, faded once it's outside it (no points now) */
+.win{white-space:nowrap}
+.win.shut{color:var(--gone)}
+.win2{display:flex;align-items:center;gap:8px;flex:1 1 100%}
+.win2 .inp{flex:1 1 0;min-width:0;height:48px;font-size:16px;padding:0 12px}
+.win2 span{color:var(--soft);font-size:14px}
+.addmore{flex:1 1 100%;display:grid;gap:6px}
+.addmore .fld{margin:4px 0 0 4px}
+#mgTLinks{flex:1 1 100%;height:auto;min-height:56px;padding:12px 16px;font-size:15px;resize:vertical}
+.steps2.edit textarea#chLinks{height:auto;min-height:84px;padding:12px 16px;font-size:16px}
+/* links on a chore's page: same edges as the instructions box above */
+.links{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.links a{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:var(--key);color:var(--ink);text-decoration:none}
+.links svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--a-tasks);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.links span{min-width:0}
+.links b{display:block;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.links small{display:block;font-size:13px;color:var(--soft);overflow-wrap:anywhere}

@@ -27,6 +27,27 @@ const NOTE = '<svg class="ni" viewBox="0 0 16 16" aria-hidden="true"><rect x="3"
 const GRIP = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="4" r="1.3"/><circle cx="10.5" cy="4" r="1.3"/><circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/><circle cx="5.5" cy="12" r="1.3"/><circle cx="10.5" cy="12" r="1.3"/></svg>';
 const byOrder = (a, b) => (a.sort - b.sort) || String(a.created_at).localeCompare(String(b.created_at));
 const pts = n => `${n} point${n === 1 ? '' : 's'}`;
+// the time window (UK time): outside it a chore can still be done, but scores no points; the database decides
+const hm = x => (x || '').slice(0, 5);
+const span = t => t.opens ? `${hm(t.opens)}–${hm(t.closes)}` : '';
+const ukNow = () => new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hour12: false });
+const inWin = t => { if (!t.opens) return true; const n = ukNow(), o = hm(t.opens), c = hm(t.closes); return o < c ? n >= o && n < c : n >= o || n < c; };
+// links: one per line in the editor, "Label https://…" or just the address
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+const linksText = t => (t.links || []).map(l => (l.label ? l.label + ' ' : '') + l.url).join('\n');
+function parseLinks(txt) {
+  const out = [];
+  for (const line of (txt || '').split('\n').map(x => x.trim()).filter(Boolean)) {
+    let m = line.match(/https?:\/\/\S+/i), url = m ? m[0] : null, label = m ? line.replace(m[0], '') : '';
+    if (!url) { const w = line.split(/\s+/).find(x => /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(x)); if (!w) return { bad: line }; url = 'https://' + w; label = line.replace(w, ''); }
+    label = label.replace(/^[\s:–—|-]+|[\s:–—|-]+$/g, '').slice(0, 60);
+    if (url.length > 500 || /[<>"]/.test(url)) return { bad: line };
+    out.push(label ? { label, url } : { url });
+  }
+  return out.length > 5 ? { bad: 'more than 5 links' } : { links: out.length ? out : null };
+}
+const LINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 
 // ---------- loading ----------
 async function load() {
@@ -35,8 +56,8 @@ async function load() {
     const [groups, members, tasks, done, notes, claims] = await Promise.all([
       C.api('groups?select=id,name&order=created_at'),
       C.api('group_members?select=group_id,player_id'),
-      C.api('tasks?select=id,group_id,name,points,every,active,sort,created_at,removed_at,assigned_to,instructions&order=sort,created_at'),
-      C.api(`task_done?select=task_id,period,player_id,points,done_at&period=gte.${monday()}`),
+      C.api('tasks?select=id,group_id,name,points,every,active,sort,created_at,removed_at,assigned_to,instructions,opens,closes,links&order=sort,created_at'),
+      C.api(`task_done?select=task_id,period,player_id,points,done_at,outside&period=gte.${monday()}`),
       C.api(`task_notes?select=id,task_id,period,player_id,body,created_at&period=gte.${monday()}&order=created_at`),
       C.api(`task_claims?select=task_id,period,player_id,claimed_by,claimed_at&period=gte.${monday()}`)]);
     D = { groups: groups || [], members: members || [], tasks: (tasks || []).sort(byOrder), done: done || [], notes: notes || [], claims: claims || [], totals: [], players: D?.players || {} };
@@ -84,10 +105,10 @@ function paint(msg) {
     const d = doneOf(t), p = d && D.players[d.player_id], n = d ? D.notes.filter(x => x.task_id === t.id && x.period === d.period).length : 0;
     const o = !d && ownerOf(t), op = o && D.players[o.id];
     const right = !d ? (o && o.id !== me() ? `<span class="by own"><span class="av">${C.avatarHTML(op?.name, op?.avatar)}</span><span>${esc(op?.name || 'Someone')}’s<small>${o.claim ? esc(turn(t)) : esc(often(t))}</small></span></span>`
-        : member ? `<button class="claim open" data-see="${esc(t.id)}" aria-label="Open ${esc(t.name)}">Open</button>` : '')
+        : member ? `<button class="go" data-see="${esc(t.id)}" aria-label="Open ${esc(t.name)}">${CHEV}</button>` : '')
       : `<span class="by"><span class="av">${C.avatarHTML(p?.name, p?.avatar)}</span><span>${esc(who(d.player_id))}<small>${esc(when(d.done_at))}</small></span></span>`
         + (d.player_id === me() ? `<button class="undo" data-undo="${esc(t.id)}">Undo</button>` : '');
-    return `<li class="chore${d ? ' got' : ''}" data-t="${esc(t.id)}" tabindex="0" aria-label="${esc(t.name)}: open">${admin() ? `<span class="grip" aria-label="Drag to reorder">${GRIP}</span>` : ''}<span class="ct"><b>${esc(t.name)}</b><small>${pts(d ? d.points : t.points)}${t.every === 'week' ? ' · once a week' : ''}${o && o.id === me() ? ' · <span class="mine">yours</span>' : ''}${n ? ` <span class="nn" aria-label="${n} note${n > 1 ? 's' : ''}">${NOTE}${n > 1 ? n : ''}</span>` : ''}</small></span>${right}</li>`;
+    return `<li class="chore${d ? ' got' : ''}" data-t="${esc(t.id)}" tabindex="0" aria-label="${esc(t.name)}: open">${admin() ? `<span class="grip" aria-label="Drag to reorder">${GRIP}</span>` : ''}<span class="ct"><b>${esc(t.name)}</b><small>${pts(d ? d.points : t.points)}${t.every === 'week' ? ' · once a week' : ''}${!d && t.opens ? ` · <span class="win${inWin(t) ? '' : ' shut'}">${span(t)}</span>` : ''}${o && o.id === me() ? ' · <span class="mine">yours</span>' : ''}${n ? ` <span class="nn" aria-label="${n} note${n > 1 ? 's' : ''}">${NOTE}${n > 1 ? n : ''}</span>` : ''}</small></span>${right}</li>`;
   }
   F.innerHTML = ''
     + (!member ? `<p class="note" style="text-align:left">You’re not in this group, so you can see it but not log chores. ${admin() ? 'Add yourself under Manage.' : ''}</p>` : '')
@@ -216,7 +237,7 @@ async function openChore(id) {
   drawChore();
   try {
     const [done, notes] = await Promise.all([
-      C.api(`task_done?select=period,player_id,points,done_at&task_id=eq.${id}&order=period.desc&limit=14`),
+      C.api(`task_done?select=period,player_id,points,done_at,outside&task_id=eq.${id}&order=period.desc&limit=14`),
       C.api(`task_notes?select=id,task_id,period,player_id,body,created_at&task_id=eq.${id}&order=created_at&limit=300`)]);
     if (cur !== id) return;
     const ds = (done || []).sort((a, b) => b.period.localeCompare(a.period)).slice(0, 14);
@@ -232,14 +253,16 @@ function drawChore() {
   const noteLi = n => { const a = D.players[n.player_id]; return `<li><span class="av">${C.avatarHTML(a?.name, a?.avatar)}</span><span class="nb"><span class="nh"><b>${esc(who(n.player_id))}</b> <small>${esc(when(n.created_at))}</small></span>${esc(n.body)}</span>${n.player_id === me() || admin() ? `<button class="rm" data-dn="${esc(n.id)}">Delete</button>` : ''}</li>`; };
   const now = period(t), past = (hist || []).filter(h => h.period !== now);
   $('chH').textContent = t.name;
-  $('ch').innerHTML = (editing === t.id ? '' : `<p class="chmeta"><span>${pts(t.points)} · ${t.every === 'week' ? 'once a week, Monday to Sunday' : 'every day'}${t.active ? '' : ' · switched off'}</span>${admin() ? `<button class="link" data-steps="edit">Edit chore</button>` : ''}</p>`) + `
+  $('ch').innerHTML = (editing === t.id ? '' : `<p class="chmeta"><span>${pts(t.points)} · ${t.every === 'week' ? 'once a week, Monday to Sunday' : 'every day'}${t.opens ? ', ' + span(t) : ''}${t.active ? '' : ' · switched off'}</span>${admin() ? `<button class="link" data-steps="edit">Edit chore</button>` : ''}</p>`) + `
     ${steps(t)}
     <div class="chcard${d ? ' got' : ''}">${d
-      ? `<span class="av">${C.avatarHTML(p?.name, p?.avatar)}</span><span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'} · done by</small><b>${esc(who(d.player_id))}</b><small>${esc(whenLong(d.done_at))} · ${pts(d.points)}</small></span>`
+      ? `<span class="av">${C.avatarHTML(p?.name, p?.avatar)}</span><span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'} · done by</small><b>${esc(who(d.player_id))}</b><small>${esc(whenLong(d.done_at))} · ${pts(d.points)}${d.outside ? ', outside its time' : ''}</small></span>`
         + (d.player_id === me() || admin() ? `<button class="btn alt sm undo2" data-undo2="${esc(d.period)}" data-label="Undo">Undo</button>` : '')
       : (() => { const o = ownerOf(t), mine = o?.id === me(), can = member && t.active && (!o || mine);
-          const sub = !member ? 'Only members of the group can log it.' : !o ? `First to do it gets ${pts(t.points)}.`
-            : mine ? `It’s yours: ${pts(t.points)} when it’s done.` : `It’s ${esc(D.players[o.id]?.name || 'someone')}’s to do.`;
+          const win = t.opens ? ` between ${hm(t.opens)} and ${hm(t.closes)}` : '';
+          const sub = !member ? 'Only members of the group can log it.' : t.opens && !inWin(t) && (!o || mine) ? `Outside its time (${span(t)}): done now, it scores no points.`
+            : !o ? `First to do it${win} gets ${pts(t.points)}.`
+            : mine ? `It’s yours: ${pts(t.points)} when it’s done${win}.` : `It’s ${esc(D.players[o.id]?.name || 'someone')}’s to do.`;
           return `<span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'}</small><b>Not done yet</b><small>${sub}</small></span>` + (can ? `<button class="claim" data-claim2="1">Done</button>` : ''); })()}</div>
     ${turnHTML(t, d, member)}
     <h3 class="mgsec">Notes</h3>
@@ -247,7 +270,7 @@ function drawChore() {
     ${d && member ? `<div class="addnote"><textarea class="inp" id="chNote" rows="2" maxlength="280" placeholder="Add a note for the group, e.g. the dog didn’t eat straight away"></textarea><button class="btn sm" id="chAdd">Add note</button></div>` : ''}
     <h3 class="mgsec">Recently</h3>
     ${!hist ? '<p class="chnone">Loading…</p>' : !past.length ? '<p class="chnone">Nothing before this.</p>'
-      : `<ul class="hist">${past.map(h => { const a = D.players[h.player_id]; return `<li><span class="av">${C.avatarHTML(a?.name, a?.avatar)}</span><span class="hw"><b>${esc(who(h.player_id))}</b><small>${esc(t.every === 'week' ? 'Week of ' + dayName(h.period) : dayName(h.period))} · ${esc(clock(new Date(h.done_at)))} · ${pts(h.points)}</small>${h.notes.length ? `<ul class="notes sm">${h.notes.map(noteLi).join('')}</ul>` : ''}</span></li>`; }).join('')}</ul>`}`;
+      : `<ul class="hist">${past.map(h => { const a = D.players[h.player_id]; return `<li><span class="av">${C.avatarHTML(a?.name, a?.avatar)}</span><span class="hw"><b>${esc(who(h.player_id))}</b><small>${esc(t.every === 'week' ? 'Week of ' + dayName(h.period) : dayName(h.period))} · ${esc(clock(new Date(h.done_at)))} · ${pts(h.points)}${h.outside ? ', outside its time' : ''}</small>${h.notes.length ? `<ul class="notes sm">${h.notes.map(noteLi).join('')}</ul>` : ''}</span></li>`; }).join('')}</ul>`}`;
 }
 function steps(t) {   // the chore's details and standing instructions: everyone reads them; the admin edits them all here
   const txt = (t.instructions || '').trim();
@@ -256,9 +279,23 @@ function steps(t) {   // the chore's details and standing instructions: everyone
     <div class="erow"><span><label class="fld" for="chPts">Points</label><input class="pts" id="chPts" type="number" inputmode="numeric" min="1" max="1000" value="${t.points}"></span>
       <span><span class="fld">How often</span><div class="seg" role="group" aria-label="How often"><button data-ev2="day" aria-pressed="${t.every === 'day'}">Daily</button><button data-ev2="week" aria-pressed="${t.every === 'week'}">Weekly</button></div></span></div>
     <label class="fld" for="chSteps">Instructions</label><textarea class="inp" id="chSteps" rows="4" maxlength="1000" placeholder="Steps or tips, e.g. 1 scoop of food with warm water. Check the water bowl.">${esc(txt)}</textarea>
+    ${winFields('ch', t)}
+    <label class="fld" for="chLinks">Links</label><textarea class="inp" id="chLinks" rows="3" placeholder="One per line: a label, then the web address, e.g. Vet booking https://…">${esc(linksText(t))}</textarea>
     <p class="fine">Changing the points only affects it from now on; points already earned stay as they were.</p>
     <div class="acts"><button class="btn alt sm" data-steps="cancel">Cancel</button><button class="btn sm" data-steps="save">Save</button></div></div>`;
-  return (txt ? `<div class="steps2"><p class="stx">${esc(txt)}</p></div>` : '');
+  const ls = (t.links || []).filter(l => /^https?:\/\//i.test(l.url));
+  return (txt ? `<div class="steps2"><p class="stx">${esc(txt)}</p></div>` : '')
+    + (ls.length ? `<ul class="links">${ls.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${LINK}<span><b>${esc(l.label || host(l.url))}</b>${l.label ? `<small>${esc(host(l.url))}</small>` : ''}</span></a></li>`).join('')}</ul>` : '');
+}
+// "Can be done between [time] and [time]", for the add form and the edit form; both empty means any time
+function winFields(id, t) {
+  return `<span class="fld">Points only between (optional, UK time)</span><div class="win2"><input class="inp" type="time" id="${id}Opens" value="${hm(t?.opens)}" aria-label="From"><span>and</span><input class="inp" type="time" id="${id}Closes" value="${hm(t?.closes)}" aria-label="Until"></div>`;
+}
+function readWin(id) {   // {opens, closes}, or null if half filled or the same
+  const o = $(id + 'Opens').value, c = $(id + 'Closes').value;
+  if (!o && !c) return { opens: null, closes: null };
+  if (!o || !c || o === c) { C.toast(!o || !c ? 'Give both times, or neither.' : 'The times can’t be the same.', 2400); $(id + (o ? 'Closes' : 'Opens')).focus(); return null; }
+  return { opens: o, closes: c };
 }
 let editing = null;
 function turnHTML(t, d, member) {
@@ -300,9 +337,12 @@ $('ch').onclick = async e => {
     const name = $('chName').value.trim(), points = Math.round(+$('chPts').value), instructions = $('chSteps').value.trim() || null;
     const every = $('ch').querySelector('[data-ev2][aria-pressed=true]')?.dataset.ev2 || t.every;
     if (!name) return $('chName').focus(); if (!(points >= 1 && points <= 1000)) return $('chPts').focus();
+    const w = readWin('ch'); if (!w) return;
+    const L = parseLinks($('chLinks').value); if (L.bad) { C.toast(`That link doesn’t look right: ${L.bad}`, 3000); return $('chLinks').focus(); }
+    const ch = { name, points, every, instructions, ...w, links: L.links };
     b.disabled = true;
-    try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ name, points, every, instructions }) });
-      Object.assign(t, { name, points, every, instructions }); editing = null; C.toast('Chore saved', 1400); }
+    try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(ch) });
+      Object.assign(t, ch); editing = null; C.toast('Chore saved', 1400); }
     catch { C.toast('Couldn’t save them. Check your connection.', 2400); b.disabled = false; return; }
     await load(); return openChore(t.id); }
   if (b.dataset.take) { b.disabled = true;
@@ -314,7 +354,8 @@ $('ch').onclick = async e => {
     catch { C.toast('Couldn’t reach the database. Try again.', 2400); }
     await load(); return openChore(t.id); }
   if (b.dataset.claim2) { b.disabled = true;
-    try { await C.api('task_done', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id }]) }); C.toast(`+${pts(t.points)}`, 1800); }
+    try { await C.api('task_done', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id }]) });
+      C.toast(inWin(t) ? `+${pts(t.points)}` : `Done. Outside its time (${span(t)}), so no points.`, inWin(t) ? 1800 : 3000); }
     catch (err) { C.toast(doneErr(err, t), 2400); }
     await load(); return openChore(t.id); }
   if (b.id === 'chAdd') { const body = $('chNote').value.trim(), d = doneOf(t); if (!body) return $('chNote').focus(); if (!d) return;
@@ -349,15 +390,17 @@ function drawManage() {
     + `<div class="addrow"><input class="inp" id="mgGName" maxlength="40" placeholder="New group, e.g. Family or Flatmates" autocomplete="off"><button class="btn sm" id="mgGAdd">Add group</button></div>`
     + (!g ? '' : `<h3 class="mgsec">Group name</h3><div class="addrow" style="margin-top:0"><input class="inp" id="mgGRen" maxlength="40" value="${esc(g.name)}" autocomplete="off" aria-label="Group name"><button class="btn alt sm" id="mgGRenGo">Rename</button></div>
     <h3 class="mgsec">Chores in ${esc(g.name)}</h3>
-    <ul class="mgl">${tasks.map(t => `<li class="${t.active ? '' : 'off'}"><span class="nm" data-open="${esc(t.id)}" role="button" tabindex="0">${esc(t.name)}<small>${t.every === 'week' ? 'Once a week' : 'Every day'}${t.assigned_to && D.players[t.assigned_to] && inGroup(gid, t.assigned_to) ? ' · ' + esc(D.players[t.assigned_to].name) + '’s' : ''}${t.instructions ? ' · has instructions' : ''}${t.active ? '' : ' · switched off'}</small></span>
+    <ul class="mgl">${tasks.map(t => `<li class="${t.active ? '' : 'off'}"><span class="nm" data-open="${esc(t.id)}" role="button" tabindex="0">${esc(t.name)}<small>${t.every === 'week' ? 'Once a week' : 'Every day'}${t.assigned_to && D.players[t.assigned_to] && inGroup(gid, t.assigned_to) ? ' · ' + esc(D.players[t.assigned_to].name) + '’s' : ''}${t.opens ? ' · ' + span(t) : ''}${t.instructions ? ' · has instructions' : ''}${t.links?.length ? ' · links' : ''}${t.active ? '' : ' · switched off'}</small></span>
       <input class="pts" type="number" inputmode="numeric" min="1" max="1000" value="${t.points}" data-pts="${esc(t.id)}" aria-label="Points for ${esc(t.name)}">
       ${sw(`data-act="${esc(t.id)}"`, t.active, 'Switched on')}<button class="rm" data-del="${esc(t.id)}" data-nm="${esc(t.name)}">Remove</button><p class="why" hidden></p></li>`).join('') || '<li class="note">No chores yet.</li>'}</ul>
     <div class="addrow"><input class="inp" id="mgTName" maxlength="60" placeholder="New chore, e.g. Walk the dog" autocomplete="off">
       <input class="pts" id="mgTPts" type="number" inputmode="numeric" min="1" max="1000" value="10" aria-label="Points">
       <div class="seg" role="group" aria-label="How often"><button data-ev="day" aria-pressed="true">Daily</button><button data-ev="week" aria-pressed="false">Weekly</button></div>
       <button class="btn sm" id="mgTAdd">Add chore</button>
-      <textarea class="inp" id="mgTSteps" rows="2" maxlength="1000" placeholder="Instructions (optional): steps or tips everyone sees on the chore’s page"></textarea></div>
-    <p class="note" style="text-align:left;margin-top:8px">Tap a chore’s name to open it, where you can edit its name, points, how often and instructions, and see whose it is, notes and history.</p>
+      <textarea class="inp" id="mgTSteps" rows="2" maxlength="1000" placeholder="Instructions (optional): steps or tips everyone sees on the chore’s page"></textarea>
+      <div class="addmore">${winFields('mgT')}</div>
+      <textarea class="inp" id="mgTLinks" rows="2" placeholder="Links (optional): one per line, a label then the web address"></textarea></div>
+    <p class="note" style="text-align:left;margin-top:8px">Tap a chore’s name to open it, where you can edit its name, points, how often, instructions, time and links, and see whose it is, notes and history.</p>
     <h3 class="mgsec">Who’s in ${esc(g.name)}</h3>
     <ul class="mgl">${mg.players.map(p => `<li><span class="av">${C.avatarHTML(p.name, p.avatar)}</span><span class="nm">${esc(p.name)}${p.id === me() ? ' (you)' : ''}<small>${esc(mg.real[p.id] || '')}</small></span>${sw(`data-mem="${esc(p.id)}"`, inGroup(gid, p.id), 'In ' + g.name)}</li>`).join('')}</ul>
     <div class="manage"><button class="rm" id="mgGDel">Delete ${esc(g.name)}</button></div>`);
@@ -382,7 +425,9 @@ $('mg').onclick = e => {
   if (b.id === 'mgTAdd') { const name = $('mgTName').value.trim(), points = Math.round(+$('mgTPts').value);
     if (!name) return $('mgTName').focus(); if (!(points >= 1 && points <= 1000)) return $('mgTPts').focus();
     const every = $('mg').querySelector('[data-ev][aria-pressed=true]')?.dataset.ev || 'day', instructions = $('mgTSteps').value.trim() || null;
-    return act(() => C.api('tasks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: gid, name, points, every, instructions, sort: Math.max(0, ...D.tasks.filter(t => t.group_id === gid).map(t => t.sort + 1)) }]) })); }
+    const w = readWin('mgT'); if (!w) return;
+    const L = parseLinks($('mgTLinks').value); if (L.bad) { C.toast(`That link doesn’t look right: ${L.bad}`, 3000); return $('mgTLinks').focus(); }
+    return act(() => C.api('tasks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: gid, name, points, every, instructions, ...w, links: L.links, sort: Math.max(0, ...D.tasks.filter(t => t.group_id === gid).map(t => t.sort + 1)) }]) })); }
   if (b.dataset.del) {   // two presses; the button stays short and the explanation gets its own line underneath
     const why = b.parentNode.querySelector('.why');
     if (!b.classList.contains('sure')) {

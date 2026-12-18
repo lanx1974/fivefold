@@ -245,6 +245,23 @@ alter table public.tasks add column if not exists removed_at timestamptz;
 alter table public.tasks add column if not exists assigned_to uuid references public.players(id) on delete set null on update cascade;
 -- standing instructions shown on the chore's page every day ("1 scoop of food with warm water"); notes are per day
 alter table public.tasks add column if not exists instructions text check (char_length(instructions) <= 1000);
+-- an optional time window (UK time), e.g. 07:00 to 09:00; one that ends before it starts runs past midnight.
+-- Outside it a chore can still be marked done, but it scores no points. Weekly chores use it on each day.
+alter table public.tasks add column if not exists opens time;
+alter table public.tasks add column if not exists closes time;
+alter table public.tasks drop constraint if exists tasks_window;
+alter table public.tasks add constraint tasks_window check ((opens is null) = (closes is null) and (opens is null or opens <> closes));
+-- web links shown on the chore's page: up to 5, each {"label": "...", "url": "https://..."}
+create or replace function private.links_ok(l jsonb) returns boolean language sql immutable as $$
+  select jsonb_typeof(l) = 'array' and jsonb_array_length(l) <= 5 and not exists (
+    select 1 from jsonb_array_elements(l) e
+    where jsonb_typeof(e) <> 'object' or (select count(*) from jsonb_object_keys(e) k where k not in ('label', 'url')) > 0
+       or jsonb_typeof(e->'url') <> 'string' or e->>'url' !~ '^https?://[^[:space:]<>"]+$' or char_length(e->>'url') > 500
+       or (e ? 'label' and (jsonb_typeof(e->'label') <> 'string' or char_length(e->>'label') > 60))) $$;
+grant execute on function private.links_ok(jsonb) to authenticated;
+alter table public.tasks add column if not exists links jsonb;
+alter table public.tasks drop constraint if exists tasks_links;
+alter table public.tasks add constraint tasks_links check (links is null or private.links_ok(links));
 -- one row per task per day (or per week, dated its Monday): the first to log it gets it
 create table if not exists public.task_done (
   task_id uuid not null references public.tasks(id) on delete cascade,
@@ -254,6 +271,8 @@ create table if not exists public.task_done (
   done_at timestamptz not null default now(),
   primary key (task_id, period)
 );
+-- logged outside the chore's time window, so it scored no points
+alter table public.task_done add column if not exists outside boolean not null default false;
 create index if not exists task_done_player on public.task_done (player_id);
 -- "I'll do it": someone claims today's (or this week's) chore in advance, or the admin hands it to someone.
 -- While it's claimed, only that person can log it. Tomorrow it's open again (or back to whoever it's assigned to).
@@ -309,13 +328,19 @@ grant execute on function private.task_owner(uuid, date), private.is_member(uuid
 revoke all on function private.in_group(uuid), private.task_group(uuid), private.task_period(uuid) from public, anon;
 grant execute on function private.in_group(uuid), private.task_group(uuid), private.task_period(uuid) to authenticated;
 
+-- is this moment (UK time) inside the window? A window that ends before it starts runs past midnight.
+create or replace function private.in_window(o time, c time, ts timestamptz) returns boolean language sql stable as $$
+  select case when o < c then t >= o and t < c else t >= o or t < c end from (select (ts at time zone 'Europe/London')::time t) x $$;
 -- the database, not the app, says who did it, when and for how many points
 create or replace function private.task_done_fill() returns trigger
   language plpgsql security definer set search_path = public as $$
 begin
   new.player_id := auth.uid();
   new.period := private.task_period(new.task_id);
-  new.points := (select points from public.tasks where id = new.task_id and active);
+  select k.points, k.opens is not null and not private.in_window(k.opens, k.closes, now())
+    into new.points, new.outside from public.tasks k where k.id = new.task_id and k.active;
+  new.outside := coalesce(new.outside, false);
+  if new.outside then new.points := 0; end if;   -- done, but outside its time: no points
   new.done_at := now();
   return new;
 end $$;
