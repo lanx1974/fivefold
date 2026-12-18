@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" data-root="{{ROOT}}">
+<head>
+<meta charset="utf-8">
+<title>Path</title>
+<meta name="description" content="A daily route puzzle: one line from 1 through every number in order, filling every square.">
+<!--@ shared/head.html -->
+<style>
+<!--@ shared/fonts.css -->
+<!--@ shared/base.css -->
+<!--@ path/game.css -->
+</style>
+</head>
+<body>
+<header>
+ <div class="hl"><a class="bk" id="bk" href="{{ROOT}}" aria-label="All games" hidden><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a><div style="flex:none"><h1>Path</h1><div class="sub" id="sub"></div></div></div>
+ <button class="me" id="bMe" aria-label="Menu"><span class="av" id="meAv"></span></button>
+</header>
+<main><div class="pwrap"><svg id="pb" role="application" aria-label="Puzzle"></svg><p class="hint" id="hint"></p></div></main>
+<div class="pfoot"><span class="clock" id="clock" aria-label="Time">0:00</span><div class="acts2"><button class="btn alt" id="bUndo">Undo</button><button class="btn alt" id="bClear">Clear</button></div></div>
+
+<dialog id="dHelp" class="full" aria-labelledby="hpH"><div class="dc">
+ <div class="dh"><h2 id="hpH">How to play</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <p>Draw one line from <b>1</b>, through every number in order, filling every square. It ends on the highest number.</p>
+ <div class="ex" id="hpEx"></div>
+ <p>Drag from the end of your line to extend it. Drag back over it, or tap any square on it, to take it back.</p>
+ <p>Every puzzle has exactly one answer. Your time runs from your first move to the last square.</p>
+ <p class="fine">A new puzzle arrives at midnight. Monday’s is small with plenty of numbers; by the weekend the grid is bigger and the numbers fewer. Practice, in the menu, gives you unlimited puzzles.</p>
+</div></dialog>
+
+<dialog id="dStats" class="full" aria-label="Results"><div class="dc">
+ <div class="dh"><p class="cap" id="stCap"></p><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <section class="word path" id="stWord" hidden aria-live="polite">
+  <svg class="thumb" id="wcThumb" aria-hidden="true"></svg>
+  <div><h2 class="wn" id="wcWord"></h2><p class="wp"><span>Solved</span><span></span></p></div>
+ </section>
+ <h2 class="big" id="stTitle">Statistics</h2>
+ <div class="stats" id="stNums"></div>
+ <div id="stEnd"></div>
+ <textarea id="stCopy" rows="8" readonly hidden aria-label="Result to copy"></textarea>
+</div></dialog>
+
+<!--@ shared/dialogs.html -->
+
+<script><!--@ shared/words.js --></script>
+<script><!--@ shared/suite.js --></script>
+<script><!--@ shared/core.js --></script>
+<script><!--@ path/puzzle.js --></script>
+<script><!--@ path/game.js --></script>
+</body>
+</html>

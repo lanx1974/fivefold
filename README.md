@@ -20,6 +20,7 @@ Edit the files in `src/`, then run `node build.js`. It assembles each page as on
 | `src/shared/suite.js` | | the list of games, which are live, the brand name, whether the hub is on, and the version number |
 | `src/hub/` | `index.html` | the Elevenses hub: one card per game |
 | `src/fivefold/` | `games/fivefold/index.html` | Fivefold itself |
+| `src/path/` | `games/path/index.html` | Path: one line from 1 through every number, filling every square. `puzzle.js` makes each day's puzzle from the day number, so everyone gets the same one with exactly one answer: 5 × 5 to 7 × 7 through the week (`WEEK` sets size and how many numbers show) |
 
 Each game is a folder in `src/` with `page.html`, `game.css` and `game.js`; `build.js` finds it automatically.
 A game hands the shared code an object (`Core.start({...})`) describing its menu rows, settings, results and
@@ -28,8 +29,8 @@ leaderboard. Fivefold's `src/fivefold/game.js` is the model for new games.
 Bump `version` in `src/shared/suite.js` whenever you change anything: the build writes it into the
 settings screen and into `sw.js`, so installed copies update.
 
-**The hub is switched off** (`hubLive: false`) while Fivefold is the only game: the suite's address opens
-Fivefold directly, as it always has. Add `?hub` to the address to preview the hub; that visit then shows a back
+**The hub is switched off** (`hubLive: false`): the suite's address opens Fivefold directly, as it always
+has. Path is live but reached only at `games/path/` until the hub launches. Add `?hub` to the address to preview the hub; that visit then shows a back
 arrow in each game. To launch: set `hubLive: true` and `brand: 'Elevenses'`, and replace the icons and the
 names in `manifest.webmanifest`.
 
