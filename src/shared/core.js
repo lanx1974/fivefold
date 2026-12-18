@@ -446,7 +446,7 @@ function buildMenu() {
   $('menuList').innerHTML = items.map(i => `<li><button data-go="${i.go}"${i.id ? ` id="${i.id}"` : ''}><svg viewBox="0 0 24 24">${ICON[i.icon || i.go]}</svg>${i.label}</button></li>`).join('');
   $('setGame').innerHTML = G.settingsHTML || '';
   $('setFine').textContent = `${G.credits ? G.credits + ' ' : ''}Type: Inter and Newsreader (SIL Open Font License). Your stats are saved on this device. Daily results, your player name and picture go to the shared leaderboard; your real name and who referred you are visible only to the organiser. Version ${SUITE.version}.`;
-  const bk = $('bk'); if (bk && hubOn()) { bk.hidden = false; bk.closest('header')?.classList.add('withbk'); }
+  const bk = $('bk'); if (bk && hubOn()) { bk.hidden = false; bk.closest('header')?.classList.add('withbk'); if (!onGroupsPage()) bk.href = ROOT + '#puzzles'; }   // a game's back arrow: the puzzles list
 }
 // Groups: a menu item only for members of a group (and nobody else sees a sign of it), never on the hub
 const onGroupsPage = () => /\/games\/tasks\/?(index\.html)?$/.test(location.pathname);
@@ -461,7 +461,7 @@ function paintGroupsItem() {
 async function checkGroups() {
   if (!online() || !store.auth?.uid) return;
   try { const r = await api(`group_members?select=group_id&player_id=eq.${store.auth.uid}&limit=1`); store.inGroup = !!r?.length; save(); } catch {}
-  paintGroupsItem();
+  paintGroupsItem(); G.onGroups?.();
 }
 $('bMe').onclick = () => show($('dMenu'));
 $('dMenu').addEventListener('click', e => {

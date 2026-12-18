@@ -110,3 +110,15 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
 .erow>span{display:grid}
 .erow .pts{height:44px}
 .steps2.edit .fine{margin:6px 0 0!important}
+/* the Groups homepage: one card per group */
+.glist{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.gcard{display:flex;align-items:center;gap:12px;padding:16px 12px 16px 18px;border-radius:20px;background:var(--card);color:inherit;text-decoration:none;
+ box-shadow:0 1px 2px rgb(0 0 0/.04),0 0 0 1px light-dark(rgb(0 0 0/.03),transparent);transition:transform .15s}
+.gcard:active{transform:scale(.98)}
+.gcard .gt{flex:1;min-width:0}
+.gcard .gt b{display:block;font-size:18px;letter-spacing:-.2px;overflow-wrap:anywhere}
+.gcard .gt small{display:block;font-size:14px;color:var(--soft);margin-top:3px}
+.gcard .avs{display:flex;flex:none}
+.gcard .avs .av{width:30px;height:30px;font-size:10px;margin-left:-8px;box-shadow:0 0 0 2px var(--card)}
+.gcard .avs .av.more{font-size:11px;color:var(--soft)}
+.gcard .chev{width:18px;height:18px;flex:none;fill:none;stroke:var(--gone);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
