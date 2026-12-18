@@ -17,8 +17,7 @@
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <link rel="preload" href="../../fonts/inter-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true){const h=document.documentElement;h.classList.add('app');
-/* An iPhone Home Screen app can report a page height a status bar short of the screen; use the screen's own height there. */
-const fit=()=>{const s=screen,tall=innerHeight>innerWidth,full=tall?Math.max(s.width,s.height):Math.min(s.width,s.height);h.style.setProperty('--app-h',(/iPhone|iPod/.test(navigator.userAgent)&&full>innerHeight&&full-innerHeight<120?full:innerHeight)+'px')};fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300))}</script>
+}</script>
 <style>
 /* Inter and Newsreader (SIL Open Font License, see fonts/), served with the app: no third-party requests, and they work offline */
 @font-face {
@@ -59,7 +58,6 @@ const fit=()=>{const s=screen,tall=innerHeight>innerWidth,full=tall?Math.max(s.w
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-html.app body{bottom:auto;height:var(--app-h,100%)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;
  display:flex;flex-direction:column;position:fixed;inset:0;height:auto;-webkit-font-smoothing:antialiased;   /* pinned to the screen's edges, like a full-screen dialog: on an iPhone Home Screen app, 100dvh comes up a status bar short */
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -390,11 +388,9 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 .tick.me{background:var(--hit)}
 .tick svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .chore.got .by{max-width:40%;text-align:right}
-/* outside its time window: greyed out, still opens (done now, it scores no points) */
-.chore.shut{background:var(--key);box-shadow:none}
+/* outside its time window: the tile stays as it is and only its words grey out; it still opens (done now, it scores no points) */
 .chore.shut .ct b{color:var(--soft)}
-.chore.shut .go{background:var(--card)}
-.chore.shut .go svg{stroke:var(--gone)}
+.chore.shut .ct small,.chore.shut .ct small .win{color:var(--gone)}
 </style>
 </head>
 <body>
@@ -512,7 +508,7 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 50,
+  version: 51,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
