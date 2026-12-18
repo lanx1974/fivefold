@@ -123,6 +123,9 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
 .gcard .avs .av.more{font-size:11px;color:var(--soft)}
 .gcard .chev{width:18px;height:18px;flex:none;fill:none;stroke:var(--gone);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* the admin's bar, pinned to the bottom of the screen */
-.ffoot{flex:none;padding:10px 20px 12px;border-top:1px solid var(--rule);background:var(--bg)}
+/* It runs into the home-bar strip itself (the body gives up its bottom padding), so the
+   button sits just above the home indicator rather than a strip's height higher. */
+body:has(.ffoot:not([hidden])){padding-bottom:0}
+.ffoot{flex:none;padding:8px 20px max(8px, calc(env(safe-area-inset-bottom) - 12px));border-top:1px solid var(--rule);background:var(--bg)}
 .ffoot[hidden]{display:none}
-.ffoot .btn{max-width:460px;margin:0 auto}
+.ffoot .btn{max-width:460px;margin:0 auto;min-height:42px;font-size:15px}

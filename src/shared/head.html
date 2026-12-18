@@ -9,4 +9,6 @@
 <link rel="icon" href="{{ROOT}}icon-192.png">
 <link rel="apple-touch-icon" href="{{ROOT}}apple-touch-icon.png">
 <link rel="preload" href="{{ROOT}}fonts/inter-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script>if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)document.documentElement.classList.add('app')</script>
+<script>if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true){const h=document.documentElement;h.classList.add('app');
+/* An iPhone Home Screen app can report a page height a status bar short of the screen; use the screen's own height there. */
+const fit=()=>{const s=screen,tall=innerHeight>innerWidth,full=tall?Math.max(s.width,s.height):Math.min(s.width,s.height);h.style.setProperty('--app-h',(/iPhone|iPod/.test(navigator.userAgent)&&full>innerHeight&&full-innerHeight<120?full:innerHeight)+'px')};fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300))}</script>

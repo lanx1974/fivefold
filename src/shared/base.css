@@ -12,6 +12,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
+html.app body{bottom:auto;height:var(--app-h,100%)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;
  display:flex;flex-direction:column;position:fixed;inset:0;height:auto;-webkit-font-smoothing:antialiased;   /* pinned to the screen's edges, like a full-screen dialog: on an iPhone Home Screen app, 100dvh comes up a status bar short */
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
