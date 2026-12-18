@@ -1,11 +1,11 @@
 // The suite: every game, in hub order. One place to switch a game or the hub on.
-//   brand    the name players see in shared screens and on the home screen. Becomes 'Elevenses' when the hub launches.
+//   brand    the name players see in shared screens and on the home screen.
 //   hubLive  false: the address of the suite opens Fivefold directly, as it always has. Add ?hub to preview the hub.
 //   live     false: the game shows on the hub as "Soon" and can't be opened.
 const SUITE = {
-  brand: 'Fivefold',
-  hubLive: false,
-  version: 20,
+  brand: 'Elevenses',
+  hubLive: true,
+  version: 21,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Groups', blurb: 'Four groups of four', live: false },

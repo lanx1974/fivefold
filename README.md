@@ -29,10 +29,11 @@ leaderboard. Fivefold's `src/fivefold/game.js` is the model for new games.
 Bump `version` in `src/shared/suite.js` whenever you change anything: the build writes it into the
 settings screen and into `sw.js`, so installed copies update.
 
-**The hub is switched off** (`hubLive: false`): the suite's address opens Fivefold directly, as it always
-has. Path is live but reached only at `games/path/` until the hub launches. Add `?hub` to the address to preview the hub; that visit then shows a back
-arrow in each game. To launch: set `hubLive: true` and `brand: 'Elevenses'`, and replace the icons and the
-names in `manifest.webmanifest`.
+**The hub is live** (`hubLive: true`, brand Elevenses): the suite's address opens the hub, and each game
+shows a back arrow to it. To launch another game, set its `live: true`. Setting `hubLive: false` would send
+the suite's address straight to Fivefold again (add `?hub` to preview the hub).
+
+The home-screen icon (`icon-*.png`, `apple-touch-icon.png`) is the Elevenses mark: five tiles, one per game.
 
 Word lists come from SCOWL; see WORDLIST-LICENSE.txt.
 
