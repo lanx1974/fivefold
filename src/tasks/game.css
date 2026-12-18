@@ -209,3 +209,8 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 .wd.later{background:none;box-shadow:inset 0 0 0 1px var(--line)}
 .seg.words{display:grid;grid-template-columns:repeat(5,1fr)}
 #mg .seg.words button{padding:6px 0;font-size:14px;min-width:0}
+/* the days a task is on: seven buttons, Monday first */
+.dgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;flex:1 1 100%}
+.dgrid button{height:44px;border-radius:12px;background:var(--key);color:var(--soft);font-size:14px;font-weight:600;min-width:0}
+.dgrid button[aria-pressed=true]{background:var(--a-tasks);color:#fff}
+.steps2.edit .dgrid{margin:4px 0 6px}

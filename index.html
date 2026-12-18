@@ -10,7 +10,7 @@
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 58,
+  version: 59,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -972,9 +972,10 @@ async function groupSummary() {   // the Groups tile: how many groups, and how t
     if (!gs.length) return;
     const uk = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' }), d = new Date(uk + 'T12:00:00Z');
     d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); const mon = d.toISOString().slice(0, 10), per = t => t.every === 'week' ? mon : uk;
-    const [tasks, done, claims] = await Promise.all([C.api(`tasks?select=id,every,active,removed_at,assigned_to&active=eq.true&group_id=in.(${gs.join(',')})`),
+    const [tasks, done, claims] = await Promise.all([C.api(`tasks?select=id,every,days,active,removed_at,assigned_to&active=eq.true&group_id=in.(${gs.join(',')})`),
       C.api(`task_done?select=task_id,period&period=gte.${mon}`), C.api(`task_claims?select=task_id,period,player_id&period=gte.${mon}`)]);
-    const live = (tasks || []).filter(t => t.active && !t.removed_at), left = live.filter(t => !(done || []).some(x => x.task_id === t.id && x.period === per(t)));
+    const dw = (new Date(uk + 'T12:00:00Z').getUTCDay() + 6) % 7;   // Monday 0: only what's on today counts
+    const live = (tasks || []).filter(t => t.active && !t.removed_at && (t.every === 'week' || ((t.days ?? 127) >> dw & 1) || (done || []).some(x => x.task_id === t.id && x.period === per(t)))), left = live.filter(t => !(done || []).some(x => x.task_id === t.id && x.period === per(t)));
     const mine = left.filter(t => ((claims || []).find(c => c.task_id === t.id && c.period === per(t))?.player_id ?? t.assigned_to) === uid).length;
     S.groupSum = { n: gs.length, total: live.length, left: left.length, mine }; C.save();
     if (view === 'front') draw();

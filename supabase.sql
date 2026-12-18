@@ -268,6 +268,11 @@ grant execute on function private.links_ok(jsonb) to authenticated;
 alter table public.tasks add column if not exists links jsonb;
 alter table public.tasks drop constraint if exists tasks_links;
 alter table public.tasks add constraint tasks_links check (links is null or private.links_ok(links));
+-- which days of the week it's on (UK time): one bit a day, Monday = 1, Tuesday = 2 … Sunday = 64; 127 is every day.
+-- On its other days it can't be logged or claimed.
+alter table public.tasks add column if not exists days smallint not null default 127;
+alter table public.tasks drop constraint if exists tasks_days;
+alter table public.tasks add constraint tasks_days check (days between 1 and 127);
 -- one row per task per day (or per week, dated its Monday): the first to log it gets it
 create table if not exists public.task_done (
   task_id uuid not null references public.tasks(id) on delete cascade,
@@ -325,9 +330,16 @@ create or replace function private.task_owner(t uuid, p date) returns uuid
 create or replace function private.is_member(t uuid, p uuid) returns boolean
   language sql stable security definer set search_path = public
   as $$ select exists (select 1 from public.group_members m join public.tasks k on k.group_id = m.group_id where k.id = t and m.player_id = p) $$;
-create or replace function private.task_open(t uuid) returns boolean   -- live, and not yet done this day (or week)
+-- is today (UK time) one of the task's days? Weekly tasks can be done any day of their week.
+create or replace function private.task_today(t uuid) returns boolean
   language sql stable security definer set search_path = public
-  as $$ select exists (select 1 from public.tasks where id = t and active and removed_at is null)
+  as $$ select exists (select 1 from public.tasks where id = t and (every = 'week'
+           or (days >> (extract(isodow from now() at time zone 'Europe/London')::int - 1)) & 1 = 1)) $$;
+revoke all on function private.task_today(uuid) from public, anon;
+grant execute on function private.task_today(uuid) to authenticated;
+create or replace function private.task_open(t uuid) returns boolean   -- live, on today, and not yet done this day (or week)
+  language sql stable security definer set search_path = public
+  as $$ select exists (select 1 from public.tasks where id = t and active and removed_at is null) and private.task_today(t)
            and not exists (select 1 from public.task_done where task_id = t and period = private.task_period(t)) $$;
 revoke all on function private.task_owner(uuid, date), private.is_member(uuid, uuid), private.task_open(uuid) from public, anon;
 grant execute on function private.task_owner(uuid, date), private.is_member(uuid, uuid), private.task_open(uuid) to authenticated;
@@ -420,7 +432,7 @@ create policy "admin manages tasks"        on public.tasks for all to authentica
 create policy "members see who did what"   on public.task_done for select to authenticated using (private.in_group(private.task_group(task_id)) or private.is_admin());
 -- a member logs a live task in their own group, as themselves, for today (or this week)
 create policy "members log tasks"          on public.task_done for insert to authenticated
-  with check (player_id = auth.uid() and points is not null and private.in_group(private.task_group(task_id))
+  with check (player_id = auth.uid() and points is not null and private.in_group(private.task_group(task_id)) and private.task_today(task_id)
               and coalesce(private.task_owner(task_id, period) = auth.uid(), true));   -- claimed or assigned: only that person
 -- tapped Done by mistake: undo your own, until the day (or week) is over
 create policy "undo own task today"        on public.task_done for delete to authenticated
