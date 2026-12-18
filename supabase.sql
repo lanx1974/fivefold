@@ -274,6 +274,7 @@ begin
 end $$;
 drop trigger if exists task_done_fill on public.task_done;
 create trigger task_done_fill before insert on public.task_done for each row execute function private.task_done_fill();
+revoke all on function private.task_done_fill() from public, anon, authenticated;
 
 revoke all on public.groups, public.group_members, public.tasks, public.task_done from anon, authenticated;
 grant select, insert, update, delete on public.groups, public.group_members, public.tasks to authenticated;
