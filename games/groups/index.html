@@ -387,6 +387,7 @@ main{flex:1;display:grid;place-items:center;padding:8px 16px;overflow:hidden}
  <div class="dh"><h2 id="setH">Settings</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
  <div class="set"><span>Theme<small>Auto follows your phone</small></span><div class="seg" role="group" aria-label="Theme"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
  <div id="setGame"></div>
+ <div class="set"><span>Join a group<small>Got an invite code for chores?</small></span><a class="btn alt sm" href="../../games/tasks/#join" style="text-decoration:none">Join</a></div>
  <div class="set"><span>Install on your phone<small id="instTxt">Add Elevenses to your Home Screen</small></span><button class="btn alt sm" id="bHow">Show me</button></div>
  <div id="adRow" hidden>
   <div class="set"><span>Players<small>Admin: real names and referrals</small></span><button class="btn alt sm" id="bAdmin">Open</button></div>
@@ -403,7 +404,7 @@ main{flex:1;display:grid;place-items:center;padding:8px 16px;overflow:hidden}
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 55,
+  version: 56,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on

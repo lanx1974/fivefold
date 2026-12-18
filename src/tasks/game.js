@@ -65,7 +65,7 @@ async function load() {
   try {
     const [groups, members, tasks, done, notes, claims] = await Promise.all([
       C.api('groups?select=id,name&order=created_at'),
-      C.api('group_members?select=group_id,player_id'),
+      C.api('group_members?select=group_id,player_id,nickname'),
       C.api('tasks?select=id,group_id,name,points,every,active,sort,created_at,removed_at,assigned_to,instructions,opens,closes,links&order=sort,created_at'),
       C.api(`task_done?select=task_id,period,player_id,points,done_at,outside&period=gte.${monday()}`),
       C.api(`task_notes?select=id,task_id,period,player_id,body,created_at&period=gte.${monday()}&order=created_at`),
@@ -84,7 +84,10 @@ async function needPlayers(list) {
   const ids = [...new Set(list)].filter(id => id && !D.players[id]);
   if (ids.length) for (const p of (await C.api(`players?select=id,name,avatar&id=in.(${ids.join(',')})`)) || []) D.players[p.id] = p;
 }
-const who = id => id === me() ? 'You' : D.players[id]?.name || 'Someone';
+// what someone is called here: their nickname in this group if they have one, else their player name
+const nameIn = (id, g = gid) => D.members.find(m => m.group_id === g && m.player_id === id)?.nickname || D.players[id]?.name || 'Someone';
+const who = (id, g) => id === me() ? 'You' : nameIn(id, g);
+const av = (id, g) => C.avatarHTML(nameIn(id, g), D.players[id]?.avatar);
 const inGroup = (g, p = me()) => D.members.some(m => m.group_id === g && m.player_id === p);
 const doneOf = t => D.done.find(d => d.task_id === t.id && d.period === period(t));
 // whose turn it is, as the database sees it: today's claim, else the person it's assigned to (if still in the group)
@@ -103,6 +106,7 @@ function paint(msg) {
   const F = $('fam');
   paintFoot();
   paintSub();
+  if (view === 'join') return paintJoin(F);
   if (!D) { F.innerHTML = `<p class="fempty">${esc(msg || 'Loading…')}</p>`; return; }
   const g = view === 'group' && D.groups.find(x => x.id === gid);
   $('fTitle').textContent = g ? g.name : 'Groups';
@@ -114,14 +118,22 @@ function paint(msg) {
   backTo(g ? 'list' : 'front');
   if (!g) return paintList(F);
   const member = inGroup(gid), tasks = D.tasks.filter(t => t.group_id === gid && t.active);
-  // sections by time window: active (points now), pending (opens later), expired (closed for today), then done
+  // Mine (the default): chores that are yours or anyone's, and what you've done. Everyone: the whole group.
+  const all = fst().all === 1 || !member;
+  const visible = t => { if (all) return true; const d = doneOf(t); if (d) return d.player_id === me(); const o = ownerOf(t); return !o || o.id === me(); };
+  const shown = tasks.filter(visible), hidden = tasks.length - shown.length;
+  // sections by time window: active (points now), up next (opens later), closed for today, then done
   const by = { active: [], pending: [], expired: [], done: [] };
-  tasks.forEach(t => by[phase(t)].push(t));
+  shown.forEach(t => by[phase(t)].push(t));
   const sec = (k, title, note) => !by[k].length ? '' : `<h2 class="fh" data-sec="${k}">${title}<span>${note}</span></h2><ul class="chores" data-sec="${k}">${by[k].map(row).join('')}</ul>`;
   function row(t) {
     const d = doneOf(t), p = d && D.players[d.player_id], n = d ? D.notes.filter(x => x.task_id === t.id && x.period === d.period).length : 0;
     const o = !d && ownerOf(t), op = o && D.players[o.id];
-    const right = !d ? (o && o.id !== me() ? `<span class="by own"><span class="av">${C.avatarHTML(op?.name, op?.avatar)}</span><span>${esc(op?.name || 'Someone')}’s<small>${o.claim ? esc(turn(t)) : esc(often(t))}</small></span></span>`
+    // one tap to finish a chore that has nothing to read first; chores with instructions or links,
+    // or outside their time, open their page instead
+    const quick = member && (!o || o.id === me()) && inWin(t) && !(t.instructions || '').trim() && !(t.links || []).length;
+    const right = !d ? (o && o.id !== me() ? `<span class="by own"><span class="av">${av(o.id)}</span><span>${esc(nameIn(o.id))}’s<small>${o.claim ? esc(turn(t)) : esc(often(t))}</small></span></span>`
+        : quick ? `<button class="go do" data-quick="${esc(t.id)}" aria-label="Mark ${esc(t.name)} done">${TICK}</button>`
         : member ? `<button class="go" data-see="${esc(t.id)}" aria-label="Open ${esc(t.name)}">${CHEV}</button>` : '')
       : `<span class="by"><span>${esc(who(d.player_id))}<small>${esc(when(d.done_at))}</small></span></span>`
         + (d.player_id === me() ? `<button class="undo" data-undo="${esc(t.id)}">Undo</button>` : '')
@@ -133,22 +145,52 @@ function paint(msg) {
   }
   F.innerHTML = ''
     + (!member ? `<p class="note" style="text-align:left">You’re not in this group, so you can see it but not log chores. ${admin() ? 'Add yourself under Manage.' : ''}</p>` : '')
-    + (tasks.length ? sec('active', 'Active', 'Points now') + sec('pending', 'Pending', 'Opens later') + sec('expired', 'Expired', 'No points today')
-        + sec('done', 'Done', `${by.done.length} of ${tasks.length}`) : `<div class="fempty"><b>No chores yet</b>${admin() ? 'Add some under Manage.' : 'The organiser hasn’t added any.'}</div>`)
-    + scores();
+    + (member && tasks.length ? `<div class="tabs view" role="group" aria-label="Show"><button data-v="mine" aria-pressed="${!all}">Mine</button><button data-v="all" aria-pressed="${all}">Everyone</button></div>` : '')
+    + (!tasks.length ? `<div class="fempty"><b>No chores yet</b>${admin() ? 'Add some under Manage.' : 'The organiser hasn’t added any.'}</div>`
+      : !shown.length ? `<div class="fempty"><b>Nothing for you right now</b>The rest ${hidden > 1 ? 'are' : 'is'} someone else’s or done. <button class="link" data-v="all">See everyone’s</button></div>`
+      : sec('active', 'Active', 'Points now') + sec('pending', 'Up next', 'Opens later') + sec('expired', 'Closed for today', 'Back tomorrow')
+        + sec('done', 'Done', all ? `${by.done.length} of ${tasks.length}` : `${by.done.length} by you`))
+    + scores() + (member ? nickRow(g) : '');
 }
 // the Groups homepage: every group you're in, with how its chores stand today
 function paintList(F) {
   const gs = D.groups.filter(g => inGroup(g.id) || admin());
-  if (!gs.length) { F.innerHTML = `<div class="fempty"><b>No groups yet</b>${admin() ? 'Make a group, choose who’s in it and add some chores.' : 'You’re not in a group yet. Ask the organiser to add you.'}</div>`; return; }
+  const jl = `<p class="nick"><a class="link" href="#join">Got an invite code? Join a group</a></p>`;
+  if (!gs.length) { F.innerHTML = `<div class="fempty"><b>No groups yet</b>${admin() ? 'Make a group, then share its invite from Manage.' : 'Ask whoever runs your group for an invite link or code.'}</div>` + jl; return; }
   F.innerHTML = `<ul class="glist">${gs.map(g => {
     const ts = D.tasks.filter(t => t.group_id === g.id && t.active && !t.removed_at), left = ts.filter(t => !doneOf(t)), mine = left.filter(t => ownerOf(t)?.id === me()).length;
     const ms = D.members.filter(m => m.group_id === g.id).map(m => D.players[m.player_id]).filter(Boolean);
     const st = !ts.length ? 'No chores yet' : left.length ? `${left.length} of ${ts.length} chore${ts.length > 1 ? 's' : ''} left` : 'All chores done';
     return `<li><a class="gcard" href="#g=${esc(g.id)}"><span class="gt"><b>${esc(g.name)}</b><small>${st}${mine ? ` · <span class="mine">${mine} yours</span>` : ''}${inGroup(g.id) ? '' : ' · you’re not in it'}</small></span>
-      <span class="avs">${ms.slice(0, 5).map(p => `<span class="av">${C.avatarHTML(p.name, p.avatar)}</span>`).join('')}${ms.length > 5 ? `<span class="av more">+${ms.length - 5}</span>` : ''}</span>
-      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>`; }).join('')}</ul>`;
+      <span class="avs">${ms.slice(0, 5).map(p => `<span class="av">${av(p.id, g.id)}</span>`).join('')}${ms.length > 5 ? `<span class="av more">+${ms.length - 5}</span>` : ''}</span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>`; }).join('')}</ul>` + jl;
 }
+// ---------- joining with a code: #join=ABC234 from a shared link or QR, or typed in ----------
+let joinCode = '', joinMsg = '', joining = false;
+function paintJoin(F) {
+  $('fTitle').textContent = 'Join a group'; $('fProg').textContent = ''; backTo('list');
+  F.innerHTML = `<div class="joinf"><p class="note" style="text-align:left;margin:0 0 14px">Type the 6-letter code from whoever runs the group, or open the link they sent.</p>
+    <input class="inp" id="jnIn" maxlength="7" value="${esc(joinCode)}" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Invite code">
+    <button class="btn" id="jnGo" style="margin-top:12px" ${joining ? 'disabled' : ''}>${joining ? 'Joining…' : 'Join'}</button>
+    <p class="note" id="jnMsg" role="status" style="margin-top:12px">${esc(joinMsg)}</p></div>`;
+}
+async function tryJoin(auto) {
+  if (joining) return;
+  // a new phone has to pick a player name first; Core asks, then we carry on
+  if (!C.store().profileSynced || !C.store().auth?.uid) { if (auto) { joinMsg = 'Pick your player name first, then you’ll join.'; paint(); setTimeout(() => view === 'join' && tryJoin(true), 1500); } return; }
+  const code = joinCode.replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 6) { joinMsg = 'Codes are 6 letters and numbers.'; return paint(); }
+  joining = true; joinMsg = ''; paint();
+  try {
+    const r = await C.api('rpc/join_group', { method: 'POST', body: JSON.stringify({ p_code: code }) });
+    joining = false;
+    if (r?.ok) { C.toast(`You’re in ${r.name}`, 2200); fst().g = r.group; C.save(); gid = r.group; fromList = false; history.replaceState(null, '', '#g=' + r.group); return route(); }
+    joinMsg = r?.why === 'locked' ? 'Too many wrong codes. Try again in an hour.' : 'That code didn’t work. Check it, or ask for a new one: codes last 14 days.';
+  } catch { joining = false; joinMsg = 'Couldn’t reach the server. Check your connection.'; }
+  paint();
+}
+$('fam').addEventListener('input', e => { if (e.target.id === 'jnIn') joinCode = e.target.value.toUpperCase(); });
+$('fam').addEventListener('keydown', e => { if (e.target.id === 'jnIn' && e.key === 'Enter') { e.preventDefault(); tryJoin(); } });
 // the back arrow: from a group to the list; from the list to the front page (Puzzles and Groups)
 function backTo(where) {
   const bk = $('bk'); if (!bk) return;
@@ -158,7 +200,8 @@ function backTo(where) {
   bk.onclick = where === 'list' ? e => { e.preventDefault(); if (fromList) history.back(); else { history.replaceState(null, '', location.pathname); route(); } } : null;
 }
 function route() {   // the address says what to show
-  const m = location.hash.match(/^#g=([0-9a-f-]{36})$/i);
+  const m = location.hash.match(/^#g=([0-9a-f-]{36})$/i), j = location.hash.match(/^#join(?:=([A-Za-z0-9-]{0,12}))?$/i);
+  if (j) { view = 'join'; joinCode = (j[1] || '').toUpperCase(); joinMsg = ''; paint(); if (joinCode) tryJoin(true); return; }
   view = m ? 'group' : 'list';
   if (m && m[1] !== gid) { gid = m[1]; if (D) D.totals = []; }
   if (m) { fst().g = gid; C.save(); }
@@ -169,13 +212,13 @@ function scores() {
   const k = board === 'week' ? 'week' : 'total';
   const rows = D.members.filter(m => m.group_id === gid).map(m => ({ id: m.player_id, n: 0 }));
   for (const t of D.totals) { const r = rows.find(x => x.id === t.player_id); if (r) r.n = +t[k] || 0; }
-  rows.sort((a, b) => b.n - a.n || (D.players[a.id]?.name || '').localeCompare(D.players[b.id]?.name || ''));
+  rows.sort((a, b) => b.n - a.n || nameIn(a.id).localeCompare(nameIn(b.id)));
   if (!rows.length) return '';
   return `<h2 class="fh">Scores<span>${board === 'week' ? 'Since Monday' : 'Since the start'}</span></h2>
     <div class="tabs" role="group" aria-label="Scores"><button data-b="week" aria-pressed="${board === 'week'}">This week</button><button data-b="all" aria-pressed="${board !== 'week'}">All time</button></div>
     <ol class="lb">${rows.map((r, i) => { const p = D.players[r.id];
       const rk = i && rows[i - 1].n === r.n ? rows.findIndex(x => x.n === r.n) + 1 : i + 1;
-      return `<li${r.id === me() ? ' class="me"' : ''}><span class="rk">${rk}</span><span class="av">${C.avatarHTML(p?.name, p?.avatar)}</span><span class="nm">${esc(p?.name || 'Someone')}${rk === 1 && r.n ? '<span class="crown" aria-label="leading">★</span>' : ''}</span><span class="sc"><b>${r.n}</b> pts</span></li>`; }).join('')}</ol>`;
+      return `<li${r.id === me() ? ' class="me"' : ''}><span class="rk">${rk}</span><span class="av">${av(r.id)}</span><span class="nm">${esc(nameIn(r.id))}${rk === 1 && r.n ? '<span class="crown" aria-label="leading">★</span>' : ''}</span><span class="sc"><b>${r.n}</b> pts</span></li>`; }).join('')}</ol>`;
 }
 // the admin's Manage button lives in a bar pinned to the foot of the screen, on the list and in each group
 function paintFoot() { const f = $('fFoot'); f.hidden = !admin(); if (admin() && !f.firstChild) f.innerHTML = '<button class="btn alt" id="bManage">Manage groups and chores</button>'; }
@@ -185,15 +228,46 @@ $('fam').onclick = async e => {
   const b = e.target.closest('button');
   if (!b) { const li = e.target.closest('.chore'); if (li && !e.target.closest('.grip')) openChore(li.dataset.t); return; }
   if (b.dataset.b) { board = b.dataset.b; return paint(); }
+  if (b.dataset.v) { fst().all = b.dataset.v === 'all' ? 1 : 0; C.save(); return paint(); }
+  if (b.dataset.quick) { const t = D.tasks.find(x => x.id === b.dataset.quick); return t && quickDone(t, b); }
+  if (b.dataset.nick) { nicking = true; paint(); const i = $('nkIn'); i?.focus(); i?.select(); return; }
+  if (b.id === 'nkNo') { nicking = false; return paint(); }
+  if (b.id === 'nkGo') return saveNick(b);
+  if (b.id === 'jnGo') return tryJoin();
   // Chores are marked done only on their own page, where the instructions are, so Open goes there.
   if (b.dataset.see) return openChore(b.dataset.see);
   const t = D.tasks.find(x => x.id === b.dataset.undo); if (t) undo(t, b);
 };
 $('fam').onkeydown = e => { const li = e.target.closest?.('.chore'); if (li && e.target === li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openChore(li.dataset.t); } };
 
+// done in one tap: the circle fills straight away, the database decides the rest
+async function quickDone(t, b) {
+  b.disabled = true; b.classList.add('ing'); navigator.vibrate?.(12);
+  try {
+    await C.api('task_done', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id }]) });
+    C.toast(`+${pts(t.points)}`, 1600);
+    D.done.push({ task_id: t.id, period: period(t), player_id: me(), points: t.points, done_at: new Date().toISOString(), outside: false });
+    paint(); document.querySelector(`[data-t="${t.id}"]`)?.classList.add('pop');
+  } catch (err) { C.toast(doneErr(err, t), 2400); b.disabled = false; b.classList.remove('ing'); }
+  load();
+}
+// your name in this group: "Dad" in Dog care, still Fearless Raccoon in the puzzles
+let nicking = false;
+function nickRow(g) {
+  const mine = D.members.find(m => m.group_id === g.id && m.player_id === me())?.nickname || '';
+  return nicking ? `<div class="nickf"><label class="fld" for="nkIn">Your name in ${esc(g.name)}</label><div class="addrow" style="margin-top:0"><input class="inp" id="nkIn" maxlength="24" value="${esc(mine)}" placeholder="${esc(D.players[me()]?.name || 'e.g. Dad')}" autocomplete="off"><button class="btn alt sm" id="nkNo">Cancel</button><button class="btn sm" id="nkGo">Save</button></div><p class="fine">Leave it empty to use your player name. Only this group sees it.</p></div>`
+    : `<p class="nick"><button class="link" data-nick="1">Your name in ${esc(g.name)}: <b>${esc(nameIn(me(), g.id))}</b> · Change</button></p>`;
+}
+async function saveNick(b) {
+  const v = $('nkIn').value.trim() || null; b.disabled = true;
+  try { await C.api(`group_members?group_id=eq.${gid}&player_id=eq.${me()}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ nickname: v }) });
+    const m = D.members.find(x => x.group_id === gid && x.player_id === me()); if (m) m.nickname = v; nicking = false; C.toast('Saved', 1200); paint(); }
+  catch { C.toast('Couldn’t save that. Check your connection.', 2400); b.disabled = false; }
+}
+$('fam').addEventListener('keydown', e => { if (e.target.id === 'nkIn' && e.key === 'Enter') { e.preventDefault(); $('nkGo')?.click(); } });
 function doneErr(err, t) {
   if (err.status === 409) return 'Someone’s already done that one';
-  if (err.status === 403) { const o = ownerOf(t); return o && o.id !== me() ? `That one’s ${D.players[o.id]?.name || 'someone else'}’s ${o.claim ? turn(t) : often(t)}` : 'That chore is switched off'; }
+  if (err.status === 403) { const o = ownerOf(t); return o && o.id !== me() ? `That one’s ${nameIn(o.id, t.group_id)}’s ${o.claim ? turn(t) : often(t)}` : 'That chore is switched off'; }
   return 'Couldn’t save. Check your connection.';
 }
 // Undo takes two presses: the first says what will happen, the second does it.
@@ -272,19 +346,19 @@ function drawChore() {
   const t = D?.tasks.find(x => x.id === cur); if (!t) { $('dChore').close(); return; }
   const d = doneOf(t), member = inGroup(t.group_id), p = d && D.players[d.player_id];
   const notes = d ? D.notes.filter(n => n.task_id === t.id && n.period === d.period) : [];
-  const noteLi = n => { const a = D.players[n.player_id]; return `<li><span class="av">${C.avatarHTML(a?.name, a?.avatar)}</span><span class="nb"><span class="nh"><b>${esc(who(n.player_id))}</b> <small>${esc(when(n.created_at))}</small></span>${esc(n.body)}</span>${n.player_id === me() || admin() ? `<button class="rm" data-dn="${esc(n.id)}">Delete</button>` : ''}</li>`; };
+  const noteLi = n => `<li><span class="av">${av(n.player_id, t.group_id)}</span><span class="nb"><span class="nh"><b>${esc(who(n.player_id))}</b> <small>${esc(when(n.created_at))}</small></span>${esc(n.body)}</span>${n.player_id === me() || admin() ? `<button class="rm" data-dn="${esc(n.id)}">Delete</button>` : ''}</li>`;
   const now = period(t), past = (hist || []).filter(h => h.period !== now);
   $('chH').textContent = t.name;
   $('ch').innerHTML = (editing === t.id ? '' : `<p class="chmeta"><span>${pts(t.points)} · ${t.every === 'week' ? 'once a week, Monday to Sunday' : 'every day'}${t.opens ? ', ' + span(t) : ''}${t.active ? '' : ' · switched off'}</span>${admin() ? `<button class="link" data-steps="edit">Edit chore</button>` : ''}</p>`) + `
     ${steps(t)}
     <div class="chcard${d ? ' got' : ''}">${d
-      ? `<span class="av">${C.avatarHTML(p?.name, p?.avatar)}</span><span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'} · done by</small><b>${esc(who(d.player_id))}</b><small>${esc(whenLong(d.done_at))} · ${pts(d.points)}${d.outside ? ', outside its time' : ''}</small></span>`
+      ? `<span class="av">${av(d.player_id, t.group_id)}</span><span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'} · done by</small><b>${esc(who(d.player_id))}</b><small>${esc(whenLong(d.done_at))} · ${pts(d.points)}${d.outside ? ', outside its time' : ''}</small></span>`
         + (d.player_id === me() || admin() ? `<button class="btn alt sm undo2" data-undo2="${esc(d.period)}" data-label="Undo">Undo</button>` : '')
       : (() => { const o = ownerOf(t), mine = o?.id === me(), can = member && t.active && (!o || mine);
           const win = t.opens ? ` between ${hm(t.opens)} and ${hm(t.closes)}` : '';
           const sub = !member ? 'Only members of the group can log it.' : t.opens && !inWin(t) && (!o || mine) ? `Outside its time (${span(t)}): done now, it scores no points.`
             : !o ? `First to do it${win} gets ${pts(t.points)}.`
-            : mine ? `It’s yours: ${pts(t.points)} when it’s done${win}.` : `It’s ${esc(D.players[o.id]?.name || 'someone')}’s to do.`;
+            : mine ? `It’s yours: ${pts(t.points)} when it’s done${win}.` : `It’s ${esc(nameIn(o.id, t.group_id))}’s to do.`;
           return `<span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'}</small><b>Not done yet</b><small>${sub}</small></span>` + (can ? `<button class="claim" data-claim2="1">Done</button>` : ''); })()}</div>
     ${turnHTML(t, d, member)}
     <h3 class="mgsec">Notes</h3>
@@ -292,7 +366,7 @@ function drawChore() {
     ${d && member ? `<div class="addnote"><textarea class="inp" id="chNote" rows="2" maxlength="280" placeholder="Add a note for the group, e.g. the dog didn’t eat straight away"></textarea><button class="btn sm" id="chAdd">Add note</button></div>` : ''}
     <h3 class="mgsec">Recently</h3>
     ${!hist ? '<p class="chnone">Loading…</p>' : !past.length ? '<p class="chnone">Nothing before this.</p>'
-      : `<ul class="hist">${past.map(h => { const a = D.players[h.player_id]; return `<li><span class="av">${C.avatarHTML(a?.name, a?.avatar)}</span><span class="hw"><b>${esc(who(h.player_id))}</b><small>${esc(t.every === 'week' ? 'Week of ' + dayName(h.period) : dayName(h.period))} · ${esc(clock(new Date(h.done_at)))} · ${pts(h.points)}${h.outside ? ', outside its time' : ''}</small>${h.notes.length ? `<ul class="notes sm">${h.notes.map(noteLi).join('')}</ul>` : ''}</span></li>`; }).join('')}</ul>`}`;
+      : `<ul class="hist">${past.map(h => { return `<li><span class="av">${av(h.player_id, t.group_id)}</span><span class="hw"><b>${esc(who(h.player_id))}</b><small>${esc(t.every === 'week' ? 'Week of ' + dayName(h.period) : dayName(h.period))} · ${esc(clock(new Date(h.done_at)))} · ${pts(h.points)}${h.outside ? ', outside its time' : ''}</small>${h.notes.length ? `<ul class="notes sm">${h.notes.map(noteLi).join('')}</ul>` : ''}</span></li>`; }).join('')}</ul>`}`;
 }
 function steps(t) {   // the chore's details and standing instructions: everyone reads them; the admin edits them all here
   const txt = (t.instructions || '').trim();
@@ -325,12 +399,12 @@ function turnHTML(t, d, member) {
   let line = '', btn = '';
   if (!d) {
     if (!o) { line = `Nobody’s said they’ll do it ${turn(t)}.`; if (member && t.active) btn = `<button class="btn sm" data-take="1">I’ll do it</button>`; }
-    else if (o.claim) { line = `${mine ? 'You’ve' : esc(op?.name || 'Someone') + ' has'} got it ${turn(t)}${o.claim.claimed_by && o.claim.claimed_by !== o.id ? `, given by ${esc(who(o.claim.claimed_by))}` : ''} · ${esc(when(o.claim.claimed_at))}.`;
+    else if (o.claim) { line = `${mine ? 'You’ve' : esc(nameIn(o.id, t.group_id)) + ' has'} got it ${turn(t)}${o.claim.claimed_by && o.claim.claimed_by !== o.id ? `, given by ${esc(who(o.claim.claimed_by))}` : ''} · ${esc(when(o.claim.claimed_at))}.`;
       if (mine || admin()) btn = `<button class="btn alt sm" data-give="1">${mine ? 'Hand it back' : 'Take it off them'}</button>`; }
-    else line = `${mine ? 'It’s yours' : `It’s ${esc(op?.name || 'someone')}’s`} ${often(t)}.`;
+    else line = `${mine ? 'It’s yours' : `It’s ${esc(nameIn(o.id, t.group_id))}’s`} ${often(t)}.`;
   }
   const members = D.members.filter(m => m.group_id === t.group_id).map(m => D.players[m.player_id]).filter(Boolean);
-  const opts = (sel, first) => `<option value="">${first}</option>` + members.map(p => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(p.id === me() ? p.name + ' (you)' : p.name)}</option>`).join('');
+  const opts = (sel, first) => `<option value="">${first}</option>` + members.map(p => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(nameIn(p.id, t.group_id) + (p.id === me() ? ' (you)' : ''))}</option>`).join('');
   const adm = !admin() ? '' : `<div class="alloc"><label>Belongs to, ${often(t)}<select class="inp" data-assign="1">${opts(inGroup(t.group_id, t.assigned_to) ? t.assigned_to : '', 'Anyone (first come)')}</select></label>`
     + (d ? '' : `<label>${turn(t)[0].toUpperCase() + turn(t).slice(1)} only<select class="inp" data-today="1">${opts(o?.claim ? o.id : '', 'As usual')}</select></label>`) + '</div>';
   return (line || adm) ? `<h3 class="mgsec">Whose turn</h3>${line ? `<div class="turn"><span>${line}</span>${btn}</div>` : ''}${adm}` : '';
@@ -423,10 +497,48 @@ function drawManage() {
       <div class="addmore">${winFields('mgT')}</div>
       <textarea class="inp" id="mgTLinks" rows="2" placeholder="Links (optional): one per line, a label then the web address"></textarea></div>
     <p class="note" style="text-align:left;margin-top:8px">Tap a chore’s name to open it, where you can edit its name, points, how often, instructions, time and links, and see whose it is, notes and history.</p>
+    <h3 class="mgsec">Invite people to ${esc(g.name)}</h3>
+    <div class="inv" id="mgInv"><p class="note">Loading…</p></div>
     <h3 class="mgsec">Who’s in ${esc(g.name)}</h3>
-    <ul class="mgl">${mg.players.map(p => `<li><span class="av">${C.avatarHTML(p.name, p.avatar)}</span><span class="nm">${esc(p.name)}${p.id === me() ? ' (you)' : ''}<small>${esc(mg.real[p.id] || '')}</small></span>${sw(`data-mem="${esc(p.id)}"`, inGroup(gid, p.id), 'In ' + g.name)}</li>`).join('')}</ul>
+    <ul class="mgl">${mg.players.map(p => { const m = D.members.find(x => x.group_id === gid && x.player_id === p.id);
+      return `<li><span class="av">${C.avatarHTML(p.name, p.avatar)}</span><span class="nm">${esc(p.name)}${p.id === me() ? ' (you)' : ''}<small>${esc(mg.real[p.id] || '')}</small>${m ? `<input class="inp nkin" data-nk="${esc(p.id)}" maxlength="24" value="${esc(m.nickname || '')}" placeholder="Name in this group" aria-label="${esc(p.name)}’s name in ${esc(g.name)}" autocomplete="off">` : ''}</span>${sw(`data-mem="${esc(p.id)}"`, !!m, 'In ' + g.name)}</li>`; }).join('')}</ul>
+    <p class="note" style="text-align:left;margin-top:8px">A name in the group, like Mum or Sam, shows instead of the player name in this group only. Members can set their own too.</p>
     <div class="manage"><button class="rm" id="mgGDel">Delete ${esc(g.name)}</button></div>`);
+  if (g) drawInvite(g);
   $('mgNote').textContent = g ? 'Switching a chore off hides it from the group until you switch it back on. Removing it takes it off the list for good. Either way, points already earned stay in the scores.' : '';
+}
+// an invite: a 6-character code that lasts 14 days, shared as a link, or shown as a QR code to scan across the table
+const CODECH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // no I, O, 0 or 1, which read alike
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => CODECH[b % 32]).join('');
+const joinURL = code => new URL(C.ROOT + 'games/tasks/#join=' + code, location.href).href;
+function qrSVG(text) {
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(); let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+  return `<svg class="qr" viewBox="-2 -2 ${n + 4} ${n + 4}" role="img" aria-label="QR code for the invite link" shape-rendering="crispEdges"><path d="${d}" fill="#000"/></svg>`;
+}
+async function drawInvite(g, fresh) {
+  const box = $('mgInv'); if (!box) return;
+  try {
+    let [iv] = (await C.api(`group_invites?group_id=eq.${g.id}&select=code,made_at`)) || [];
+    const old = iv && Date.now() - new Date(iv.made_at) > 13.5 * 864e5;   // nearly gone: give a new one
+    if (fresh || !iv || old) {
+      for (let k = 0; k < 3; k++) try {
+        [iv] = await C.api('group_invites?on_conflict=group_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=representation' }, body: JSON.stringify([{ group_id: g.id, code: newCode(), made_at: new Date().toISOString() }]) }); break;
+      } catch (e) { if (k === 2 || e?.status !== 409) throw e; }   // 409: that code's taken, pick another
+    }
+    if (g.id !== gid || !$('mgInv')) return;
+    const until = new Date(+new Date(iv.made_at) + 14 * 864e5).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+    box.innerHTML = `<p class="fine" style="margin:0">Code</p><p class="code">${esc(iv.code)}</p><p class="fine" style="margin:0">Works until ${esc(until)}</p>${qrSVG(joinURL(iv.code))}
+      <p class="fine" style="margin:4px 0 0">Scan with the phone camera, or share the link</p>
+      <div class="acts"><button class="btn sm" data-share="${esc(iv.code)}">Share invite</button><button class="btn alt sm" data-newcode="1">New code</button></div>`;
+  } catch (e) { box.innerHTML = `<p class="note">${e?.status === 404 ? 'Run the latest supabase.sql to turn on invites.' : 'Couldn’t load the invite. Check your connection.'}</p>`; }
+}
+async function shareInvite(code) {
+  const g = D.groups.find(x => x.id === gid), url = joinURL(code);
+  const text = `Join ${g?.name || 'our group'} in ${SUITE.brand}: tap the link, or open Groups → Join a group and enter ${code}`;
+  try { if (navigator.share) return await navigator.share({ title: 'Join ' + (g?.name || 'our group'), text, url }); } catch (e) { if (e?.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + '\n' + url); C.toast('Invite copied', 1600); } catch { C.toast(url, 4000); }
 }
 const fail = e => { $('mgNote').textContent = e?.status === 403 || e?.status === 401 ? 'The database didn’t accept this phone as an admin. Run the latest supabase.sql, then try again.' : 'Couldn’t save that. Check your connection and try again.'; };
 async function act(f) { try { await f(); await load(); drawManage(); } catch (e) { fail(e); await load(); drawManage(); } }
@@ -437,6 +549,8 @@ const twice = (b, label, f) => {
 $('mg').onclick = e => {
   const o = e.target.closest('[data-open]'); if (o) return openChore(o.dataset.open);
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.share) return shareInvite(b.dataset.share);
+  if (b.dataset.newcode) return twice(b, 'Tap again: the old code stops working', async () => { await drawInvite(D.groups.find(x => x.id === gid), true); });
   if (b.dataset.mg) { gid = b.dataset.mg; fst().g = gid; C.save(); load().then(drawManage); return; }
   if (b.dataset.ev) { b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
   if (b.id === 'mgGAdd') { const name = $('mgGName').value.trim(); if (!name) return $('mgGName').focus();
@@ -468,6 +582,7 @@ $('mg').onchange = e => {
   if (x.dataset.mem) act(() => x.checked
     ? C.api('group_members', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: gid, player_id: x.dataset.mem }]) })
     : C.api(`group_members?group_id=eq.${gid}&player_id=eq.${x.dataset.mem}`, { method: 'DELETE' }));
+  if (x.dataset.nk) act(() => C.api(`group_members?group_id=eq.${gid}&player_id=eq.${x.dataset.nk}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ nickname: x.value.trim() || null }) }));
   if (x.dataset.act) act(() => C.api('tasks?id=eq.' + x.dataset.act, { method: 'PATCH', body: JSON.stringify({ active: x.checked }) }));
   if (x.dataset.pts) { const n = Math.round(+x.value); if (!(n >= 1 && n <= 1000)) return drawManage();
     act(() => C.api('tasks?id=eq.' + x.dataset.pts, { method: 'PATCH', body: JSON.stringify({ points: n }) })); }
@@ -484,5 +599,5 @@ setInterval(() => {
   const now = D && view === 'group' ? D.tasks.filter(t => t.group_id === gid && t.active).map(t => t.id + phase(t)).join() : '';
   if (now !== phases) { const was = phases; phases = now; if (was && !drag) paint(); }
 }, 30000);
-C.start({ paintSub, render: () => paint(), boot() { lastDay = ukDay(); gid = fst().g || null; const m = location.hash.match(/^#g=([0-9a-f-]{36})$/i); if (m) { view = 'group'; gid = m[1]; } paint(); setTimeout(load, 300); setTimeout(() => D && paint(), 2600); } });   // 2.6s: after Core has checked for admin
+C.start({ paintSub, render: () => paint(), boot() { lastDay = ukDay(); gid = fst().g || null; const m = location.hash.match(/^#g=([0-9a-f-]{36})$/i); if (m) { view = 'group'; gid = m[1]; } if (/^#join/i.test(location.hash)) return route(); paint(); setTimeout(load, 300); setTimeout(() => D && paint(), 2600); } });   // 2.6s: after Core has checked for admin
 }

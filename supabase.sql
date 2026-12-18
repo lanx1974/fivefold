@@ -227,6 +227,8 @@ create table if not exists public.group_members (
   primary key (group_id, player_id)
 );
 create index if not exists group_members_player on public.group_members (player_id);
+-- what someone is called in this group ("Dad" in Dog care); set by them or the admin
+alter table public.group_members add column if not exists nickname text check (nickname is null or char_length(trim(nickname)) between 1 and 24);
 create table if not exists public.tasks (
   id uuid primary key default gen_random_uuid(),
   group_id uuid not null references public.groups(id) on delete cascade,
@@ -371,7 +373,8 @@ drop trigger if exists task_claim_fill on public.task_claims;
 create trigger task_claim_fill before insert on public.task_claims for each row execute function private.task_claim_fill();
 
 revoke all on public.groups, public.group_members, public.tasks, public.task_done, public.task_notes, public.task_claims from anon, authenticated;
-grant select, insert, update, delete on public.groups, public.group_members to authenticated;
+grant select, insert, update, delete on public.groups to authenticated;
+grant select, insert, delete on public.group_members to authenticated;
 grant select, insert, update on public.tasks to authenticated;   -- no delete: chores are removed by hiding them (removed_at)
 grant select, delete on public.task_done to authenticated;
 grant insert (task_id) on public.task_done to authenticated;
@@ -442,6 +445,50 @@ create or replace function public.task_totals(g uuid)
         where t.group_id = g group by d.player_id $$;
 revoke all on function public.task_totals(uuid) from public, anon;
 grant execute on function public.task_totals(uuid) to authenticated;
+
+-- nicknames: only that column can change, and only on your own row (or by the admin)
+revoke update on public.group_members from authenticated;
+grant update (nickname) on public.group_members to authenticated;
+drop policy if exists "name yourself in a group" on public.group_members;
+create policy "name yourself in a group" on public.group_members for update to authenticated
+  using (player_id = auth.uid()) with check (player_id = auth.uid());
+
+-- invite codes: the admin makes one per group (6 letters and digits, no look-alikes such as O and 0);
+-- anyone with a player name and the code can join for 14 days. Only the admin can read them.
+create table if not exists public.group_invites (
+  group_id uuid primary key references public.groups(id) on delete cascade,
+  code text not null unique check (code ~ '^[A-HJ-NP-Z2-9]{6}$'),
+  made_at timestamptz not null default now()
+);
+alter table public.group_invites enable row level security;
+revoke all on public.group_invites from anon, authenticated;
+grant select, insert, update, delete on public.group_invites to authenticated;
+drop policy if exists "admin manages invites" on public.group_invites;
+create policy "admin manages invites" on public.group_invites for all to authenticated using (private.is_admin()) with check (private.is_admin());
+-- wrong codes: 10 an hour per player, then a wait
+create table if not exists private.join_tries (player_id uuid primary key, fails int not null default 0, since timestamptz not null default now());
+revoke all on private.join_tries from public, anon, authenticated;
+create or replace function public.join_group(p_code text) returns json
+  language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); g uuid; c text := upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
+begin
+  if me is null or not exists (select 1 from players where id = me) then return json_build_object('ok', false, 'why', 'player'); end if;
+  if exists (select 1 from private.join_tries where player_id = me and fails >= 10 and since > now() - interval '1 hour') then
+    return json_build_object('ok', false, 'why', 'locked'); end if;
+  select group_id into g from group_invites where code = c and made_at > now() - interval '14 days';
+  if g is null then
+    insert into private.join_tries as j (player_id, fails, since) values (me, 1, now())
+      on conflict (player_id) do update set
+        fails = case when j.since > now() - interval '1 hour' then j.fails + 1 else 1 end,
+        since = case when j.since > now() - interval '1 hour' then j.since else now() end;
+    return json_build_object('ok', false, 'why', 'code');
+  end if;
+  insert into group_members (group_id, player_id) values (g, me) on conflict do nothing;
+  delete from private.join_tries where player_id = me;
+  return json_build_object('ok', true, 'group', g, 'name', (select name from groups where id = g));
+end $$;
+revoke all on function public.join_group(text) from public, anon;
+grant execute on function public.join_group(text) to authenticated;
 
 -- ── Make yourself admin ───────────────────────────────────────────────
 -- Open Fivefold on your phone, pick your player name, then run this

@@ -167,3 +167,24 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 /* outside its time window: the tile stays as it is and only its words grey out; it still opens (done now, it scores no points) */
 .chore.shut .ct b{color:var(--soft)}
 .chore.shut .ct small,.chore.shut .ct small .win{color:var(--gone)}
+/* one tap to finish: an empty pink ring that fills when you tap it */
+.go.do{background:none;box-shadow:inset 0 0 0 2px var(--a-tasks)}
+.go.do svg{stroke:var(--a-tasks);opacity:.35}
+.go.do:active,.go.do.ing{background:var(--a-tasks)}
+.go.do:active svg,.go.do.ing svg{stroke:#fff;opacity:1}
+.tabs.view{margin:2px 0 -6px}
+.nick{margin:22px 0 0;text-align:center}
+.nick .link{font-size:14px;color:var(--soft);min-height:40px}
+.nick .link b{color:var(--ink);font-weight:600;margin:0 2px}
+.nickf{margin-top:22px}
+.nickf .fld{display:block;margin:0 0 8px 4px}
+.nickf .fine{margin:8px 0 0 4px}
+.fempty .link{margin-top:10px;color:var(--a-tasks);font-weight:600}
+/* invite: code, share and QR */
+.inv{margin-top:10px;padding:16px;border-radius:20px;background:var(--card);text-align:center}
+.inv .code{font:600 30px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:6px;margin:2px 0 4px}
+.inv .qr{width:168px;height:168px;margin:12px auto 4px;display:block;background:#fff;border-radius:12px;padding:8px}
+.inv .acts{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.joinf{max-width:440px;margin:0 auto;padding-top:24px}
+.joinf .inp{text-transform:uppercase;letter-spacing:4px;font-size:20px;text-align:center}
+.mgl .nkin{display:block;margin-top:6px;height:40px;font-size:15px;padding:0 12px;width:100%;max-width:240px}
