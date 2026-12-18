@@ -33,7 +33,7 @@ async function load() {
     const [groups, members, tasks, done, notes] = await Promise.all([
       C.api('groups?select=id,name&order=created_at'),
       C.api('group_members?select=group_id,player_id'),
-      C.api('tasks?select=id,group_id,name,points,every,active,sort,created_at&order=sort,created_at'),
+      C.api('tasks?select=id,group_id,name,points,every,active,sort,created_at,removed_at&order=sort,created_at'),
       C.api(`task_done?select=task_id,period,player_id,points,done_at&period=gte.${monday()}`),
       C.api(`task_notes?select=id,task_id,period,player_id,body,created_at&period=gte.${monday()}&order=created_at`)]);
     D = { groups: groups || [], members: members || [], tasks: (tasks || []).sort(byOrder), done: done || [], notes: notes || [], totals: [], players: D?.players || {} };
@@ -242,14 +242,14 @@ async function openManage() {
   } catch { $('mg').innerHTML = ''; $('mgNote').textContent = 'Couldn’t load players. Check your connection.'; }
 }
 function drawManage() {
-  const g = D.groups.find(x => x.id === gid), tasks = D.tasks.filter(t => t.group_id === gid).sort((a, b) => (a.every > b.every) - (a.every < b.every) || byOrder(a, b));
+  const g = D.groups.find(x => x.id === gid), tasks = D.tasks.filter(t => t.group_id === gid && !t.removed_at).sort((a, b) => (a.every > b.every) - (a.every < b.every) || byOrder(a, b));
   const sw = (attr, on, label) => `<input type="checkbox" class="sw" ${attr} ${on ? 'checked' : ''} aria-label="${esc(label)}">`;
   $('mg').innerHTML = (D.groups.length ? `<div class="tabs" role="group" aria-label="Group">${D.groups.map(x => `<button data-mg="${esc(x.id)}" aria-pressed="${x.id === gid}">${esc(x.name)}</button>`).join('')}</div>` : '')
     + `<div class="addrow"><input class="inp" id="mgGName" maxlength="40" placeholder="New group, e.g. Family or Flatmates" autocomplete="off"><button class="btn sm" id="mgGAdd">Add group</button></div>`
     + (!g ? '' : `<h3 class="mgsec">Chores in ${esc(g.name)}</h3>
     <ul class="mgl">${tasks.map(t => `<li class="${t.active ? '' : 'off'}"><span class="nm">${esc(t.name)}<small>${t.every === 'week' ? 'Once a week' : 'Every day'}${t.active ? '' : ' · switched off'}</small></span>
       <input class="pts" type="number" inputmode="numeric" min="1" max="1000" value="${t.points}" data-pts="${esc(t.id)}" aria-label="Points for ${esc(t.name)}">
-      ${sw(`data-act="${esc(t.id)}"`, t.active, 'Switched on')}<button class="rm" data-del="${esc(t.id)}">Remove</button></li>`).join('') || '<li class="note">No chores yet.</li>'}</ul>
+      ${sw(`data-act="${esc(t.id)}"`, t.active, 'Switched on')}<button class="rm" data-del="${esc(t.id)}" data-nm="${esc(t.name)}">Remove</button><p class="why" hidden></p></li>`).join('') || '<li class="note">No chores yet.</li>'}</ul>
     <div class="addrow"><input class="inp" id="mgTName" maxlength="60" placeholder="New chore, e.g. Walk the dog" autocomplete="off">
       <input class="pts" id="mgTPts" type="number" inputmode="numeric" min="1" max="1000" value="10" aria-label="Points">
       <div class="seg" role="group" aria-label="How often"><button data-ev="day" aria-pressed="true">Daily</button><button data-ev="week" aria-pressed="false">Weekly</button></div>
@@ -257,7 +257,7 @@ function drawManage() {
     <h3 class="mgsec">Who’s in ${esc(g.name)}</h3>
     <ul class="mgl">${mg.players.map(p => `<li><span class="av">${C.avatarHTML(p.name, p.avatar)}</span><span class="nm">${esc(p.name)}${p.id === me() ? ' (you)' : ''}<small>${esc(mg.real[p.id] || '')}</small></span>${sw(`data-mem="${esc(p.id)}"`, inGroup(gid, p.id), 'In ' + g.name)}</li>`).join('')}</ul>
     <div class="manage"><button class="rm" id="mgGDel">Delete ${esc(g.name)}</button></div>`);
-  $('mgNote').textContent = g ? 'Switching a chore off hides it and keeps its points in the scores. Removing it takes its points away too.' : '';
+  $('mgNote').textContent = g ? 'Switching a chore off hides it from the group until you switch it back on. Removing it takes it off the list for good. Either way, points already earned stay in the scores.' : '';
 }
 const fail = e => { $('mgNote').textContent = e?.status === 403 || e?.status === 401 ? 'The database didn’t accept this phone as an admin. Run the latest supabase.sql, then try again.' : 'Couldn’t save that. Check your connection and try again.'; };
 async function act(f) { try { await f(); await load(); drawManage(); } catch (e) { fail(e); await load(); drawManage(); } }
@@ -276,7 +276,16 @@ $('mg').onclick = e => {
     if (!name) return $('mgTName').focus(); if (!(points >= 1 && points <= 1000)) return $('mgTPts').focus();
     const every = $('mg').querySelector('[data-ev][aria-pressed=true]')?.dataset.ev || 'day';
     return act(() => C.api('tasks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: gid, name, points, every, sort: Math.max(0, ...D.tasks.filter(t => t.group_id === gid).map(t => t.sort + 1)) }]) })); }
-  if (b.dataset.del) return twice(b, 'Tap again: removes its points too', () => C.api('tasks?id=eq.' + b.dataset.del, { method: 'DELETE' }));
+  if (b.dataset.del) {   // two presses; the button stays short and the explanation gets its own line underneath
+    const why = b.parentNode.querySelector('.why');
+    if (!b.classList.contains('sure')) {
+      b.classList.add('sure'); b.textContent = 'Confirm';
+      why.textContent = `Tap Confirm to remove “${b.dataset.nm}”. Points already earned from it stay in the scores.`; why.hidden = false;
+      clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Remove'; why.hidden = true; }, 5000); return;
+    }
+    clearTimeout(b._t); b.disabled = true;
+    return act(() => C.api('tasks?id=eq.' + b.dataset.del, { method: 'PATCH', body: JSON.stringify({ active: false, removed_at: new Date().toISOString() }) }));
+  }
   if (b.id === 'mgGDel') return twice(b, 'Tap again to delete the group and its scores', async () => { await C.api('groups?id=eq.' + gid, { method: 'DELETE' }); gid = null; });
 };
 $('mg').onchange = e => {

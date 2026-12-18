@@ -74,3 +74,9 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
 .hist .hw b{display:block;font-size:15px}
 .hist .hw small{display:block;font-size:13px;color:var(--soft)}
 .chore:has(.undo.sure) .by{display:none}
+/* the admin's chore rows: the name keeps its room; on a narrow phone the controls drop to a second line */
+.mgl li{flex-wrap:wrap}
+.mgl li{gap:8px 10px}
+.mgl .nm{flex:1 1 96px}
+.mgl .rm{min-width:72px;padding:8px 6px;text-align:center}
+.mgl .why{flex-basis:100%;margin:0!important;font-size:13px;color:#c9372c;line-height:1.4}

@@ -239,6 +239,8 @@ create table if not exists public.tasks (
 create index if not exists tasks_group on public.tasks (group_id);
 -- the order the chores show in; the admin drags them into place
 alter table public.tasks add column if not exists sort int not null default 0;
+-- a removed chore is only hidden, never deleted, so the points people earned from it stay in the scores
+alter table public.tasks add column if not exists removed_at timestamptz;
 -- one row per task per day (or per week, dated its Monday): the first to log it gets it
 create table if not exists public.task_done (
   task_id uuid not null references public.tasks(id) on delete cascade,
@@ -302,7 +304,8 @@ drop trigger if exists task_note_fill on public.task_notes;
 create trigger task_note_fill before insert on public.task_notes for each row execute function private.task_note_fill();
 
 revoke all on public.groups, public.group_members, public.tasks, public.task_done, public.task_notes from anon, authenticated;
-grant select, insert, update, delete on public.groups, public.group_members, public.tasks to authenticated;
+grant select, insert, update, delete on public.groups, public.group_members to authenticated;
+grant select, insert, update on public.tasks to authenticated;   -- no delete: chores are removed by hiding them (removed_at)
 grant select, delete on public.task_done to authenticated;
 grant insert (task_id) on public.task_done to authenticated;
 grant select, delete on public.task_notes to authenticated;
