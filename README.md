@@ -22,6 +22,7 @@ Edit the files in `src/`, then run `node build.js`. It assembles each page as on
 | `src/fivefold/` | `games/fivefold/index.html` | Fivefold itself |
 | `src/groups/` | `games/groups/index.html` | Groups: sixteen words, four hidden groups of four, four mistakes allowed. The daily puzzles are written by hand in `puzzles.js` (puzzle 1 is 18 December 2026); add new ones to the end of `LIST`, or the list starts again from the top after the last |
 | `src/search/` | `games/search/index.html` | Search: a themed word search. Trace the theme's words through touching letters until all 48 are used; one word names the theme and runs edge to edge. Themes are written by hand in `tools/search-themes.js`; `node tools/search-gen.js` lays them out (a few minutes) and writes `src/search/puzzles.js`. Puzzle 1 is 18 December 2026 |
+| `src/logic/` | `games/logic/index.html` | Logic: a picture puzzle from number clues. Pictures are drawn by hand in `puzzles.js`, 8 × 8 Monday to Thursday and 10 × 10 Friday to Sunday; `node tools/logic-check.js` confirms each can be solved from its clues alone, a line at a time. Puzzle 1 is 18 December 2026 |
 | `src/path/` | `games/path/index.html` | Path: one line from 1 through every number, filling every square. `puzzle.js` makes each day's puzzle from the day number, so everyone gets the same one with exactly one answer: 5 × 5 to 7 × 7 through the week (`WEEK` sets size and how many numbers show) |
 
 Each game is a folder in `src/` with `page.html`, `game.css` and `game.js`; `build.js` finds it automatically.

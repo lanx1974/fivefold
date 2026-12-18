@@ -1,0 +1,37 @@
+/* Logic: number clues, a hidden picture */
+main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;container-type:size}
+.lwrap{display:grid;justify-items:center;gap:12px}
+#lb{display:block;width:min(100cqw,calc(100cqh - 44px),470px);height:auto;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+:is(#lb,.ex svg) .bg{fill:var(--card,var(--bg))}
+:is(#lb,.ex svg) .gl{stroke:var(--line);stroke-width:.03}
+:is(#lb,.ex svg) .gl.thick{stroke:var(--ink);stroke-width:.05}
+:is(#lb,.ex svg) .f{fill:var(--a-logic)}
+:is(#lb,.ex svg) .x{stroke:var(--soft);stroke-width:.07;stroke-linecap:round;fill:none}
+:is(#lb,.ex svg) .cl{fill:var(--ink);font:500 .42px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;transition:opacity .3s}
+:is(#lb,.ex svg) .cl.done{opacity:.3}
+#lb .cl.hot{fill:var(--a-logic);font-weight:700}
+#lb.won .x{opacity:0;transition:opacity .4s}
+#lb.won .gl{opacity:.35;transition:opacity .6s}
+#lb.won .f{animation:paint .5s ease both}
+@keyframes paint{40%{transform:scale(1.12)}}
+#lb .f{transform-box:fill-box;transform-origin:center}
+.lcap{margin:0;font-size:14px;color:var(--soft);text-align:center;min-height:20px}
+.lcap b{color:var(--ink);font-weight:600}
+.lfoot{display:flex;justify-content:center;padding:4px 24px 14px}
+.lfoot[hidden]{display:none}
+.seg{display:flex;padding:4px;border-radius:25px;background:var(--key)}
+.seg button{height:44px;border-radius:22px;padding:0 18px;display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600;color:var(--soft);background:transparent;transition:background .15s,color .15s,box-shadow .15s}
+.seg button[aria-checked="true"]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.14)}
+.seg .swatch{width:14px;height:14px;border-radius:3px;background:var(--a-logic)}
+.seg svg{width:13px;height:13px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;fill:none}
+.word .thumb{width:112px;height:112px}
+.thumb .f{fill:var(--a-logic)}
+.ex{display:flex;justify-content:center;margin:14px 0 6px}
+.ex svg{width:190px;height:auto}
+#dStats[open]{animation-duration:.55s}
+@media (orientation:landscape) and (max-height:600px){
+ body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+ header{grid-column:1 / -1;padding-top:6px}
+ main{grid-column:1;grid-row:2 / 4;padding:4px 0 10px}
+ .lfoot{grid-column:2;grid-row:2;align-self:center}
+}

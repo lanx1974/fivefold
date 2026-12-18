@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" data-root="{{ROOT}}">
+<head>
+<meta charset="utf-8">
+<title>Logic</title>
+<meta name="description" content="A daily picture puzzle: use the number clues to fill the grid and find the hidden picture.">
+<!--@ shared/head.html -->
+<style>
+<!--@ shared/fonts.css -->
+<!--@ shared/base.css -->
+<!--@ logic/game.css -->
+</style>
+</head>
+<body>
+<header>
+ <div class="hl"><a class="bk" id="bk" href="{{ROOT}}" aria-label="All games" hidden><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a><div style="flex:none"><h1>Logic</h1><div class="sub" id="sub"></div></div></div>
+ <button class="me" id="bMe" aria-label="Menu"><span class="av" id="meAv"></span></button>
+</header>
+<main><div class="lwrap"><svg id="lb" role="application" aria-label="Picture grid"></svg><p class="lcap" id="lcap"></p></div></main>
+<div class="lfoot" id="lfoot"><div class="seg" role="radiogroup" aria-label="What a tap does">
+ <button role="radio" id="mFill" aria-checked="true"><i class="swatch"></i>Fill</button>
+ <button role="radio" id="mMark" aria-checked="false"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg>Mark empty</button>
+</div></div>
+
+<dialog id="dHelp" class="full" aria-labelledby="hpH"><div class="dc">
+ <div class="dh"><h2 id="hpH">How to play</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <p>Fill squares to reveal a hidden picture. The numbers by each row and above each column give the runs of filled squares in that line, in order, with at least one empty square between runs.</p>
+ <div class="ex" id="hpEx"></div>
+ <p>A <b>3 1</b> means a run of three, a gap, then a single square. Work out what must be filled, and use <b>Mark empty</b> to cross off squares you know are empty. Drag along a row or column to do several at once; tap again to undo a square.</p>
+ <p>Every picture can be worked out from its clues alone, with no guessing. A line’s clue fades when that line is right.</p>
+ <p class="fine">A new picture arrives at midnight: 8 × 8 from Monday to Thursday, 10 × 10 at the weekend. Practice, in the menu, gives you earlier pictures.</p>
+</div></dialog>
+
+<dialog id="dStats" class="full" aria-label="Results"><div class="dc">
+ <div class="dh"><p class="cap" id="stCap"></p><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <section class="word logic" id="stWord" hidden aria-live="polite">
+  <svg class="thumb" id="wcThumb" aria-hidden="true"></svg>
+  <div><h2 class="wn" id="wcWord"></h2><p class="wp"><span id="wcSub"></span><span></span></p></div>
+ </section>
+ <h2 class="big" id="stTitle">Statistics</h2>
+ <div class="stats" id="stNums"></div>
+ <div id="stEnd"></div>
+ <textarea id="stCopy" rows="8" readonly hidden aria-label="Result to copy"></textarea>
+</div></dialog>
+
+<!--@ shared/dialogs.html -->
+
+<script><!--@ shared/words.js --></script>
+<script><!--@ shared/suite.js --></script>
+<script><!--@ shared/core.js --></script>
+<script><!--@ logic/puzzles.js --></script>
+<script><!--@ logic/game.js --></script>
+</body>
+</html>
