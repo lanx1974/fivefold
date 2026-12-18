@@ -77,6 +77,7 @@ function draw(win) {
   pb.setAttribute('viewBox', `0 0 ${P.n} ${P.n}`);
   pb.innerHTML = s;
   pb.setAttribute('aria-label', `${P.n} by ${P.n} grid. Line covers ${game.path.length} of ${P.T} squares, next number ${Math.min(nextNum(), P.count)}.`);
+  document.querySelector('.pfoot').style.visibility = game.status === 'play' ? '' : 'hidden';   // a solved puzzle needs no clock or buttons; its time is in the line above
   $('hint').textContent = game.status === 'play' ? `Join 1 to ${P.count} in order and fill every square` : `Solved in ${C.fmtTime(game.t1 - game.t0)}`;
   clock();
 }
