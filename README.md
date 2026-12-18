@@ -71,4 +71,4 @@ Supabase → SQL Editor run `select public.move_player('Their Old Name', 'The Ne
 close and reopen the app.
 
 ## Later
-- **More puzzles:** Logic runs out around early February; Groups and Search after 9 March 2027.
+- **More puzzles:** Groups, Search and Logic all run to 9 March 2027, then start again from the top.
