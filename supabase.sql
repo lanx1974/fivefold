@@ -243,6 +243,8 @@ alter table public.tasks add column if not exists sort int not null default 0;
 alter table public.tasks add column if not exists removed_at timestamptz;
 -- a chore can belong to one person every day (or week): only they can log it
 alter table public.tasks add column if not exists assigned_to uuid references public.players(id) on delete set null on update cascade;
+-- standing instructions shown on the chore's page every day ("1 scoop of food with warm water"); notes are per day
+alter table public.tasks add column if not exists instructions text check (char_length(instructions) <= 1000);
 -- one row per task per day (or per week, dated its Monday): the first to log it gets it
 create table if not exists public.task_done (
   task_id uuid not null references public.tasks(id) on delete cascade,

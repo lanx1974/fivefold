@@ -33,7 +33,7 @@ async function load() {
     const [groups, members, tasks, done, notes, claims] = await Promise.all([
       C.api('groups?select=id,name&order=created_at'),
       C.api('group_members?select=group_id,player_id'),
-      C.api('tasks?select=id,group_id,name,points,every,active,sort,created_at,removed_at,assigned_to&order=sort,created_at'),
+      C.api('tasks?select=id,group_id,name,points,every,active,sort,created_at,removed_at,assigned_to,instructions&order=sort,created_at'),
       C.api(`task_done?select=task_id,period,player_id,points,done_at&period=gte.${monday()}`),
       C.api(`task_notes?select=id,task_id,period,player_id,body,created_at&period=gte.${monday()}&order=created_at`),
       C.api(`task_claims?select=task_id,period,player_id,claimed_by,claimed_at&period=gte.${monday()}`)]);
@@ -213,6 +213,7 @@ function drawChore() {
   const now = period(t), past = (hist || []).filter(h => h.period !== now);
   $('chH').textContent = t.name;
   $('ch').innerHTML = `<p class="chmeta">${pts(t.points)} · ${t.every === 'week' ? 'once a week, Monday to Sunday' : 'every day'}${t.active ? '' : ' · switched off'}</p>
+    ${steps(t)}
     <div class="chcard${d ? ' got' : ''}">${d
       ? `<span class="av">${C.avatarHTML(p?.name, p?.avatar)}</span><span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'} · done by</small><b>${esc(who(d.player_id))}</b><small>${esc(whenLong(d.done_at))} · ${pts(d.points)}</small></span>`
         + (d.player_id === me() || admin() ? `<button class="btn alt sm undo2" data-undo2="${esc(d.period)}" data-label="Undo">Undo</button>` : '')
@@ -228,6 +229,14 @@ function drawChore() {
     ${!hist ? '<p class="chnone">Loading…</p>' : !past.length ? '<p class="chnone">Nothing before this.</p>'
       : `<ul class="hist">${past.map(h => { const a = D.players[h.player_id]; return `<li><span class="av">${C.avatarHTML(a?.name, a?.avatar)}</span><span class="hw"><b>${esc(who(h.player_id))}</b><small>${esc(t.every === 'week' ? 'Week of ' + dayName(h.period) : dayName(h.period))} · ${esc(clock(new Date(h.done_at)))} · ${pts(h.points)}</small>${h.notes.length ? `<ul class="notes sm">${h.notes.map(noteLi).join('')}</ul>` : ''}</span></li>`; }).join('')}</ul>`}`;
 }
+function steps(t) {   // standing instructions: everyone reads them; the admin edits them here
+  const txt = (t.instructions || '').trim();
+  if (admin() && editing === t.id) return `<div class="steps2"><textarea class="inp" id="chSteps" rows="4" maxlength="1000" placeholder="Steps or tips, e.g. 1 scoop of food with warm water. Check the water bowl.">${esc(txt)}</textarea>
+    <div class="acts"><button class="btn alt sm" data-steps="cancel">Cancel</button><button class="btn sm" data-steps="save">Save</button></div></div>`;
+  if (!txt) return admin() ? `<button class="link addsteps" data-steps="edit">+ Add instructions</button>` : '';
+  return `<div class="steps2"><p class="stx">${esc(txt)}</p>${admin() ? `<button class="link" data-steps="edit">Edit instructions</button>` : ''}</div>`;
+}
+let editing = null;
 function turnHTML(t, d, member) {
   const o = ownerOf(t), op = o && D.players[o.id], mine = o?.id === me();
   let line = '', btn = '';
@@ -260,6 +269,12 @@ $('ch').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
   const t = D.tasks.find(x => x.id === cur); if (!t) return;
   if (b.dataset.undo2) return undo(t, b, b.dataset.undo2);
+  if (b.dataset.steps === 'edit') { editing = t.id; drawChore(); $('chSteps')?.focus(); return; }
+  if (b.dataset.steps === 'cancel') { editing = null; return drawChore(); }
+  if (b.dataset.steps === 'save') { const v = $('chSteps').value.trim(); b.disabled = true;
+    try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ instructions: v || null }) }); t.instructions = v || null; editing = null; C.toast('Instructions saved', 1400); }
+    catch { C.toast('Couldn’t save them. Check your connection.', 2400); b.disabled = false; return; }
+    await load(); return openChore(t.id); }
   if (b.dataset.take) { b.disabled = true;
     try { await C.api('task_claims', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id }]) }); C.toast(`It’s yours ${turn(t)}. Nobody else can take its points.`, 2600); }
     catch { C.toast('Someone got there first', 2200); }
@@ -283,7 +298,8 @@ $('ch').onclick = async e => {
     try { await C.api('task_notes?id=eq.' + b.dataset.dn, { method: 'DELETE' }); } catch { C.toast('Couldn’t delete it. Check your connection.', 2400); }
     await load(); return openChore(t.id); }
 };
-$('dChore').addEventListener('close', () => { cur = null; hist = null; try { if (history.state?.chore) history.back(); } catch {} });
+$('dChore').addEventListener('close', () => { if ($('dManage').open && mg) drawManage(); });
+$('dChore').addEventListener('close', () => { cur = null; hist = null; editing = null; try { if (history.state?.chore) history.back(); } catch {} });
 addEventListener('popstate', () => { if ($('dChore').open) $('dChore').close(); });
 
 // ---------- the admin's screen ----------
@@ -302,13 +318,15 @@ function drawManage() {
   $('mg').innerHTML = (D.groups.length ? `<div class="tabs" role="group" aria-label="Group">${D.groups.map(x => `<button data-mg="${esc(x.id)}" aria-pressed="${x.id === gid}">${esc(x.name)}</button>`).join('')}</div>` : '')
     + `<div class="addrow"><input class="inp" id="mgGName" maxlength="40" placeholder="New group, e.g. Family or Flatmates" autocomplete="off"><button class="btn sm" id="mgGAdd">Add group</button></div>`
     + (!g ? '' : `<h3 class="mgsec">Chores in ${esc(g.name)}</h3>
-    <ul class="mgl">${tasks.map(t => `<li class="${t.active ? '' : 'off'}"><span class="nm">${esc(t.name)}<small>${t.every === 'week' ? 'Once a week' : 'Every day'}${t.assigned_to && D.players[t.assigned_to] && inGroup(gid, t.assigned_to) ? ' · ' + esc(D.players[t.assigned_to].name) + '’s' : ''}${t.active ? '' : ' · switched off'}</small></span>
+    <ul class="mgl">${tasks.map(t => `<li class="${t.active ? '' : 'off'}"><span class="nm" data-open="${esc(t.id)}" role="button" tabindex="0">${esc(t.name)}<small>${t.every === 'week' ? 'Once a week' : 'Every day'}${t.assigned_to && D.players[t.assigned_to] && inGroup(gid, t.assigned_to) ? ' · ' + esc(D.players[t.assigned_to].name) + '’s' : ''}${t.instructions ? ' · has instructions' : ''}${t.active ? '' : ' · switched off'}</small></span>
       <input class="pts" type="number" inputmode="numeric" min="1" max="1000" value="${t.points}" data-pts="${esc(t.id)}" aria-label="Points for ${esc(t.name)}">
       ${sw(`data-act="${esc(t.id)}"`, t.active, 'Switched on')}<button class="rm" data-del="${esc(t.id)}" data-nm="${esc(t.name)}">Remove</button><p class="why" hidden></p></li>`).join('') || '<li class="note">No chores yet.</li>'}</ul>
     <div class="addrow"><input class="inp" id="mgTName" maxlength="60" placeholder="New chore, e.g. Walk the dog" autocomplete="off">
       <input class="pts" id="mgTPts" type="number" inputmode="numeric" min="1" max="1000" value="10" aria-label="Points">
       <div class="seg" role="group" aria-label="How often"><button data-ev="day" aria-pressed="true">Daily</button><button data-ev="week" aria-pressed="false">Weekly</button></div>
-      <button class="btn sm" id="mgTAdd">Add chore</button></div>
+      <button class="btn sm" id="mgTAdd">Add chore</button>
+      <textarea class="inp" id="mgTSteps" rows="2" maxlength="1000" placeholder="Instructions (optional): steps or tips everyone sees on the chore’s page"></textarea></div>
+    <p class="note" style="text-align:left;margin-top:8px">Tap a chore’s name to open it: instructions, whose it is, notes and history.</p>
     <h3 class="mgsec">Who’s in ${esc(g.name)}</h3>
     <ul class="mgl">${mg.players.map(p => `<li><span class="av">${C.avatarHTML(p.name, p.avatar)}</span><span class="nm">${esc(p.name)}${p.id === me() ? ' (you)' : ''}<small>${esc(mg.real[p.id] || '')}</small></span>${sw(`data-mem="${esc(p.id)}"`, inGroup(gid, p.id), 'In ' + g.name)}</li>`).join('')}</ul>
     <div class="manage"><button class="rm" id="mgGDel">Delete ${esc(g.name)}</button></div>`);
@@ -321,6 +339,7 @@ const twice = (b, label, f) => {
   b.disabled = true; act(f);
 };
 $('mg').onclick = e => {
+  const o = e.target.closest('[data-open]'); if (o) return openChore(o.dataset.open);
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.mg) { gid = b.dataset.mg; fst().g = gid; C.save(); load().then(drawManage); return; }
   if (b.dataset.ev) { b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
@@ -329,8 +348,8 @@ $('mg').onclick = e => {
       gid = r.id; fst().g = gid; await C.api('group_members', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: gid, player_id: me() }]) }); }); }
   if (b.id === 'mgTAdd') { const name = $('mgTName').value.trim(), points = Math.round(+$('mgTPts').value);
     if (!name) return $('mgTName').focus(); if (!(points >= 1 && points <= 1000)) return $('mgTPts').focus();
-    const every = $('mg').querySelector('[data-ev][aria-pressed=true]')?.dataset.ev || 'day';
-    return act(() => C.api('tasks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: gid, name, points, every, sort: Math.max(0, ...D.tasks.filter(t => t.group_id === gid).map(t => t.sort + 1)) }]) })); }
+    const every = $('mg').querySelector('[data-ev][aria-pressed=true]')?.dataset.ev || 'day', instructions = $('mgTSteps').value.trim() || null;
+    return act(() => C.api('tasks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: gid, name, points, every, instructions, sort: Math.max(0, ...D.tasks.filter(t => t.group_id === gid).map(t => t.sort + 1)) }]) })); }
   if (b.dataset.del) {   // two presses; the button stays short and the explanation gets its own line underneath
     const why = b.parentNode.querySelector('.why');
     if (!b.classList.contains('sure')) {
@@ -343,6 +362,7 @@ $('mg').onclick = e => {
   }
   if (b.id === 'mgGDel') return twice(b, 'Tap again to delete the group and its scores', async () => { await C.api('groups?id=eq.' + gid, { method: 'DELETE' }); gid = null; });
 };
+$('mg').onkeydown = e => { const o = e.target.closest?.('[data-open]'); if (o && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openChore(o.dataset.open); } };
 $('mg').onchange = e => {
   const x = e.target;
   if (x.dataset.mem) act(() => x.checked

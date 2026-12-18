@@ -89,3 +89,13 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
 .alloc{display:grid;gap:10px;margin-top:8px}
 .alloc label{display:grid;gap:6px;font-size:13px;color:var(--soft)}
 .alloc select.inp{height:48px;font-size:16px;appearance:auto}
+/* standing instructions on a chore's page */
+.steps2{margin:0 0 14px}
+.stx{margin:0!important;padding:12px 14px;border-radius:14px;background:var(--key);font-size:15px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+.steps2 .link{padding:0 2px;min-height:36px;font-size:14px;color:var(--soft)}
+.steps2 textarea.inp{height:auto;min-height:110px;padding:12px 14px;font-size:16px;resize:vertical}
+.steps2 .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.addsteps{padding:0 2px;min-height:36px;font-size:14px;color:var(--a-tasks);margin:-6px 0 8px}
+.addrow textarea.inp{flex:1 1 100%;height:auto;min-height:64px;padding:12px 16px;font-size:15px;resize:vertical}
+.mgl .nm[data-open]{cursor:pointer}
+.mgl .nm[data-open]:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
