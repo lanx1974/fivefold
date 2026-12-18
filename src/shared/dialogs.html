@@ -1,0 +1,84 @@
+<div id="toasts" aria-live="polite"></div>
+<div id="sr" class="sr" aria-live="assertive"></div>
+
+<dialog id="dMenu" class="sheet" aria-label="Menu"><div class="dc">
+ <div class="grab" aria-hidden="true"></div>
+ <div class="who"><div class="av" id="setAv"></div><span><b id="setName"></b><small>Your player name</small></span><button class="btn alt sm" id="bEditMe">Edit</button></div>
+ <ul class="menu" id="menuList"></ul>
+</div></dialog>
+
+<dialog id="dInst" class="sheet" aria-labelledby="instH"><div class="dc">
+ <div class="hs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i class="me"><b></b><b></b><b></b><b></b></i><i></i><i></i></div>
+ <h2 id="instH">Keep {{BRAND}} on your phone</h2>
+ <p class="lede" id="instLede">Add it to your Home Screen and it opens like an app, full screen, one tap away.</p>
+ <ol class="steps" id="instSteps"></ol>
+ <div class="acts"><button class="btn alt" data-close>Not now</button><button class="btn" id="instGo">Got it</button></div>
+</div></dialog>
+
+<dialog id="dName" class="full" aria-labelledby="nmCur"><div class="dc">
+ <div class="dh" id="nmHead"><span></span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="nmtop">
+  <div class="pickav"><button class="av big" id="nmAv" aria-label="Choose a picture"></button><span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
+  <p class="nmlead">You’ll play as</p>
+  <h2 class="nmcur" id="nmCur" aria-live="polite" tabindex="-1" autofocus></h2>
+  <div class="nmacts">
+   <button class="link" id="nmMore"><svg viewBox="0 0 24 24"><path d="M3 7h12l-3-3M21 17H9l3 3"/></svg>Shuffle</button>
+   <div class="paste" id="nmPaste" contenteditable="true" inputmode="none" aria-label="Paste a Memoji here">Paste a Memoji</div>
+  </div>
+ </div>
+ <input type="file" id="nmFile" accept="image/*" hidden>
+ <label class="fld" for="nmReal">Your real name</label>
+ <input class="inp" id="nmReal" autocomplete="name" maxlength="60" placeholder="First and last name">
+ <p class="priv">Private. Only the organiser sees it, never other players.</p>
+ <p class="err" id="nmErr" aria-live="polite"></p>
+ <button class="btn" id="nmGo">Start playing</button>
+ <div class="back"><button class="link" id="nmBack">Played before? Restore your name</button></div>
+</div></dialog>
+
+<dialog id="dRec" class="sheet" aria-labelledby="recH"><div class="dc">
+ <div class="grab" aria-hidden="true"></div>
+ <h2 class="sh" id="recH">Your recovery words</h2>
+ <p class="lede">If {{BRAND}} is ever deleted from this phone, your player name and these five words bring back your name, scores and streak.</p>
+ <div class="rgrid" id="recGrid"></div>
+ <p class="fine" id="recNote" style="text-align:center">Take a screenshot, or copy them into Notes. {{BRAND}} stores them scrambled, so not even the organiser can read them.</p>
+ <div class="acts"><button class="btn alt" data-close>Done</button><button class="btn" id="recCopy">Copy</button></div>
+</div></dialog>
+
+<dialog id="dRestore" class="full" aria-labelledby="rsH"><div class="dc">
+ <div class="dh"><span></span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div style="flex:1">
+  <h2 class="nmcur" id="rsH" style="margin-top:12px">Welcome back</h2>
+  <p class="lede" style="margin-top:8px!important;margin-bottom:28px!important">Enter your player name and the five recovery words you saved.</p>
+  <label class="fld" for="rsName">Player name</label>
+  <input class="inp" id="rsName" autocomplete="off" autocapitalize="words" maxlength="30" placeholder="e.g. Curious Zebra">
+  <label class="fld" for="rsCode">Recovery words</label>
+  <input class="inp" id="rsCode" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Five words, in order">
+  <p class="err" id="rsErr" aria-live="polite"></p>
+ </div>
+ <button class="btn" id="rsGo">Restore</button>
+ <p class="priv" style="text-align:center">No recovery words? Ask the organiser to restore you.</p>
+</div></dialog>
+
+<dialog id="dBoard" class="full" aria-labelledby="lbH"><div class="dc">
+ <div class="dh"><h2 id="lbH">Leaderboard</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="tabs" role="group" aria-label="Leaderboard period"><button data-lb="today" aria-pressed="true">Today</button><button data-lb="all" aria-pressed="false">All time</button></div>
+ <ol class="lb" id="lbList"></ol>
+ <div id="lbMe"></div>
+ <p class="note" id="lbNote"></p>
+</div></dialog>
+
+<dialog id="dAdmin" class="full" aria-labelledby="adH"><div class="dc">
+ <div class="dh"><h2 id="adH">Players</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="sumline" id="adSum"></div>
+ <ul class="adm" id="adList"></ul>
+ <p class="note" id="adNote"></p>
+</div></dialog>
+
+<dialog id="dSet" class="full" aria-labelledby="setH"><div class="dc">
+ <div class="dh"><h2 id="setH">Settings</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="set"><span>Theme<small>Auto follows your phone</small></span><div class="seg" role="group" aria-label="Theme"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
+ <div id="setGame"></div>
+ <div class="set"><span>Install on your phone<small id="instTxt">Add {{BRAND}} to your Home Screen</small></span><button class="btn alt sm" id="bHow">Show me</button></div>
+ <div class="set" id="adRow" hidden><span>Admin<small>Players, real names and referrals</small></span><button class="btn alt sm" id="bAdmin">Open</button></div>
+ <p class="fine" style="margin-top:20px" id="setFine"></p>
+</div></dialog>

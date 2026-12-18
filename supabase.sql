@@ -11,15 +11,25 @@ create table if not exists public.players (
 );
 create unique index if not exists players_name_unique on public.players (lower(name));
 
+-- One row per player, per game, per day. "guesses" is the game's score: Fivefold's guesses, another game's mistakes or moves.
 create table if not exists public.results (
+  game text not null default 'fivefold',
   day int not null,
   player_id uuid not null references public.players(id) on delete cascade,
-  guesses int not null check (guesses between 1 and 6),
+  guesses int not null,
   won boolean not null,
   ms bigint check (ms is null or ms >= 0),
   created_at timestamptz not null default now(),
-  primary key (day, player_id)
+  primary key (game, day, player_id)
 );
+-- Before the suite, results were Fivefold's alone, one per player per day. Existing rows become Fivefold's.
+alter table public.results add column if not exists game text not null default 'fivefold';
+do $$ begin
+  if (select pg_get_constraintdef(oid) from pg_constraint where conname = 'results_pkey' and conrelid = 'public.results'::regclass) <> 'PRIMARY KEY (game, day, player_id)' then
+    alter table public.results drop constraint results_pkey, add constraint results_pkey primary key (game, day, player_id);
+  end if;
+end $$;
+create index if not exists results_player on public.results (player_id);
 
 -- Hidden: only admins can read these
 create table if not exists public.private_profiles (
@@ -49,20 +59,25 @@ revoke all on function private.is_admin(), private.is_admin_id(uuid) from public
 grant execute on function private.is_admin(), private.is_admin_id(uuid) to authenticated;
 
 -- Even someone bypassing the app can only store what the app itself would:
--- names are Adjective Animal, pictures are small PNG/JPEG/WebP/GIF, a lost game used all six guesses.
+-- names are Adjective Animal, pictures are small PNG/JPEG/WebP/GIF, results belong to a game in the suite,
+-- and a Fivefold result has one to six guesses, all six if it was lost.
 alter table public.players drop constraint if exists players_name_format,
   add constraint players_name_format check (name ~ '^[A-Z][a-z]+ [A-Z][a-z]+$');
 alter table public.players drop constraint if exists players_avatar_format,
   add constraint players_avatar_format check (avatar is null or avatar ~ '^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$');
+alter table public.results drop constraint if exists results_game_check,
+  add constraint results_game_check check (game in ('fivefold', 'groups', 'search', 'logic', 'path'));
+alter table public.results drop constraint if exists results_guesses_check,
+  add constraint results_guesses_check check (guesses between 0 and 10000 and (game <> 'fivefold' or guesses between 1 and 6));
 alter table public.results drop constraint if exists results_lost_six,
-  add constraint results_lost_six check (won or guesses = 6);
+  add constraint results_lost_six check (game <> 'fivefold' or won or guesses = 6);
 
 -- Column by column: players can write only these fields (not ids of others, not join dates).
 revoke insert, update on public.players, public.results, public.private_profiles from anon, authenticated;
 revoke all on public.admins from anon, authenticated;
 grant select on public.admins to authenticated;
 grant insert (id, name, avatar), update (id, name, avatar) on public.players to authenticated;
-grant insert (day, player_id, guesses, won, ms) on public.results to authenticated;
+grant insert (game, day, player_id, guesses, won, ms) on public.results to authenticated;
 grant insert (id, real_name, referred_by, referrer_id), update (id, real_name, referred_by, referrer_id) on public.private_profiles to authenticated;
 
 alter table public.players enable row level security;

@@ -1,0 +1,34 @@
+<div id="splash" aria-hidden="true"><div class="sg"><div class="fl"><div class="a"><span></span></div><div class="b"><span></span></div><div class="fa"><span></span></div><div class="fb"><span></span></div></div><div class="fl"><div class="a"><span></span></div><div class="b"><span></span></div><div class="fa"><span></span></div><div class="fb"><span></span></div></div><div class="fl"><div class="a"><span></span></div><div class="b"><span></span></div><div class="fa"><span></span></div><div class="fb"><span></span></div></div><div class="fl"><div class="a"><span></span></div><div class="b"><span></span></div><div class="fa"><span></span></div><div class="fb"><span></span></div></div></div></div>
+<script>
+window.splashDone = new Promise(done => {
+  const S = document.getElementById('splash'), tiles = [...S.querySelectorAll('.fl')];
+  const FIN = [['F', 'var(--hit)'], ['', 'var(--near)'], ['', 'var(--near)'], ['5', 'var(--hit)']];
+  const CH = 'ABCDEFGHJKLMNOPRSTUVWXYZ23456789', BOARD = 'var(--flap)', D = 40;
+  let ended = false;
+  try {   // the departure board plays once a day, on the first launch; after that, straight to the game
+    const d = new Date(), day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    if (localStorage.getItem('fivefold.splash') === day) { S.remove(); done(); return; }
+    localStorage.setItem('fivefold.splash', day);
+  } catch {}
+  const end = () => { if (ended) return; ended = true; S.classList.add('out'); setTimeout(() => S.remove(), 400); done(); };
+  const set = (h, ch, bg) => { h.firstChild.textContent = ch; h.style.background = bg; };
+  S.addEventListener('click', end); setTimeout(end, 4000);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !S.animate) {
+    tiles.forEach((t, i) => [...t.children].forEach(h => set(h, ...FIN[i]))); setTimeout(end, 700); return;
+  }
+  const flip = (t, ch, bg) => new Promise(r => {
+    const [a, b, fa, fb] = t.children;
+    fa.getAnimations().concat(fb.getAnimations()).forEach(x => x.cancel());
+    set(fa, a.firstChild.textContent, a.style.background || BOARD);   // old top half falls away...
+    set(a, ch, bg); set(fb, ch, bg);                                    // ...revealing the new one
+    fa.animate([{ transform: 'rotateX(0)' }, { transform: 'rotateX(-90deg)' }], { duration: D, easing: 'ease-in', fill: 'forwards' });
+    fb.animate([{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0)' }], { duration: D, delay: D, easing: 'ease-out', fill: 'forwards' })
+      .onfinish = () => { set(b, ch, bg); r(); };
+  });
+  Promise.all(tiles.map(async (t, i) => {
+    await new Promise(r => setTimeout(r, 60 + i * 60));
+    for (let k = 0; k < 4 + i * 2 - (i > 1); k++) await flip(t, CH[Math.random() * CH.length | 0], BOARD);
+    await flip(t, ...FIN[i]);
+  })).then(() => setTimeout(end, 420));
+});
+</script>

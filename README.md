@@ -1,18 +1,37 @@
-# Fivefold
+# Fivefold, and the Elevenses suite
 
-A daily five-letter word puzzle that you can install on your phone as a web app (PWA).
+A daily five-letter word puzzle that you can install on your phone as a web app (PWA), and the start of
+**Elevenses**: a suite of daily games under one home-screen app, sharing one player name, one menu and one leaderboard.
 
 ## Put it on your phone
 1. Host this folder on any HTTPS static host, for example GitHub Pages, Netlify Drop or Cloudflare Pages.
-   The files you need are: index.html, manifest.webmanifest, sw.js and the four PNG icons.
+   The files you need are: index.html, the games/ folder, manifest.webmanifest, sw.js, fonts/ and the four PNG icons.
 2. Open the URL on your phone.
    - iPhone (Safari): Share → Add to Home Screen
    - Android (Chrome): ⋮ menu → Install app (or use Settings → Install app inside the game)
 3. It opens full screen with its own icon and works offline after the first visit.
 
-## Editing
-Edit `src.html`, then run `node build.js` to regenerate `index.html` (this inlines `words.js`).
-Bump `VERSION` in `sw.js` whenever you change a file, so installed copies update.
+## How it's built
+Edit the files in `src/`, then run `node build.js`. It assembles each page as one self-contained HTML file:
+
+| Source | Becomes | What it is |
+|---|---|---|
+| `src/shared/` | part of every page | styles, your player (name, picture, recovery words), sign-in, menu, settings, install help, leaderboard, admin |
+| `src/shared/suite.js` | | the list of games, which are live, the brand name, whether the hub is on, and the version number |
+| `src/hub/` | `index.html` | the Elevenses hub: one card per game |
+| `src/fivefold/` | `games/fivefold/index.html` | Fivefold itself |
+
+Each game is a folder in `src/` with `page.html`, `game.css` and `game.js`; `build.js` finds it automatically.
+A game hands the shared code an object (`Core.start({...})`) describing its menu rows, settings, results and
+leaderboard. Fivefold's `src/fivefold/game.js` is the model for new games.
+
+Bump `version` in `src/shared/suite.js` whenever you change anything: the build writes it into the
+settings screen and into `sw.js`, so installed copies update.
+
+**The hub is switched off** (`hubLive: false`) while Fivefold is the only game: the suite's address opens
+Fivefold directly, as it always has. Add `?hub` to the address to preview the hub; that visit then shows a back
+arrow in each game. To launch: set `hubLive: true` and `brand: 'Elevenses'`, and replace the icons and the
+names in `manifest.webmanifest`.
 
 Word lists come from SCOWL; see WORDLIST-LICENSE.txt.
 
@@ -20,14 +39,17 @@ Word lists come from SCOWL; see WORDLIST-LICENSE.txt.
 1. Create a free project at supabase.com.
 2. Authentication → Sign In / Providers → turn on **Allow anonymous sign-ins**.
 3. SQL Editor → New query → paste `supabase.sql` → Run.
-4. Project Settings → API: copy the Project URL and the anon (public) key into `CLOUD` near the
-   bottom of `src.html`, run `node build.js`, bump `VERSION` in `sw.js`, and push.
+4. Project Settings → API: copy the Project URL and the publishable key into `CLOUD` in
+   `src/shared/core.js`, bump `version` in `src/shared/suite.js`, run `node build.js`, and push.
 
 5. Make yourself admin: pick your player name in the app, then run the last line of `supabase.sql`
    (the `insert into public.admins …` line) with your player name. Settings then shows **Admin**.
 
 Real names and referrals live in `private_profiles`, which only admins can read. As project owner you
 can also see and edit every table in the Supabase dashboard (Table Editor).
+
+Results are kept per game (`results.game`). A new game's id must be added to the `results_game_check`
+line in `supabase.sql`, and run again, before its results can be saved.
 
 Without these, the leaderboard shows this device only. Scores are reported by each phone, so it's
 meant for friends rather than competitions. Free Supabase projects pause after a week without use.

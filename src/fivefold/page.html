@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" data-root="{{ROOT}}">
+<head>
+<meta charset="utf-8">
+<title>Fivefold</title>
+<meta name="claude:search" content="Fivefold is a daily five-letter word-guessing game: you get six tries, and each guess is marked letter by letter as in the right spot, in the word, or absent. It has an on-screen keyboard, a practice mode with unlimited puzzles, hard mode, stats with streaks and a guess chart, and a shareable emoji result grid. Similar to popular daily word puzzles and Mastermind-style games; works as an installable phone web app.">
+<meta name="description" content="A daily five-letter word puzzle. Six tries. Share your grid.">
+<!--@ shared/head.html -->
+<style>
+<!--@ shared/fonts.css -->
+<!--@ shared/base.css -->
+<!--@ shared/splash.css -->
+<!--@ fivefold/game.css -->
+</style>
+</head>
+<body>
+<!--@ shared/splash.html -->
+<header>
+ <div class="hl"><a class="bk" id="bk" href="{{ROOT}}" aria-label="All games" hidden><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a><div style="flex:none"><h1>Fivefold</h1><div class="sub" id="sub"></div></div></div>
+ <button class="me" id="bMe" aria-label="Menu"><span class="av" id="meAv"></span></button>
+</header>
+<main><div id="board" role="grid" aria-label="Guesses"></div></main>
+<div id="kb" aria-label="Keyboard"></div>
+
+<dialog id="dHelp" class="full" aria-labelledby="hpH"><div class="dc">
+ <div class="dh"><h2 id="hpH">How to play</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <p>Find the hidden five-letter word in six tries. After each guess, every tile shows how close you were.</p>
+ <div class="ex"><div class="t hit">c</div><div class="t">r</div><div class="t">a</div><div class="t">n</div><div class="t">e</div></div>
+ <p><b>Green</b>: the letter is in the word, in that exact spot.</p>
+ <div class="ex"><div class="t">s</div><div class="t">t</div><div class="t near">o</div><div class="t">r</div><div class="t">m</div></div>
+ <p><b>Yellow</b>: the letter is in the word, but in a different spot.</p>
+ <div class="ex"><div class="t">p</div><div class="t">l</div><div class="t">u</div><div class="t miss">m</div><div class="t">b</div></div>
+ <p><b>Grey</b>: the letter isn't in the word. On the keyboard, letters you've ruled out fade away.</p>
+ <p class="fine">A new word arrives at midnight. Practice, in the menu, gives you unlimited words and doesn't count towards your stats.</p>
+</div></dialog>
+
+<dialog id="dStats" class="full" aria-label="Results"><div class="dc">
+ <div class="dh"><p class="cap" id="stCap"></p><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <section class="word" id="stWord" hidden aria-live="polite">
+  <div class="wt" id="wcTiles"></div>
+  <div><h2 class="wn" id="wcWord"></h2><p class="wp"><span id="wcPos"></span><span id="wcLemma"></span></p></div>
+  <p class="wd" id="wcDef"></p>
+  <blockquote class="we" id="wcEx"></blockquote>
+  <p class="wo" id="wcOther"></p>
+ </section>
+ <h2 class="big" id="stTitle">Statistics</h2>
+ <div class="stats" id="stNums"></div>
+ <div id="stEnd"></div>
+ <textarea id="stCopy" rows="8" readonly hidden aria-label="Result to copy"></textarea>
+</div></dialog>
+
+<!--@ shared/dialogs.html -->
+
+<script><!--@ shared/words.js --></script>
+<script><!--@ shared/suite.js --></script>
+<script><!--@ shared/core.js --></script>
+<script><!--@ fivefold/game.js --></script>
+</body>
+</html>

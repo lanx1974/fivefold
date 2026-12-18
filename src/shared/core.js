@@ -1,0 +1,490 @@
+// Suite core, shared by the hub and every game: storage, sign-in, your player (name, picture, recovery words),
+// the menu, settings, install help, the leaderboard and admin. A page hands its game to Core.start(game).
+{
+const $ = id => document.getElementById(id);
+const ROOT = document.documentElement.dataset.root || './';
+const BRAND = SUITE.brand;
+const EPOCH = new Date(2026, 0, 1);
+const dayIndex = (d = new Date()) => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / 864e5);
+const WORDS = ANSWERS.match(/.{5}/g);   // recovery words come from Fivefold's answer list
+let G = {};                              // this page's game; the hub is a game with no id
+
+// ---------- storage ----------
+// Everything lives under one key, named for Fivefold's first version so nobody loses anything.
+// store.g[<game id>] holds each game's own state.
+const KEY = 'fivefold.v1';
+let store;
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
+function migrate(s) {   // Version 18 and earlier kept Fivefold's game at the top level
+  s.g ||= {};
+  if (s.daily || s.free || s.stats || s.mode || s.settings?.hard != null) {
+    const f = s.g.fivefold ||= {};
+    for (const k of ['daily', 'free', 'stats', 'mode', 'seenHelp']) if (k in s) { f[k] = s[k]; delete s[k]; }
+    if (s.settings && 'hard' in s.settings) { f.hard = s.settings.hard; delete s.settings.hard; }
+    const st = f.stats;   // the suite streak starts from Fivefold's
+    if (st?.last != null && !s.days) s.days = st.lastWon ? Array.from({ length: st.streak || 1 }, (_, i) => st.last - i).reverse() : [st.last];
+  }
+  return s;
+}
+const gstate = id => (store.g ||= {})[id] ||= {};
+function markPlayed(day) {   // days with any game finished, for the hub's streak
+  const d = store.days ||= [];
+  if (!d.includes(day)) { d.push(day); d.sort((a, b) => a - b); if (d.length > 400) d.splice(0, d.length - 400); save(); }
+}
+function suiteStreak() {
+  const d = new Set(store.days || []); let t = dayIndex(), n = 0;
+  if (!d.has(t)) t--;
+  while (d.has(t)) { n++; t--; }
+  return n;
+}
+
+// ---------- small helpers ----------
+const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeImg = v => typeof v === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length < 200000 ? v : '';
+function avatarHTML(name, img) {
+  const src = safeImg(img);
+  if (src) return `<img src="${src}" alt="">`;
+  const n = String(name || '?');
+  const w = n.trim().split(/\s+/);
+  return esc(((w[0]?.[0] || '?') + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase());
+}
+const fmtTime = ms => { if (ms == null) return '–'; const t = Math.round(ms / 1000), h = t / 3600 | 0, m = (t / 60 | 0) % 60, x = t % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
+function toast(msg, ms = 1600) {
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
+  d.style.animationDuration = ms + 'ms';
+  $('toasts').prepend(d); setTimeout(() => d.remove(), ms);
+}
+function show(d) { if (!d.open) d.showModal(); }
+const ADJ = 'Agile Amber Bold Brave Breezy Bright Bubbly Calm Cheeky Clever Cosmic Cozy Crafty Curious Daring Dapper Dizzy Eager Fancy Fearless Fluffy Frosty Gentle Giddy Glowing Golden Happy Hasty Humble Jolly Jumpy Keen Kind Lively Lucky Lunar Merry Mighty Misty Nimble Noble Peppy Plucky Polite Quick Quiet Quirky Rapid Rosy Rusty Sassy Shiny Silly Sleepy Sly Snappy Sneaky Sparkly Speedy Spry Sunny Swift Thrifty Tidy Witty Zany Zesty'.split(' ');
+const ANI = 'Alpaca Badger Beaver Bison Bobcat Camel Cheetah Chipmunk Cobra Coyote Crane Dingo Dolphin Donkey Eagle Falcon Ferret Flamingo Gecko Gibbon Giraffe Gorilla Hamster Hedgehog Heron Hippo Ibis Iguana Jackal Jaguar Koala Lemur Leopard Llama Lobster Lynx Magpie Marmot Meerkat Mole Moose Narwhal Ocelot Octopus Otter Owl Panda Panther Parrot Pelican Penguin Puffin Quokka Rabbit Raccoon Raven Rhino Robin Salmon Seal Sloth Squirrel Stork Tapir Tiger Toucan Turtle Walrus Weasel Wombat Yak Zebra'.split(' ');
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const genNames = n => { const o = new Set(); while (o.size < n) o.add(pick(ADJ) + ' ' + pick(ANI)); return [...o]; };
+
+// ---------- the hub ----------
+// While the hub is off, games show no way back to it. ?hub on any page previews it for this visit.
+try { if (/[?&]hub\b/.test(location.search)) sessionStorage.setItem('hubPreview', '1'); } catch {}
+const hubOn = () => { try { return SUITE.hubLive || sessionStorage.getItem('hubPreview') === '1'; } catch { return SUITE.hubLive; } };
+
+// ---------- Supabase REST, no library ----------
+// Shared leaderboard backend. Leave blank for a device-only leaderboard. See README.
+const CLOUD = { url: 'https://jrrmmempewnjsjhdmvjl.supabase.co', key: 'sb_publishable_C6w9IoGUA3QSdGrl9a4fTw_MAvLWT3I' };
+const APP_URL = 'https://lanx1974.github.io/fivefold/';
+const online = () => !!(CLOUD.url && CLOUD.key);
+async function token() {
+  const a = store.auth, now = Date.now() / 1000;
+  if (a?.at && a.exp - 60 > now) return a.at;
+  const H = { apikey: CLOUD.key, 'Content-Type': 'application/json' };
+  let r = a?.rt ? await fetch(CLOUD.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: H, body: JSON.stringify({ refresh_token: a.rt }) }) : null;
+  if (!r || !r.ok) r = await fetch(CLOUD.url + '/auth/v1/signup', { method: 'POST', headers: H, body: JSON.stringify({ data: {} }) });
+  if (!r.ok) throw new Error('auth ' + r.status);
+  const j = await r.json();
+  store.auth = { at: j.access_token, rt: j.refresh_token, exp: j.expires_at || now + (j.expires_in || 3600), uid: j.user?.id };
+  save(); return j.access_token;
+}
+async function api(path, opt = {}) {
+  const at = await token();
+  const r = await fetch(CLOUD.url + '/rest/v1/' + path, { ...opt, headers: { apikey: CLOUD.key, Authorization: 'Bearer ' + at, 'Content-Type': 'application/json', ...(opt.headers || {}) } });
+  if (!r.ok) { const e = new Error('api ' + r.status); e.status = r.status; try { e.body = await r.json(); } catch {} throw e; }
+  return r.status === 204 || r.headers.get('content-length') === '0' ? null : r.json().catch(() => null);
+}
+const myId = () => online() ? store.auth?.uid : (store.localId ||= (crypto.randomUUID?.() || String(Math.random()).slice(2)));
+async function savePriv() {
+  const v = store.priv;
+  if (!online() || !v || store.privSynced || !store.profileSynced) return;
+  await api('private_profiles?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify([{ id: store.auth.uid, real_name: v.real, referred_by: v.ref || null, referrer_id: v.refId && v.refId !== store.auth.uid ? v.refId : null }]) });
+  store.privSynced = 1; save();
+}
+// referral links: ?ref=<player id>, on any page
+try {
+  const r = new URLSearchParams(location.search).get('ref');
+  if (r && /^[0-9a-f-]{36}$/i.test(r)) {
+    const st = load();
+    if (!st.profile) { st.refId = r; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} }
+    history.replaceState(null, '', location.pathname);
+  }
+} catch {}
+async function saveProfile(p) {
+  if (!online()) return;
+  await token();
+  await api('players?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([{ id: store.auth.uid, name: p.name, avatar: p.avatar || null }]) });
+}
+// A game's result for the shared board. Throws if it couldn't be sent; the game retries on its next launch.
+async function postResult(row) {
+  if (!online() || !store.profile || !G.id) return false;
+  await token();
+  if (!store.profileSynced) { await saveProfile(store.profile); store.profileSynced = 1; }
+  await savePriv();
+  await api('results?on_conflict=game,day,player_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+    body: JSON.stringify([{ game: G.id, ...row, player_id: store.auth.uid }]) });
+  return true;
+}
+const sendResult = () => G.sendResult ? G.sendResult() : Promise.resolve();
+addEventListener('online', () => sendResult());
+
+// ---------- name + picture ----------
+let draft;
+function nmPaint() {
+  $('nmCur').textContent = draft.name;
+  $('nmAv').innerHTML = avatarHTML(draft.name, draft.avatar);
+}
+function openName(first) {
+  draft = { name: store.profile?.name || genNames(1)[0], avatar: store.profile?.avatar || '', first };
+  $('nmErr').textContent = ''; $('nmGo').textContent = first ? 'Start playing' : 'Save';
+  $('nmHead').style.visibility = first ? 'hidden' : '';
+  $('nmReal').value = store.priv?.real || '';
+  nmPaint(); show($('dName'));
+}
+$('nmMore').onclick = () => { let n; do n = genNames(1)[0]; while (n === draft.name); draft.name = n; nmPaint(); };
+$('nmAv').onclick = () => $('nmFile').click();
+function toAvatar(src) {
+  return new Promise((ok, no) => { const im = new Image(); im.onload = () => {
+    const S = 160, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+    const k = Math.max(S / im.width, S / im.height), w = im.width * k, h = im.height * k;
+    x.drawImage(im, (S - w) / 2, (S - h) / 2, w, h);
+    try { ok(c.toDataURL('image/png')); } catch (e) { no(e); } }; im.onerror = no; im.src = src; });
+}
+async function takeImage(blobOrUrl) {
+  try {
+    const url = typeof blobOrUrl === 'string' ? blobOrUrl : URL.createObjectURL(blobOrUrl);
+    draft.avatar = await toAvatar(url); nmPaint(); $('nmErr').textContent = '';
+  } catch { $('nmErr').textContent = 'That picture couldn’t be used. Try another one.'; }
+}
+$('nmFile').onchange = e => { const f = e.target.files[0]; if (f) takeImage(f); e.target.value = ''; };
+const pasteBox = $('nmPaste'), PASTE_TXT = pasteBox.textContent;
+pasteBox.addEventListener('paste', e => {
+  const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+  if (f) { e.preventDefault(); takeImage(f); pasteBox.textContent = PASTE_TXT; pasteBox.blur(); }
+});
+pasteBox.addEventListener('focus', () => { if (pasteBox.textContent === PASTE_TXT) pasteBox.textContent = ''; });
+pasteBox.addEventListener('blur', () => { pasteBox.textContent = PASTE_TXT; });
+pasteBox.addEventListener('input', () => {  // Memoji stickers from the emoji keyboard arrive as images
+  const im = pasteBox.querySelector('img, picture img, source');
+  const src = im?.currentSrc || im?.src || im?.srcset?.split(' ')[0];
+  if (src) { takeImage(src); pasteBox.blur(); }
+  else if (pasteBox.textContent.length > 40) pasteBox.textContent = '';
+});
+$('nmGo').onclick = async () => {
+  const p = { name: draft.name, avatar: draft.avatar };
+  const real = $('nmReal').value.trim(), refTxt = store.priv?.ref || store.refName || '';
+  if (!real) { $('nmErr').textContent = 'Please add your name.'; $('nmReal').focus(); return; }
+  const priv = { real, ref: refTxt, refId: store.priv?.refId || store.refId || null };
+  $('nmGo').disabled = true; $('nmErr').textContent = '';
+  try {
+    if (online()) {
+      const taken = await api('players?select=id&name=ilike.' + encodeURIComponent(p.name.replace(/[%_]/g, '')));
+      if (taken?.some(r => r.id !== store.auth?.uid)) { $('nmErr').textContent = 'Someone already has that name. Tap Shuffle for another.'; return; }
+      await saveProfile(p); store.profileSynced = 1;
+      store.priv = priv; store.privSynced = 0; await savePriv();
+    }
+  } catch (e) {
+    if (e.status === 409) { $('nmErr').textContent = 'Someone already has that name. Tap Shuffle for another.'; return; }
+    store.profileSynced = 0; // offline: saved locally and synced later
+  } finally { $('nmGo').disabled = false; }
+  store.profile = p; if (store.priv !== priv) { store.priv = priv; store.privSynced = 0; } save(); paintMe(); $('dName').close();
+  if (draft.first) setTimeout(greet, 400);
+  syncRecovery();
+  sendResult();
+};
+$('dName').addEventListener('close', () => {
+  if (!store.profile) { store.profile = { name: draft.name, avatar: draft.avatar }; store.profileSynced = 0; save(); paintMe(); }
+  if (draft?.first) firstHelp(250);
+});
+function paintMe() {
+  const p = store.profile || {};
+  $('setName').textContent = p.name || 'No name yet';
+  const who = store.priv?.real || p.name;   // your own initials on your own phone
+  $('setAv').innerHTML = avatarHTML(who, p.avatar);
+  $('meAv').innerHTML = avatarHTML(who, p.avatar);
+  $('bMe').setAttribute('aria-label', p.name ? `Menu. Playing as ${p.name}` : 'Menu');
+}
+$('bEditMe').onclick = () => { $('dMenu').close(); openName(false); };
+// each game's "How to play", once, the first time you open that game
+function firstHelp(ms) {
+  if (!G.id || !G.help) return false;
+  const gs = gstate(G.id); if (gs.seenHelp) return false;
+  gs.seenHelp = 1; save(); setTimeout(G.help, ms); return true;
+}
+
+// ---------- the header's date line greets you on launch ----------
+let greeting = false;
+function greet() {   // "Playing as …" for three seconds, then the date
+  const n = store.profile?.name, s = $('sub');
+  if (!n || greeting || !s || !G.paintSub) return;
+  greeting = true; s.innerHTML = `Playing as <b>${esc(n)}</b>`;
+  setTimeout(() => { s.classList.add('fade'); setTimeout(() => { greeting = false; G.paintSub(); s.classList.remove('fade'); }, 320); }, 3000);
+}
+
+// ---------- share the app ----------
+const shareApp = async () => {
+  let url = APP_URL; try { if (window.top === window && /^https?:/.test(location.protocol) && !/localhost/.test(location.host)) url = location.origin + location.pathname.replace(/index\.html$/, ''); } catch {}
+  if (online() && store.auth?.uid && store.profileSynced) url += (url.includes('?') ? '&' : '?') + 'ref=' + store.auth.uid;
+  const data = { title: BRAND, text: G.invite || `Play today’s puzzles with me on ${BRAND}.`, url };
+  if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(`${data.text} ${url}`); toast('Link copied'); } catch { toast(url, 4000); }
+};
+
+// ---------- recovery words: five words bring your player back after a reinstall ----------
+const rnd = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+function ensureRecovery() {
+  if (store.profile && !store.recovery) { store.recovery = { code: Array.from({ length: 5 }, () => WORDS[rnd(WORDS.length)]).join(' '), synced: 0 }; save(); }
+}
+async function syncRecovery() {
+  ensureRecovery(); const r = store.recovery;
+  if (!online() || !r || r.synced || !store.profileSynced) return;
+  try { await api('rpc/set_recovery', { method: 'POST', body: JSON.stringify({ code: r.code }) }); r.synced = 1; save(); } catch {}
+}
+function openRec() {
+  ensureRecovery(); if (!store.recovery) return;
+  store.recSeen = 1; save();
+  $('recGrid').innerHTML = store.recovery.code.split(' ').map(w => `<div>${[...w].map(c => `<span>${esc(c)}</span>`).join('')}</div>`).join('');
+  $('recGrid').setAttribute('aria-label', 'Your recovery words: ' + store.recovery.code);
+  show($('dRec')); syncRecovery();
+}
+$('recCopy').onclick = async () => {
+  const t = `${BRAND} recovery for ${store.profile?.name}: ${store.recovery.code}`;
+  try { await navigator.clipboard.writeText(t); toast('Copied'); } catch { toast(store.recovery.code, 5000); }
+};
+// your player as the server knows it: name, picture and this game's results (after a restore, or a move by the organiser)
+async function syncMe() {
+  if (!online() || !store.profile || !store.profileSynced || !store.auth?.uid) return;
+  try {
+    const [p] = (await api(`players?select=name,avatar&id=eq.${store.auth.uid}`)) || [];
+    if (p && (p.name !== store.profile.name || (p.avatar || '') !== (store.profile.avatar || ''))) {
+      if (p.name !== store.profile.name && store.recovery) store.recovery.synced = 0;   // moved to this phone: save this phone's words for it
+      store.profile = { name: p.name, avatar: p.avatar || '' }; save(); paintMe();
+    }
+    if (G.id && G.syncResults) G.syncResults((await api(`results?select=day,guesses,won,ms&player_id=eq.${store.auth.uid}&game=eq.${G.id}`)) || []);
+  } catch {}
+}
+$('nmBack').onclick = () => { $('rsErr').textContent = ''; show($('dRestore')); };
+const WHY = { name: 'No player has that name. Check the spelling.', nocode: 'That player never saved recovery words. Ask the organiser to restore you.',
+  code: 'Those words don’t match. Check the spelling and order.', locked: 'Too many tries. Wait 15 minutes, then try again.', same: 'You’re already playing as that name.' };
+$('rsGo').onclick = async () => {
+  const name = $('rsName').value.trim(), code = $('rsCode').value.toLowerCase().replace(/[^a-z]+/g, ' ').trim(), E = $('rsErr');
+  if (!name || code.split(' ').length !== 5) { E.textContent = 'Enter your player name and all five words.'; return; }
+  if (!online()) { E.textContent = 'Restoring needs the shared leaderboard.'; return; }
+  const B = $('rsGo'); B.disabled = true; B.textContent = 'Restoring…'; E.textContent = '';
+  try {
+    const r = await api('rpc/restore_player', { method: 'POST', body: JSON.stringify({ p_name: name, p_code: code }) });
+    if (!r?.ok) { E.textContent = WHY[r?.why] || 'That didn’t work. Try again.'; return; }
+    Object.assign(store, { profile: { name: r.name, avatar: r.avatar || '' }, profileSynced: 1, priv: { real: r.real_name || '' }, privSynced: 1,
+      askedPriv: 1, recSeen: 1, recovery: { code, synced: 1 } });
+    if (G.id) gstate(G.id).seenHelp = 1;
+    save(); $('dRestore').close(); $('dName').close();
+    await syncMe(); paintMe(); G.render?.(); checkAdmin();
+    toast(`Welcome back, ${r.name}`, 2400);
+  } catch { E.textContent = 'Couldn’t reach the leaderboard. Check your connection.'; }
+  finally { B.disabled = false; B.textContent = 'Restore'; }
+};
+
+// ---------- admin ----------
+async function checkAdmin() {
+  if (!online() || !store.auth?.uid) return;
+  try { const r = await api('admins?select=id'); store.isAdmin = !!r?.length; save(); } catch {}
+  $('adRow').hidden = !store.isAdmin;
+}
+async function lookupReferrer() {  // turn a referral code into the referrer's player name
+  if (!online() || !store.refId || store.refName || store.profile) return;
+  try { const r = await api('players?select=name&id=eq.' + store.refId); if (r?.[0]) { store.refName = r[0].name; save(); } } catch {}
+}
+$('bAdmin').onclick = () => { $('dSet').close(); show($('dAdmin')); drawAdmin(); };
+async function drawAdmin() {
+  const L = $('adList'); L.innerHTML = '<li class="note">Loading…</li>'; $('adNote').textContent = '';
+  try {
+    const [pl, pv, rs, ad] = await Promise.all([api('players?select=id,name,avatar,created_at&order=created_at.desc'),
+      api('private_profiles?select=id,real_name,referred_by,referrer_id'), api('results?select=player_id,won,day&limit=50000'),
+      api('admins?select=id').catch(() => [])]);
+    const ADM = new Set((ad || []).map(a => a.id)); ADM.add(store.auth?.uid);
+    const P = Object.fromEntries(pl.map(p => [p.id, p])), V = Object.fromEntries(pv.map(v => [v.id, v])), N = {}, refs = {};
+    for (const r of rs) { const g = N[r.player_id] ||= { n: 0, w: 0, last: 0 }; g.n++; g.w += r.won; g.last = Math.max(g.last, r.day); }
+    for (const v of pv) if (v.referrer_id) refs[v.referrer_id] = (refs[v.referrer_id] || 0) + 1;
+    const today = dayIndex();
+    $('adSum').innerHTML = `<span><b>${pl.length}</b> players</span><span><b>${new Set(rs.filter(r => r.day === today).map(r => r.player_id)).size}</b> played today</span><span><b>${pv.filter(v => v.referrer_id || v.referred_by).length}</b> referred</span>`;
+    L.innerHTML = pl.map(p => { const v = V[p.id] || {}, g = N[p.id] || { n: 0, w: 0 };
+      const by = v.referrer_id && P[v.referrer_id] ? P[v.referrer_id].name + (v.referred_by && v.referred_by !== P[v.referrer_id].name ? ` (“${v.referred_by}”)` : ' (link)') : (v.referred_by || '–');
+      return `<li><span class="av">${avatarHTML(p.name, p.avatar)}</span><span class="nm">${esc(p.name)}</span>
+        ${p.id === store.auth?.uid ? '<span class="tag">You · admin</span>' : ADM.has(p.id) ? '<span class="tag">Admin</span>' : `<button class="rm" data-rm="${esc(p.id)}" data-nm="${esc(p.name)}">Remove</button>`}
+        <dl><dt>Real name</dt><dd>${esc(v.real_name || '–')}</dd><dt>Referred by</dt><dd>${esc(by)}</dd>
+        <dt>Brought in</dt><dd>${refs[p.id] || 0} player${refs[p.id] === 1 ? '' : 's'}</dd>
+        <dt>Games</dt><dd>${g.n} played, ${g.w} won</dd><dt>Joined</dt><dd>${esc(new Date(p.created_at).toLocaleDateString())}</dd></dl></li>`; }).join('');
+    $('adNote').textContent = 'Remove deletes a player with all their results.';
+  } catch { L.innerHTML = ''; $('adNote').textContent = 'Couldn’t load players. Check your connection.'; }
+}
+$('adList').onclick = async e => {
+  const b = e.target.closest('[data-rm]'); if (!b) return;
+  if (b.dataset.rm === store.auth?.uid) return;   // never remove yourself
+  if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap again to remove'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Remove'; }, 6000); return; }
+  b.disabled = true; b.textContent = 'Removing…';
+  try {
+    const gone = await api('players?id=eq.' + b.dataset.rm, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
+    if (gone?.length) { toast(b.dataset.nm + ' removed'); drawAdmin(); }
+    else { $('adNote').textContent = `${b.dataset.nm} wasn’t removed: the database didn’t accept this phone as an admin, or that player is an admin. Run the latest supabase.sql, then try again.`; b.disabled = false; b.textContent = 'Remove'; b.classList.remove('sure'); }
+  } catch { $('adNote').textContent = 'Couldn’t reach the database. Check your connection and try again.'; b.disabled = false; b.textContent = 'Remove'; b.classList.remove('sure'); }
+};
+
+// ---------- leaderboard: one per game, shaped by the game's G.lb ----------
+async function rankLine(el) {   // "Fearless Raccoon is 2nd today" on a results screen
+  const name = store.profile?.name || 'You';
+  if (!online() || !store.profile || !G.lb) return;
+  try {
+    await sendResult();
+    const rows = ((await api(`results?select=player_id,guesses,won,ms&game=eq.${G.id}&day=eq.${G.day()}`)) || []).sort(G.lb.order);
+    const i = rows.findIndex(r => r.player_id === myId());
+    if (i >= 0 && el.isConnected) el.textContent = `${name} is ${ord(i + 1)} today`;
+  } catch {}
+}
+let lbTab = 'today';
+document.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => { lbTab = b.dataset.lb; drawBoard(); });
+function openBoard() { show($('dBoard')); drawBoard(); }
+async function drawBoard() {
+  const L = G.lb;
+  document.querySelectorAll('[data-lb]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lb === lbTab));
+  const list = $('lbList'), note = $('lbNote'), day = G.day();
+  let rows, msg = '';
+  if (online()) {
+    list.innerHTML = '<li class="note" style="justify-content:center">Loading…</li>'; note.textContent = '';
+    try {
+      await sendResult();
+      const [players, res] = await Promise.all([api('players?select=id,name,avatar'),
+        api(lbTab === 'today' ? `results?select=player_id,guesses,won,ms&game=eq.${G.id}&day=eq.${day}` : `results?select=player_id,guesses,won,ms&game=eq.${G.id}&limit=20000`)]);
+      const P = Object.fromEntries((players || []).map(p => [p.id, p]));
+      if (lbTab === 'today') rows = (res || []).filter(r => P[r.player_id]).map(r => ({ ...r, id: r.player_id, name: P[r.player_id].name, avatar: P[r.player_id].avatar }));
+      else {
+        const A = {};
+        for (const r of res || []) { const a = A[r.player_id] ||= { id: r.player_id, played: 0, wins: 0, g: 0, t: 0, tn: 0 };
+          a.played++; if (r.won) { a.wins++; a.g += r.guesses; if (r.ms != null) { a.t += r.ms; a.tn++; } } }
+        rows = Object.values(A).filter(a => P[a.id]).map(a => ({ ...a, name: P[a.id].name, avatar: P[a.id].avatar, avg: a.wins ? a.g / a.wins : null, avgMs: a.tn ? a.t / a.tn : null }));
+      }
+    } catch { rows = L.localRows(lbTab, myId()); msg = 'Couldn’t reach the leaderboard. Showing this phone only.'; }
+  } else { rows = L.localRows(lbTab, myId()); msg = 'Only this phone is shown until the shared leaderboard is connected.'; }
+  const me = myId(), row = (r, i, nm, sub, sc) => `<span class="rk">${i + 1}</span><span class="av">${avatarHTML(r.name, r.avatar)}</span><span class="nm">${esc(nm)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="sc">${esc(sc)}</span>`;
+  const sub = r => lbTab === 'today' ? '' : L.allSub(r);
+  const sc = r => lbTab === 'today' ? L.todayScore(r) : L.allScore(r);
+  if (lbTab === 'today') {
+    rows.sort(L.order);
+    if (!rows.length) msg = (L.unfinished() ? L.joinMsg : 'No results yet today.') + (msg ? ' ' + msg : '');
+    else if (L.unfinished()) msg = L.addMsg + (msg ? ' ' + msg : '');
+  } else {
+    rows.sort(L.allOrder);
+    if (!rows.length) msg = 'No games yet.' + (msg ? ' ' + msg : '');
+  }
+  list.innerHTML = rows.map((r, i) => `<li class="${r.id === me ? 'me' : ''}">${row(r, i, r.name, sub(r), sc(r))}</li>`).join('');
+  const mi = rows.findIndex(r => r.id === me);
+  $('lbMe').innerHTML = mi >= 0 && rows.length > 6 ? `<div class="pin">${row(rows[mi], mi, 'You', '', sc(rows[mi]))}</div>` : '';
+  note.textContent = (lbTab === 'today' ? L.todayNote : L.allNote) + msg;
+}
+
+// ---------- theme ----------
+function applyTheme() {
+  const t = store.settings?.theme || 'auto', r = document.documentElement;
+  if (t === 'auto') { if (r.dataset.ff) { delete r.dataset.theme; delete r.dataset.ff; } } else { r.dataset.theme = t; r.dataset.ff = 1; }
+  document.querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-pressed', b.dataset.th === t));
+  const dark = t === 'dark' || (t === 'auto' && (r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches)));
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = dark ? '#0d0d0f' : '#fafaf8');
+}
+document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { (store.settings ||= {}).theme = b.dataset.th; save(); applyTheme(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme());
+
+// ---------- install on your phone ----------
+let deferred;
+const SV = d => `<span class="glyph"><svg viewBox="0 0 24 24">${d}</svg></span>`;
+const GL = { share: SV('<path d="M12 15V3m0 0L8 7m4-4 4 4M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/>'), dots: SV('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'),
+  kebab: SV('<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>'), plus: SV('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>'),
+  inst: SV('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 8v6m-3-3 3 3 3-3M8 21h8"/>') };
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const canInstall = () => /^https?:/.test(location.protocol) && window.top === window && !isStandalone();
+function installSteps() {
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (deferred) return { lede: `Your browser can install ${BRAND} in one tap.`, go: 'Install', steps: [['Tap <b>Install</b> below', 'Then confirm in the box that appears'], [`Find ${BRAND} on your Home Screen`, 'Open it from there from now on']] };
+  if (ios && /CriOS|FxiOS|EdgiOS/.test(ua)) return { steps: [[`Tap ${GL.share} <b>Share</b> in the address bar`, 'It may be under the ' + GL.dots + ' menu'], [`Choose ${GL.plus} <b>Add to Home Screen</b>`, 'Tap <b>View More</b> if you don’t see it'], ['Tap <b>Add</b>', `${BRAND} appears with your other apps`]] };
+  if (ios) return { steps: [[`Tap ${GL.share} <b>Share</b>`, `On newer iPhones, tap ${GL.dots} or ☰ in the address bar first`], [`Scroll down and tap ${GL.plus} <b>Add to Home Screen</b>`, 'Tap <b>View More</b> if you don’t see it'], ['Keep <b>Open as Web App</b> on, then tap <b>Add</b>', `${BRAND} appears with your other apps`]] };
+  if (/Android/.test(ua)) return { steps: [[`Tap ${GL.kebab} in the top corner of the browser`], [`Choose <b>Add to Home screen</b> or <b>Install app</b>`], ['Tap <b>Install</b>', `${BRAND} appears with your other apps`]] };
+  return { lede: 'On a computer, you can install it as a desktop app.', steps: [[`In Chrome or Edge, click ${GL.inst} in the address bar`, 'Or open the browser menu and choose Install'], ['In Safari on a Mac, choose <b>File → Add to Dock</b>'], ['On your phone, open this same page to add it there']] };
+}
+function openInstall() {
+  const c = installSteps();
+  $('instLede').textContent = c.lede || 'Add it to your Home Screen and it opens like an app, full screen, one tap away.';
+  $('instSteps').innerHTML = c.steps.map(([a, b]) => `<li><div>${a}${b ? `<small>${b}</small>` : ''}</div></li>`).join('');
+  $('instGo').textContent = c.go || 'Got it';
+  show($('dInst'));
+}
+$('instGo').onclick = async () => {
+  if (deferred) { deferred.prompt(); try { await deferred.userChoice; } catch {} deferred = null; }
+  $('dInst').close();
+};
+$('bHow').onclick = () => { $('dSet').close(); openInstall(); };
+// after your first game: your recovery words once, then (after a win) how to install
+function maybeTip() {
+  setTimeout(() => {
+    if (!document.querySelector('dialog[open]') && store.profile && !store.recSeen && G.finishedAny?.()) { openRec(); return; }
+    if (store.installTipShown || !canInstall() || document.querySelector('dialog[open]') || !G.wonAny?.()) return;
+    store.installTipShown = 1; save(); openInstall();
+  }, 350);
+}
+$('dBoard').addEventListener('close', maybeTip);
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
+addEventListener('appinstalled', () => { store.installTipShown = 1; save(); });
+if (isStandalone()) { document.documentElement.classList.add('app'); $('instTxt').textContent = `Installed. ${BRAND} works offline too.`; $('bHow').hidden = true; }
+
+// ---------- menu and settings, with the game's own rows ----------
+const ICON = {
+  board: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+  mode: '<path d="M3 7h12l-3-3M21 17H9l3 3"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .8c0 1.8-2.5 2.2-2.5 4"/><path d="M12 17.2h.01"/>',
+  share: '<path d="M12 15V3m0 0L8 7m4-4 4 4M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/>',
+  rec: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2"/>',
+  settings: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+};
+function buildMenu() {
+  const items = [...(G.lb ? [{ go: 'board', label: 'Leaderboard' }] : []), ...(G.menu || []),
+    { go: 'share', label: `Share ${BRAND}` }, { go: 'rec', label: 'Recovery words' }, { go: 'settings', label: 'Settings' }];
+  $('menuList').innerHTML = items.map(i => `<li><button data-go="${i.go}"${i.id ? ` id="${i.id}"` : ''}><svg viewBox="0 0 24 24">${ICON[i.icon || i.go]}</svg>${i.label}</button></li>`).join('');
+  $('setGame').innerHTML = G.settingsHTML || '';
+  $('setFine').textContent = `${G.credits ? G.credits + ' ' : ''}Type: Inter and Newsreader (SIL Open Font License). Your stats are saved on this device. Daily results, your player name and picture go to the shared leaderboard; your real name and who referred you are visible only to the organiser. Version ${SUITE.version}.`;
+  const bk = $('bk'); if (bk && hubOn()) { bk.hidden = false; bk.closest('header')?.classList.add('withbk'); }
+}
+$('bMe').onclick = () => show($('dMenu'));
+$('dMenu').addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  $('dMenu').close();
+  const core = { board: openBoard, settings: () => show($('dSet')), share: shareApp, rec: openRec };
+  (core[b.dataset.go] || (() => G.onMenu?.(b.dataset.go)))();
+});
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && G.staleDay?.()) boot(); });
+
+// ---------- start ----------
+function boot(data) {
+  store = migrate(data && (data.g || data.daily) ? data : load());
+  G.boot?.();
+  $('adRow').hidden = !store.isAdmin;
+  applyTheme(); save();
+  setTimeout(sendResult, 1500);
+  paintMe();
+  lookupReferrer(); setTimeout(checkAdmin, 2000);
+  setTimeout(() => syncMe().then(syncRecovery), 1800);
+  const later = (f, ms) => (window.splashDone || Promise.resolve()).then(() => setTimeout(f, ms));
+  later(greet, 150);
+  if (!store.profile) later(() => openName(true), 250);
+  else if (!store.priv && !store.askedPriv) { store.askedPriv = 1; save(); later(() => openName(false), 250); }
+  else if (G.id && !gstate(G.id).seenHelp && G.help) { gstate(G.id).seenHelp = 1; save(); later(G.help, 250); }
+  else if (G.resume) later(G.resume, 350);
+}
+function start(game) {
+  G = game;
+  buildMenu();
+  const hot = window.claude?.hot;
+  hot?.snapshot?.(() => store);
+  hot?.ready ? hot.ready(boot) : boot(hot?.data);
+  if ('serviceWorker' in navigator && /^https?:/.test(location.protocol) && window.top === window)
+    navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT }).catch(() => {});
+}
+
+window.Core = { $, esc, ord, fmtTime, toast, show, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
+  maybeTip, markPlayed, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
+}
