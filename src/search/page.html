@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" data-root="{{ROOT}}">
+<head>
+<meta charset="utf-8">
+<title>Search</title>
+<meta name="description" content="A daily word search with a theme: trace the hidden words until every letter is used.">
+<!--@ shared/head.html -->
+<style>
+<!--@ shared/fonts.css -->
+<!--@ shared/base.css -->
+<!--@ search/game.css -->
+</style>
+</head>
+<body>
+<header>
+ <div class="hl"><a class="bk" id="bk" href="{{ROOT}}" aria-label="All games" hidden><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a><div style="flex:none"><h1>Search</h1><div class="sub" id="sub"></div></div></div>
+ <button class="me" id="bMe" aria-label="Menu"><span class="av" id="meAv"></span></button>
+</header>
+<div class="theme"><span>Today’s theme</span><b id="clue"></b></div>
+<p class="trace" id="trace" aria-live="polite"></p>
+<main><svg id="sb" role="application" aria-label="Letter grid"></svg></main>
+<div class="sfoot"><p class="count" id="count"></p><button class="btn alt" id="bHint">Hint</button></div>
+
+<dialog id="dHelp" class="full" aria-labelledby="hpH"><div class="dc">
+ <div class="dh"><h2 id="hpH">How to play</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <p>Find the words that fit today’s theme. Drag through touching letters, across, down or diagonally, and let go to check the word. You can also tap the letters one by one, then tap the last one again.</p>
+ <div class="ex" id="hpEx"></div>
+ <p>One word names the theme and stretches from one side of the grid to the other. When you’ve found every word, every letter will be used.</p>
+ <p>Stuck? <b>Hint</b> rings the letters of a word you haven’t found. Hints are counted, so the leaderboard rewards finding words yourself.</p>
+ <p class="fine">A new puzzle arrives at midnight. Practice, in the menu, replays earlier puzzles.</p>
+</div></dialog>
+
+<dialog id="dStats" class="full" aria-label="Results"><div class="dc">
+ <div class="dh"><p class="cap" id="stCap"></p><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <section class="word search" id="stWord" hidden aria-live="polite">
+  <svg class="thumb" id="wcThumb" aria-hidden="true"></svg>
+  <div><h2 class="wn" id="wcWord"></h2><p class="wp"><span id="wcSub"></span><span></span></p></div>
+ </section>
+ <h2 class="big" id="stTitle">Statistics</h2>
+ <div class="stats" id="stNums"></div>
+ <div id="stEnd"></div>
+ <textarea id="stCopy" rows="8" readonly hidden aria-label="Result to copy"></textarea>
+</div></dialog>
+
+<!--@ shared/dialogs.html -->
+
+<script><!--@ shared/words.js --></script>
+<script><!--@ shared/suite.js --></script>
+<script><!--@ shared/core.js --></script>
+<script><!--@ search/puzzles.js --></script>
+<script><!--@ search/game.js --></script>
+</body>
+</html>

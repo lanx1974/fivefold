@@ -21,6 +21,7 @@ Edit the files in `src/`, then run `node build.js`. It assembles each page as on
 | `src/hub/` | `index.html` | the Elevenses hub: one card per game |
 | `src/fivefold/` | `games/fivefold/index.html` | Fivefold itself |
 | `src/groups/` | `games/groups/index.html` | Groups: sixteen words, four hidden groups of four, four mistakes allowed. The daily puzzles are written by hand in `puzzles.js` (puzzle 1 is 18 December 2026); add new ones to the end of `LIST`, or the list starts again from the top after the last |
+| `src/search/` | `games/search/index.html` | Search: a themed word search. Trace the theme's words through touching letters until all 48 are used; one word names the theme and runs edge to edge. Themes are written by hand in `tools/search-themes.js`; `node tools/search-gen.js` lays them out (a few minutes) and writes `src/search/puzzles.js`. Puzzle 1 is 18 December 2026 |
 | `src/path/` | `games/path/index.html` | Path: one line from 1 through every number, filling every square. `puzzle.js` makes each day's puzzle from the day number, so everyone gets the same one with exactly one answer: 5 × 5 to 7 × 7 through the week (`WEEK` sets size and how many numbers show) |
 
 Each game is a folder in `src/` with `page.html`, `game.css` and `game.js`; `build.js` finds it automatically.
@@ -67,3 +68,7 @@ bcrypt hash; five wrong tries lock that name for 15 minutes.
 Someone who never saved their words: ask them to open Fivefold, pick any name, and tell you it. Then in
 Supabase → SQL Editor run `select public.move_player('Their Old Name', 'The New Name');` and ask them to
 close and reopen the app.
+
+## Later
+- **Groups difficulty:** the first 40 puzzles play too easy. Rewrite them with more misdirection: more words
+  that fit two groups, harder wordplay groups, and categories that hide behind ordinary meanings.
