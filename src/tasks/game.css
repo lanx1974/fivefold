@@ -188,3 +188,9 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 .joinf{max-width:440px;margin:0 auto;padding-top:24px}
 .joinf .inp{text-transform:uppercase;letter-spacing:4px;font-size:20px;text-align:center}
 .mgl .nkin{display:block;margin-top:6px;height:40px;font-size:15px;padding:0 12px;width:100%;max-width:240px}
+/* the timeline: a light line down the left, a dot at each section; Active's dot is filled, it's now */
+.tl{position:relative;padding-left:22px}
+.tl::before{content:'';position:absolute;left:5px;top:30px;bottom:6px;width:2px;border-radius:1px;background:light-dark(#dcdce0,#2c2c31)}
+.tl .fh{position:relative}
+.tl .fh::before{content:'';position:absolute;left:-22px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px light-dark(#c8c8cd,#3a3a40)}
+.tl .fh[data-sec=active]::before{background:var(--a-tasks);box-shadow:0 0 0 3px var(--bg)}

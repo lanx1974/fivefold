@@ -148,7 +148,8 @@ function paint(msg) {
     + (member && tasks.length ? `<div class="tabs view" role="group" aria-label="Show"><button data-v="mine" aria-pressed="${!all}">Mine</button><button data-v="all" aria-pressed="${all}">Everyone</button></div>` : '')
     + (!tasks.length ? `<div class="fempty"><b>No chores yet</b>${admin() ? 'Add some under Manage.' : 'The organiser hasn’t added any.'}</div>`
       : !shown.length ? `<div class="fempty"><b>Nothing for you right now</b>The rest ${hidden > 1 ? 'are' : 'is'} someone else’s or done. <button class="link" data-v="all">See everyone’s</button></div>`
-      : sec('active', 'Active', 'Points now') + sec('pending', 'Up next', 'Opens later') + sec('expired', 'Closed for today', 'Back tomorrow')
+      // a timeline, top to bottom: what's been missed, what's on now, what's coming; then what's done
+      : (by.expired.length + by.active.length + by.pending.length ? `<div class="tl">${sec('expired', 'Missed for today', 'Back tomorrow') + sec('active', 'Active', 'Points now') + sec('pending', 'Up next', 'Opens later')}</div>` : '')
         + sec('done', 'Done', all ? `${by.done.length} of ${tasks.length}` : `${by.done.length} by you`))
     + scores() + (member ? nickRow(g) : '');
 }
