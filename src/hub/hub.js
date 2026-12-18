@@ -41,7 +41,7 @@ function drawFront() {
   const today = C.dayIndex(), live = SUITE.games.filter(g => g.live), S = C.store();
   const solved = live.filter(g => { const t = S.g?.[g.id]?.today; return t && t.day === today && t.done; }).length, streak = C.suiteStreak(), gs = S.groupSum;
   const dots = live.map(g => { const t = S.g?.[g.id]?.today, done = t && t.day === today && t.done; return `<i style="background:var(--a-${g.id});opacity:${done ? 1 : .3}"></i>`; }).join('');
-  const gtext = !gs ? 'Chores and points with your group' : `${gs.n === 1 ? '1 group' : gs.n + ' groups'}${gs.total ? ' · ' + (gs.left ? `${gs.left} chore${gs.left > 1 ? 's' : ''} left` : 'all chores done') : ''}${gs.mine ? ` · ${gs.mine} yours` : ''}`;
+  const gtext = !gs ? 'Tasks, habits and points, alone or together' : `${gs.n === 1 ? '1 group' : gs.n + ' groups'}${gs.total ? ' · ' + (gs.left ? `${gs.left} to do` : 'all done') : ''}${gs.mine ? ` · ${gs.mine} yours` : ''}`;
   $('cards').innerHTML = `<a class="tile2" href="#puzzles" id="tPuzzles"><span class="dots" aria-hidden="true">${dots}</span><span><span class="nm">Puzzles</span><span class="ds">${solved} of ${live.length} solved today${streak ? ` · ${streak}-day streak` : ''}</span></span><span class="go" aria-hidden="true">›</span></a>`
     + `<a class="tile2" href="games/tasks/" id="tGroups"><span class="mk" style="background:var(--t-tasks)"><svg viewBox="0 0 24 24" aria-hidden="true">${PEOPLE('var(--a-tasks)')}</svg></span><span><span class="nm">Groups</span><span class="ds">${esc(gtext)}</span></span><span class="go" aria-hidden="true">›</span></a>`;
 }

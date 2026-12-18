@@ -194,3 +194,18 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 .tl .fh{position:relative}
 .tl .fh::before{content:'';position:absolute;left:-22px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px light-dark(#c8c8cd,#3a3a40)}
 .tl .fh[data-sec=active]::before{background:var(--a-tasks);box-shadow:0 0 0 3px var(--bg)}
+/* a group of one: the streak and the week */
+.streak{display:flex;align-items:baseline;gap:10px;padding:16px 18px;border-radius:20px;background:var(--card)}
+.streak b{font-size:40px;font-weight:700;letter-spacing:-1px;line-height:1;color:var(--a-tasks)}
+.streak span{font-size:15px;color:var(--soft)}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.wk>div{display:flex;flex-direction:column;align-items:center;gap:6px}
+.wk small{font-size:12px;color:var(--soft);font-weight:500}
+.wd{position:relative;width:100%;aspect-ratio:1;border-radius:12px;background:var(--key);overflow:hidden;display:grid;place-items:center}
+.wd i{position:absolute;left:0;right:0;bottom:0;background:var(--a-tasks);opacity:.35}
+.wd svg{position:relative;width:60%;height:60%;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.wd:has(svg) i{opacity:1}
+.wd.now{box-shadow:inset 0 0 0 2px var(--ink)}
+.wd.later{background:none;box-shadow:inset 0 0 0 1px var(--line)}
+.seg.words{display:grid;grid-template-columns:repeat(5,1fr)}
+#mg .seg.words button{padding:6px 0;font-size:14px;min-width:0}

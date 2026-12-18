@@ -64,7 +64,7 @@ async function load() {
   if (!C.online()) { D = null; return paint('Groups needs the internet.'); }
   try {
     const [groups, members, tasks, done, notes, claims] = await Promise.all([
-      C.api('groups?select=id,name&order=created_at'),
+      C.api('groups?select=id,name,word&order=created_at'),
       C.api('group_members?select=group_id,player_id,nickname'),
       C.api('tasks?select=id,group_id,name,points,every,active,sort,created_at,removed_at,assigned_to,instructions,opens,closes,links&order=sort,created_at'),
       C.api(`task_done?select=task_id,period,player_id,points,done_at,outside&period=gte.${monday()}`),
@@ -75,6 +75,8 @@ async function load() {
     if (view === 'group' && !D.groups.some(g => g.id === gid)) { view = 'list'; history.replaceState(null, '', location.pathname); }   // gone, or not yours
     if (!D.groups.some(g => g.id === gid)) gid = [fst().g, ...mine.map(g => g.id), D.groups[0]?.id].find(id => D.groups.some(g => g.id === id)) || null;
     if (view === 'group' && gid) D.totals = (await C.api('rpc/task_totals', { method: 'POST', body: JSON.stringify({ g: gid }) })) || [];
+    // on your own, the last few months of what you did, for the streak
+    if (view === 'group' && gid && solo()) D.hist = (await C.api(`task_done?select=task_id,period&player_id=eq.${me()}&period=gte.${dayAdd(ukDay(), -120)}`)) || [];
     await needPlayers([...D.members, ...D.done, ...D.notes, ...D.claims, ...D.totals].map(x => x.player_id));
     paint();
     if ($('dChore').open && !editing) drawChore();   // never redraw over the edit form
@@ -84,6 +86,14 @@ async function needPlayers(list) {
   const ids = [...new Set(list)].filter(id => id && !D.players[id]);
   if (ids.length) for (const p of (await C.api(`players?select=id,name,avatar&id=in.(${ids.join(',')})`)) || []) D.players[p.id] = p;
 }
+// what a group calls its list: Tasks unless its organiser picked another word
+const WORDS = { tasks: ['task', 'tasks', 'e.g. Walk the dog'], chores: ['chore', 'chores', 'e.g. Walk the dog'], jobs: ['job', 'jobs', 'e.g. Empty the dishwasher'],
+  habits: ['habit', 'habits', 'e.g. Read for 20 minutes'], routines: ['routine', 'routines', 'e.g. Morning stretch'] };
+const wd = (g = gid) => WORDS[D?.groups.find(x => x.id === g)?.word] || WORDS.tasks;
+const w1 = g => wd(g)[0], wN = g => wd(g)[1], cap = s => s[0].toUpperCase() + s.slice(1);
+const nW = (n, g) => `${n} ${n === 1 ? w1(g) : wN(g)}`;
+// a group of one: no one to share with, so no Mine/Everyone, turns or scoreboard; streaks and a week grid instead
+const solo = (g = gid) => { const ms = D.members.filter(m => m.group_id === g); return ms.length === 1 && ms[0].player_id === me(); };
 // what someone is called here: their nickname in this group if they have one, else their player name
 const nameIn = (id, g = gid) => D.members.find(m => m.group_id === g && m.player_id === id)?.nickname || D.players[id]?.name || 'Someone';
 const who = (id, g) => id === me() ? 'You' : nameIn(id, g);
@@ -114,12 +124,12 @@ function paint(msg) {
   const live = id => D.tasks.filter(t => t.group_id === id && t.active && !t.removed_at), mineG = D.groups.filter(x => inGroup(x.id) || admin());
   const left = mineG.reduce((n, x) => n + live(x.id).filter(t => !doneOf(t)).length, 0), gt = g && live(g.id);
   $('fProg').textContent = g ? (gt.length ? `${gt.filter(doneOf).length} of ${gt.length} done` : '')
-    : mineG.length ? `${mineG.length} group${mineG.length > 1 ? 's' : ''} · ${left ? `${left} chore${left > 1 ? 's' : ''} left` : 'all chores done'}` : '';
+    : mineG.length ? `${mineG.length} group${mineG.length > 1 ? 's' : ''} · ${left ? `${left} to do` : 'all done'}` : '';
   backTo(g ? 'list' : 'front');
   if (!g) return paintList(F);
   const member = inGroup(gid), tasks = D.tasks.filter(t => t.group_id === gid && t.active);
   // Mine (the default): chores that are yours or anyone's, and what you've done. Everyone: the whole group.
-  const all = fst().all === 1 || !member;
+  const one = solo(), all = fst().all === 1 || !member || one;
   const visible = t => { if (all) return true; const d = doneOf(t); if (d) return d.player_id === me(); const o = ownerOf(t); return !o || o.id === me(); };
   const shown = tasks.filter(visible), hidden = tasks.length - shown.length;
   // sections by time window: active (points now), up next (opens later), closed for today, then done
@@ -144,14 +154,14 @@ function paint(msg) {
     return `<li class="chore${d ? ' got' : ''}${shut ? ' shut' : ''}" data-t="${esc(t.id)}" tabindex="0" aria-label="${esc(t.name)}: open">${admin() ? `<span class="grip" aria-label="Drag to reorder">${GRIP}</span>` : ''}<span class="ct"><b>${esc(t.name)}</b><small>${pts(d ? d.points : t.points)}${t.every === 'week' ? ' · once a week' : ''}${!d && t.opens ? ` · <span class="win${inWin(t) ? '' : ' shut'}">${span(t)}</span>` : ''}${o && o.id === me() ? ' · <span class="mine">yours</span>' : ''}${n ? ` <span class="nn" aria-label="${n} note${n > 1 ? 's' : ''}">${NOTE}${n > 1 ? n : ''}</span>` : ''}</small></span>${right}</li>`;
   }
   F.innerHTML = ''
-    + (!member ? `<p class="note" style="text-align:left">You’re not in this group, so you can see it but not log chores. ${admin() ? 'Add yourself under Manage.' : ''}</p>` : '')
-    + (member && tasks.length ? `<div class="tabs view" role="group" aria-label="Show"><button data-v="mine" aria-pressed="${!all}">Mine</button><button data-v="all" aria-pressed="${all}">Everyone</button></div>` : '')
-    + (!tasks.length ? `<div class="fempty"><b>No chores yet</b>${admin() ? 'Add some under Manage.' : 'The organiser hasn’t added any.'}</div>`
+    + (!member ? `<p class="note" style="text-align:left">You’re not in this group, so you can see it but not log ${wN()}. ${admin() ? 'Add yourself under Manage.' : ''}</p>` : '')
+    + (member && tasks.length && !one ? `<div class="tabs view" role="group" aria-label="Show"><button data-v="mine" aria-pressed="${!all}">Mine</button><button data-v="all" aria-pressed="${all}">Everyone</button></div>` : '')
+    + (!tasks.length ? `<div class="fempty"><b>No ${wN()} yet</b>${admin() ? 'Add some under Manage.' : 'The organiser hasn’t added any.'}</div>`
       : !shown.length ? `<div class="fempty"><b>Nothing for you right now</b>The rest ${hidden > 1 ? 'are' : 'is'} someone else’s or done. <button class="link" data-v="all">See everyone’s</button></div>`
       // a timeline, top to bottom: what's been missed, what's on now, what's coming; then what's done
       : (by.expired.length + by.active.length + by.pending.length ? `<div class="tl">${sec('expired', 'Missed for today', 'Back tomorrow') + sec('active', 'Active', 'Points now') + sec('pending', 'Up next', 'Opens later')}</div>` : '')
         + sec('done', 'Done', all ? `${by.done.length} of ${tasks.length}` : `${by.done.length} by you`))
-    + scores() + (member ? nickRow(g) : '');
+    + (one ? streaks() : scores() + (member ? nickRow(g) : ''));
 }
 // the Groups homepage: every group you're in, with how its chores stand today
 function paintList(F) {
@@ -161,7 +171,7 @@ function paintList(F) {
   F.innerHTML = `<ul class="glist">${gs.map(g => {
     const ts = D.tasks.filter(t => t.group_id === g.id && t.active && !t.removed_at), left = ts.filter(t => !doneOf(t)), mine = left.filter(t => ownerOf(t)?.id === me()).length;
     const ms = D.members.filter(m => m.group_id === g.id).map(m => D.players[m.player_id]).filter(Boolean);
-    const st = !ts.length ? 'No chores yet' : left.length ? `${left.length} of ${ts.length} chore${ts.length > 1 ? 's' : ''} left` : 'All chores done';
+    const st = !ts.length ? `No ${wN(g.id)} yet` : left.length ? `${left.length} of ${nW(ts.length, g.id)} left` : `All ${wN(g.id)} done`;
     return `<li><a class="gcard" href="#g=${esc(g.id)}"><span class="gt"><b>${esc(g.name)}</b><small>${st}${mine ? ` · <span class="mine">${mine} yours</span>` : ''}${inGroup(g.id) ? '' : ' · you’re not in it'}</small></span>
       <span class="avs">${ms.slice(0, 5).map(p => `<span class="av">${av(p.id, g.id)}</span>`).join('')}${ms.length > 5 ? `<span class="av more">+${ms.length - 5}</span>` : ''}</span>
       <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>`; }).join('')}</ul>` + jl;
@@ -209,6 +219,28 @@ function route() {   // the address says what to show
   if (D) paint(); load();
 }
 addEventListener('hashchange', () => { if (/^#g=/.test(location.hash)) fromList = true; else fromList = false; route(); });
+// days as YYYY-MM-DD, counted in UTC so clocks going forward or back never skip one
+const dayAdd = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+// a group of one: your streak (days in a row with every daily one done) and this week, a square a day
+function streaks() {
+  const ts = D.tasks.filter(t => t.group_id === gid && t.active && !t.removed_at), daily = ts.filter(t => t.every !== 'week'), weekly = ts.filter(t => t.every === 'week');
+  const hist = [...(D.hist || []), ...D.done.filter(d => d.player_id === me())];
+  const did = d => new Set(hist.filter(h => h.period === d && daily.some(t => t.id === h.task_id)).map(h => h.task_id)).size;
+  const need = d => daily.filter(t => (t.created_at || '').slice(0, 10) <= d).length;   // only what existed that day
+  const full = d => need(d) > 0 && did(d) >= need(d);
+  const today = ukDay();
+  let n = 0, d = full(today) ? today : dayAdd(today, -1);
+  for (let k = 0; k < 120; k++, d = dayAdd(d, -1)) { if (!need(d)) continue; if (!full(d)) break; n++; }   // a day with nothing set doesn't break it
+  const mon = monday(), wkPts = D.done.filter(x => x.player_id === me() && tG(x.task_id) === gid && x.period >= mon).reduce((a, x) => a + x.points, 0);
+  const cells = [...'MTWTFSS'].map((l, i) => { const day = dayAdd(mon, i), q = need(day), f = day > today || !q ? 0 : Math.min(1, did(day) / q);
+    return `<span class="wd${day === today ? ' now' : ''}${day > today ? ' later' : ''}" aria-label="${new Date(day + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'long', timeZone: 'UTC' })}: ${day > today ? 'to come' : q ? `${Math.min(did(day), q)} of ${q}` : 'nothing set'}"><i style="height:${Math.round(f * 100)}%"></i>${f === 1 ? TICK : ''}</span><small>${l}</small>`; });
+  const wd2 = weekly.filter(t => D.done.some(x => x.task_id === t.id && x.period === mon)).length;
+  return `<h2 class="fh">Your streak<span>Every daily ${w1()} done</span></h2>
+    <div class="streak"><b>${n}</b><span>day${n === 1 ? '' : 's'} in a row${n ? '' : ' so far'}</span></div>
+    <h2 class="fh">This week<span>${wkPts} point${wkPts === 1 ? '' : 's'}${weekly.length ? ` · weekly ${wd2} of ${weekly.length}` : ''}</span></h2>
+    <div class="wk">${cells.map(c => `<div>${c}</div>`).join('')}</div>`;
+}
+const tG = id => D.tasks.find(t => t.id === id)?.group_id;
 function scores() {
   const k = board === 'week' ? 'week' : 'total';
   const rows = D.members.filter(m => m.group_id === gid).map(m => ({ id: m.player_id, n: 0 }));
@@ -222,7 +254,7 @@ function scores() {
       return `<li${r.id === me() ? ' class="me"' : ''}><span class="rk">${rk}</span><span class="av">${av(r.id)}</span><span class="nm">${esc(nameIn(r.id))}${rk === 1 && r.n ? '<span class="crown" aria-label="leading">★</span>' : ''}</span><span class="sc"><b>${r.n}</b> pts</span></li>`; }).join('')}</ol>`;
 }
 // the admin's Manage button lives in a bar pinned to the foot of the screen, on the list and in each group
-function paintFoot() { const f = $('fFoot'); f.hidden = !admin(); if (admin() && !f.firstChild) f.innerHTML = '<button class="btn alt" id="bManage">Manage groups and chores</button>'; }
+function paintFoot() { const f = $('fFoot'); f.hidden = !admin(); if (admin() && !f.firstChild) f.innerHTML = '<button class="btn alt" id="bManage">Manage groups</button>'; }
 $('fFoot').onclick = e => { if (e.target.closest('#bManage')) openManage(); };
 
 $('fam').onclick = async e => {
@@ -268,7 +300,7 @@ async function saveNick(b) {
 $('fam').addEventListener('keydown', e => { if (e.target.id === 'nkIn' && e.key === 'Enter') { e.preventDefault(); $('nkGo')?.click(); } });
 function doneErr(err, t) {
   if (err.status === 409) return 'Someone’s already done that one';
-  if (err.status === 403) { const o = ownerOf(t); return o && o.id !== me() ? `That one’s ${nameIn(o.id, t.group_id)}’s ${o.claim ? turn(t) : often(t)}` : 'That chore is switched off'; }
+  if (err.status === 403) { const o = ownerOf(t); return o && o.id !== me() ? `That one’s ${nameIn(o.id, t.group_id)}’s ${o.claim ? turn(t) : often(t)}` : `That ${w1(t.group_id)} is switched off`; }
   return 'Couldn’t save. Check your connection.';
 }
 // Undo takes two presses: the first says what will happen, the second does it.
@@ -350,7 +382,7 @@ function drawChore() {
   const noteLi = n => `<li><span class="av">${av(n.player_id, t.group_id)}</span><span class="nb"><span class="nh"><b>${esc(who(n.player_id))}</b> <small>${esc(when(n.created_at))}</small></span>${esc(n.body)}</span>${n.player_id === me() || admin() ? `<button class="rm" data-dn="${esc(n.id)}">Delete</button>` : ''}</li>`;
   const now = period(t), past = (hist || []).filter(h => h.period !== now);
   $('chH').textContent = t.name;
-  $('ch').innerHTML = (editing === t.id ? '' : `<p class="chmeta"><span>${pts(t.points)} · ${t.every === 'week' ? 'once a week, Monday to Sunday' : 'every day'}${t.opens ? ', ' + span(t) : ''}${t.active ? '' : ' · switched off'}</span>${admin() ? `<button class="link" data-steps="edit">Edit chore</button>` : ''}</p>`) + `
+  $('ch').innerHTML = (editing === t.id ? '' : `<p class="chmeta"><span>${pts(t.points)} · ${t.every === 'week' ? 'once a week, Monday to Sunday' : 'every day'}${t.opens ? ', ' + span(t) : ''}${t.active ? '' : ' · switched off'}</span>${admin() ? `<button class="link" data-steps="edit">Edit ${w1(t.group_id)}</button>` : ''}</p>`) + `
     ${steps(t)}
     <div class="chcard${d ? ' got' : ''}">${d
       ? `<span class="av">${av(d.player_id, t.group_id)}</span><span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'} · done by</small><b>${esc(who(d.player_id))}</b><small>${esc(whenLong(d.done_at))} · ${pts(d.points)}${d.outside ? ', outside its time' : ''}</small></span>`
@@ -363,7 +395,7 @@ function drawChore() {
           return `<span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'}</small><b>Not done yet</b><small>${sub}</small></span>` + (can ? `<button class="claim" data-claim2="1">Done</button>` : ''); })()}</div>
     ${turnHTML(t, d, member)}
     <h3 class="mgsec">Notes</h3>
-    ${notes.length ? `<ul class="notes">${notes.map(noteLi).join('')}</ul>` : `<p class="chnone">${d ? 'No notes yet.' : 'Notes can be added once the chore is done.'}</p>`}
+    ${notes.length ? `<ul class="notes">${notes.map(noteLi).join('')}</ul>` : `<p class="chnone">${d ? 'No notes yet.' : `Notes can be added once the ${w1(cur && D.tasks.find(x => x.id === cur)?.group_id)} is done.`}</p>`}
     ${d && member ? `<div class="addnote"><textarea class="inp" id="chNote" rows="2" maxlength="280" placeholder="Add a note for the group, e.g. the dog didn’t eat straight away"></textarea><button class="btn sm" id="chAdd">Add note</button></div>` : ''}
     <h3 class="mgsec">Recently</h3>
     ${!hist ? '<p class="chnone">Loading…</p>' : !past.length ? '<p class="chnone">Nothing before this.</p>'
@@ -396,6 +428,7 @@ function readWin(id) {   // {opens, closes}, or null if half filled or the same
 }
 let editing = null;
 function turnHTML(t, d, member) {
+  if (solo(t.group_id)) return '';   // on your own, everything's yours
   const o = ownerOf(t), op = o && D.players[o.id], mine = o?.id === me();
   let line = '', btn = '';
   if (!d) {
@@ -439,7 +472,7 @@ $('ch').onclick = async e => {
     const ch = { name, points, every, instructions, ...w, links: L.links };
     b.disabled = true;
     try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(ch) });
-      Object.assign(t, ch); editing = null; C.toast('Chore saved', 1400); }
+      Object.assign(t, ch); editing = null; C.toast('Saved', 1400); }
     catch { C.toast('Couldn’t save them. Check your connection.', 2400); b.disabled = false; return; }
     await load(); return openChore(t.id); }
   if (b.dataset.take) { b.disabled = true;
@@ -486,18 +519,20 @@ function drawManage() {
   $('mg').innerHTML = (D.groups.length ? `<div class="tabs" role="group" aria-label="Group">${D.groups.map(x => `<button data-mg="${esc(x.id)}" aria-pressed="${x.id === gid}">${esc(x.name)}</button>`).join('')}</div>` : '')
     + `<div class="addrow"><input class="inp" id="mgGName" maxlength="40" placeholder="New group, e.g. Family or Flatmates" autocomplete="off"><button class="btn sm" id="mgGAdd">Add group</button></div>`
     + (!g ? '' : `<h3 class="mgsec">Group name</h3><div class="addrow" style="margin-top:0"><input class="inp" id="mgGRen" maxlength="40" value="${esc(g.name)}" autocomplete="off" aria-label="Group name"><button class="btn alt sm" id="mgGRenGo">Rename</button></div>
-    <h3 class="mgsec">Chores in ${esc(g.name)}</h3>
+    <h3 class="mgsec">Call them</h3>
+    <div class="seg words" role="group" aria-label="What this group calls its list">${Object.keys(WORDS).map(k => `<button data-word="${k}" aria-pressed="${(g.word || 'tasks') === k}">${cap(k)}</button>`).join('')}</div>
+    <h3 class="mgsec">${cap(wN())} in ${esc(g.name)}</h3>
     <ul class="mgl">${tasks.map(t => `<li class="${t.active ? '' : 'off'}"><span class="nm" data-open="${esc(t.id)}" role="button" tabindex="0">${esc(t.name)}<small>${t.every === 'week' ? 'Once a week' : 'Every day'}${t.assigned_to && D.players[t.assigned_to] && inGroup(gid, t.assigned_to) ? ' · ' + esc(D.players[t.assigned_to].name) + '’s' : ''}${t.opens ? ' · ' + span(t) : ''}${t.instructions ? ' · has instructions' : ''}${t.links?.length ? ' · links' : ''}${t.active ? '' : ' · switched off'}</small></span>
       <input class="pts" type="number" inputmode="numeric" min="1" max="1000" value="${t.points}" data-pts="${esc(t.id)}" aria-label="Points for ${esc(t.name)}">
-      ${sw(`data-act="${esc(t.id)}"`, t.active, 'Switched on')}<button class="rm" data-del="${esc(t.id)}" data-nm="${esc(t.name)}">Remove</button><p class="why" hidden></p></li>`).join('') || '<li class="note">No chores yet.</li>'}</ul>
-    <div class="addrow"><input class="inp" id="mgTName" maxlength="60" placeholder="New chore, e.g. Walk the dog" autocomplete="off">
+      ${sw(`data-act="${esc(t.id)}"`, t.active, 'Switched on')}<button class="rm" data-del="${esc(t.id)}" data-nm="${esc(t.name)}">Remove</button><p class="why" hidden></p></li>`).join('') || `<li class="note">No ${wN()} yet.</li>`}</ul>
+    <div class="addrow"><input class="inp" id="mgTName" maxlength="60" placeholder="New ${w1()}, ${wd()[2]}" autocomplete="off">
       <input class="pts" id="mgTPts" type="number" inputmode="numeric" min="1" max="1000" value="10" aria-label="Points">
       <div class="seg" role="group" aria-label="How often"><button data-ev="day" aria-pressed="true">Daily</button><button data-ev="week" aria-pressed="false">Weekly</button></div>
-      <button class="btn sm" id="mgTAdd">Add chore</button>
-      <textarea class="inp" id="mgTSteps" rows="2" maxlength="1000" placeholder="Instructions (optional): steps or tips everyone sees on the chore’s page"></textarea>
+      <button class="btn sm" id="mgTAdd">Add ${w1()}</button>
+      <textarea class="inp" id="mgTSteps" rows="2" maxlength="1000" placeholder="Instructions (optional): steps or tips everyone sees on its page"></textarea>
       <div class="addmore">${winFields('mgT')}</div>
       <textarea class="inp" id="mgTLinks" rows="2" placeholder="Links (optional): one per line, a label then the web address"></textarea></div>
-    <p class="note" style="text-align:left;margin-top:8px">Tap a chore’s name to open it, where you can edit its name, points, how often, instructions, time and links, and see whose it is, notes and history.</p>
+    <p class="note" style="text-align:left;margin-top:8px">Tap a name to open it, where you can edit its name, points, how often, instructions, time and links, and see whose it is, notes and history.</p>
     <h3 class="mgsec">Invite people to ${esc(g.name)}</h3>
     <div class="inv" id="mgInv"><p class="note">Loading…</p></div>
     <h3 class="mgsec">Who’s in ${esc(g.name)}</h3>
@@ -506,7 +541,7 @@ function drawManage() {
     <p class="note" style="text-align:left;margin-top:8px">A name in the group, like Mum or Sam, shows instead of the player name in this group only. Members can set their own too.</p>
     <div class="manage"><button class="rm" id="mgGDel">Delete ${esc(g.name)}</button></div>`);
   if (g) drawInvite(g);
-  $('mgNote').textContent = g ? 'Switching a chore off hides it from the group until you switch it back on. Removing it takes it off the list for good. Either way, points already earned stay in the scores.' : '';
+  $('mgNote').textContent = g ? `Switching ${/^[aeiou]/.test(w1()) ? 'an' : 'a'} ${w1()} off hides it from the group until you switch it back on. Removing it takes it off the list for good. Either way, points already earned stay in the scores.` : '';
 }
 // an invite: a 6-character code that lasts 14 days, shared as a link, or shown as a QR code to scan across the table
 const CODECH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // no I, O, 0 or 1, which read alike
@@ -552,6 +587,7 @@ $('mg').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.share) return shareInvite(b.dataset.share);
   if (b.dataset.newcode) return twice(b, 'Tap again: the old code stops working', async () => { await drawInvite(D.groups.find(x => x.id === gid), true); });
+  if (b.dataset.word) return act(() => C.api('groups?id=eq.' + gid, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ word: b.dataset.word }) }));
   if (b.dataset.mg) { gid = b.dataset.mg; fst().g = gid; C.save(); load().then(drawManage); return; }
   if (b.dataset.ev) { b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
   if (b.id === 'mgGAdd') { const name = $('mgGName').value.trim(); if (!name) return $('mgGName').focus();

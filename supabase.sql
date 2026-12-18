@@ -221,6 +221,10 @@ create table if not exists public.groups (
   name text not null check (char_length(trim(name)) between 1 and 40),
   created_at timestamptz not null default now()
 );
+-- what a group calls its list: Tasks (the default), Chores, Jobs, Habits or Routines
+alter table public.groups add column if not exists word text not null default 'tasks';
+alter table public.groups drop constraint if exists groups_word_check,
+  add constraint groups_word_check check (word in ('tasks', 'chores', 'jobs', 'habits', 'routines'));
 create table if not exists public.group_members (
   group_id uuid not null references public.groups(id) on delete cascade,
   player_id uuid not null references public.players(id) on delete cascade on update cascade,
