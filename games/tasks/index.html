@@ -322,6 +322,17 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
 .addrow textarea.inp{flex:1 1 100%;height:auto;min-height:64px;padding:12px 16px;font-size:15px;resize:vertical}
 .mgl .nm[data-open]{cursor:pointer}
 .mgl .nm[data-open]:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
+/* editing a chore */
+.chmeta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.chmeta .link{min-height:36px;padding:0 4px;font-size:14px;color:var(--a-tasks)}
+.steps2.edit{display:grid;gap:4px;padding:4px 0 8px}
+.steps2.edit .fld{margin:8px 0 2px}
+.steps2.edit .inp{height:48px;font-size:16px}
+.steps2.edit textarea.inp{height:auto}
+.erow{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
+.erow>span{display:grid}
+.erow .pts{height:44px}
+.steps2.edit .fine{margin:6px 0 0!important}
 </style>
 </head>
 <body>
@@ -438,7 +449,7 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 40,
+  version: 41,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -983,7 +994,7 @@ async function load() {
     if (gid) D.totals = (await C.api('rpc/task_totals', { method: 'POST', body: JSON.stringify({ g: gid }) })) || [];
     await needPlayers([...D.members, ...D.done, ...D.notes, ...D.claims, ...D.totals].map(x => x.player_id));
     paint();
-    if ($('dChore').open) drawChore();
+    if ($('dChore').open && !editing) drawChore();   // never redraw over the edit form
   } catch { paint(D ? '' : 'Couldn’t load your group. Check your connection.'); }
 }
 async function needPlayers(list) {
@@ -1142,8 +1153,8 @@ async function openChore(id) {
     const ds = (done || []).sort((a, b) => b.period.localeCompare(a.period)).slice(0, 14);
     hist = ds.map(d => ({ ...d, notes: (notes || []).filter(n => n.period === d.period).sort((a, b) => a.created_at.localeCompare(b.created_at)) }));
     await needPlayers([...ds, ...(notes || [])].map(x => x.player_id));
-    drawChore();
-  } catch { hist = []; drawChore(); }
+    if (editing !== id) drawChore();
+  } catch { hist = []; if (editing !== id) drawChore(); }
 }
 function drawChore() {
   const t = D?.tasks.find(x => x.id === cur); if (!t) { $('dChore').close(); return; }
@@ -1152,7 +1163,7 @@ function drawChore() {
   const noteLi = n => { const a = D.players[n.player_id]; return `<li><span class="av">${C.avatarHTML(a?.name, a?.avatar)}</span><span class="nb"><span class="nh"><b>${esc(who(n.player_id))}</b> <small>${esc(when(n.created_at))}</small></span>${esc(n.body)}</span>${n.player_id === me() || admin() ? `<button class="rm" data-dn="${esc(n.id)}">Delete</button>` : ''}</li>`; };
   const now = period(t), past = (hist || []).filter(h => h.period !== now);
   $('chH').textContent = t.name;
-  $('ch').innerHTML = `<p class="chmeta">${pts(t.points)} · ${t.every === 'week' ? 'once a week, Monday to Sunday' : 'every day'}${t.active ? '' : ' · switched off'}</p>
+  $('ch').innerHTML = (editing === t.id ? '' : `<p class="chmeta"><span>${pts(t.points)} · ${t.every === 'week' ? 'once a week, Monday to Sunday' : 'every day'}${t.active ? '' : ' · switched off'}</span>${admin() ? `<button class="link" data-steps="edit">Edit chore</button>` : ''}</p>`) + `
     ${steps(t)}
     <div class="chcard${d ? ' got' : ''}">${d
       ? `<span class="av">${C.avatarHTML(p?.name, p?.avatar)}</span><span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'} · done by</small><b>${esc(who(d.player_id))}</b><small>${esc(whenLong(d.done_at))} · ${pts(d.points)}</small></span>`
@@ -1169,12 +1180,16 @@ function drawChore() {
     ${!hist ? '<p class="chnone">Loading…</p>' : !past.length ? '<p class="chnone">Nothing before this.</p>'
       : `<ul class="hist">${past.map(h => { const a = D.players[h.player_id]; return `<li><span class="av">${C.avatarHTML(a?.name, a?.avatar)}</span><span class="hw"><b>${esc(who(h.player_id))}</b><small>${esc(t.every === 'week' ? 'Week of ' + dayName(h.period) : dayName(h.period))} · ${esc(clock(new Date(h.done_at)))} · ${pts(h.points)}</small>${h.notes.length ? `<ul class="notes sm">${h.notes.map(noteLi).join('')}</ul>` : ''}</span></li>`; }).join('')}</ul>`}`;
 }
-function steps(t) {   // standing instructions: everyone reads them; the admin edits them here
+function steps(t) {   // the chore's details and standing instructions: everyone reads them; the admin edits them all here
   const txt = (t.instructions || '').trim();
-  if (admin() && editing === t.id) return `<div class="steps2"><textarea class="inp" id="chSteps" rows="4" maxlength="1000" placeholder="Steps or tips, e.g. 1 scoop of food with warm water. Check the water bowl.">${esc(txt)}</textarea>
+  if (admin() && editing === t.id) return `<div class="steps2 edit">
+    <label class="fld" for="chName">Name</label><input class="inp" id="chName" maxlength="60" value="${esc(t.name)}" autocomplete="off">
+    <div class="erow"><span><label class="fld" for="chPts">Points</label><input class="pts" id="chPts" type="number" inputmode="numeric" min="1" max="1000" value="${t.points}"></span>
+      <span><span class="fld">How often</span><div class="seg" role="group" aria-label="How often"><button data-ev2="day" aria-pressed="${t.every === 'day'}">Daily</button><button data-ev2="week" aria-pressed="${t.every === 'week'}">Weekly</button></div></span></div>
+    <label class="fld" for="chSteps">Instructions</label><textarea class="inp" id="chSteps" rows="4" maxlength="1000" placeholder="Steps or tips, e.g. 1 scoop of food with warm water. Check the water bowl.">${esc(txt)}</textarea>
+    <p class="fine">Changing the points only affects it from now on; points already earned stay as they were.</p>
     <div class="acts"><button class="btn alt sm" data-steps="cancel">Cancel</button><button class="btn sm" data-steps="save">Save</button></div></div>`;
-  if (!txt) return admin() ? `<button class="link addsteps" data-steps="edit">+ Add instructions</button>` : '';
-  return `<div class="steps2"><p class="stx">${esc(txt)}</p>${admin() ? `<button class="link" data-steps="edit">Edit instructions</button>` : ''}</div>`;
+  return (txt ? `<div class="steps2"><p class="stx">${esc(txt)}</p></div>` : '');
 }
 let editing = null;
 function turnHTML(t, d, member) {
@@ -1193,7 +1208,7 @@ function turnHTML(t, d, member) {
   return (line || adm) ? `<h3 class="mgsec">Whose turn</h3>${line ? `<div class="turn"><span>${line}</span>${btn}</div>` : ''}${adm}` : '';
 }
 $('ch').onchange = async e => {
-  const x = e.target, t = D.tasks.find(y => y.id === cur); if (!t || !admin()) return;
+  const x = e.target, t = D.tasks.find(y => y.id === cur); if (!t || !admin() || (x.dataset.assign == null && x.dataset.today == null)) return;   // only the two allocation lists
   x.disabled = true;
   try {
     if (x.dataset.assign != null) await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ assigned_to: x.value || null }) });
@@ -1209,10 +1224,16 @@ $('ch').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
   const t = D.tasks.find(x => x.id === cur); if (!t) return;
   if (b.dataset.undo2) return undo(t, b, b.dataset.undo2);
-  if (b.dataset.steps === 'edit') { editing = t.id; drawChore(); $('chSteps')?.focus(); return; }
+  if (b.dataset.steps === 'edit') { editing = t.id; drawChore(); $('chName')?.focus(); return; }
+  if (b.dataset.ev2) { b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
   if (b.dataset.steps === 'cancel') { editing = null; return drawChore(); }
-  if (b.dataset.steps === 'save') { const v = $('chSteps').value.trim(); b.disabled = true;
-    try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ instructions: v || null }) }); t.instructions = v || null; editing = null; C.toast('Instructions saved', 1400); }
+  if (b.dataset.steps === 'save') {
+    const name = $('chName').value.trim(), points = Math.round(+$('chPts').value), instructions = $('chSteps').value.trim() || null;
+    const every = $('ch').querySelector('[data-ev2][aria-pressed=true]')?.dataset.ev2 || t.every;
+    if (!name) return $('chName').focus(); if (!(points >= 1 && points <= 1000)) return $('chPts').focus();
+    b.disabled = true;
+    try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ name, points, every, instructions }) });
+      Object.assign(t, { name, points, every, instructions }); editing = null; C.toast('Chore saved', 1400); }
     catch { C.toast('Couldn’t save them. Check your connection.', 2400); b.disabled = false; return; }
     await load(); return openChore(t.id); }
   if (b.dataset.take) { b.disabled = true;
@@ -1257,7 +1278,8 @@ function drawManage() {
   const sw = (attr, on, label) => `<input type="checkbox" class="sw" ${attr} ${on ? 'checked' : ''} aria-label="${esc(label)}">`;
   $('mg').innerHTML = (D.groups.length ? `<div class="tabs" role="group" aria-label="Group">${D.groups.map(x => `<button data-mg="${esc(x.id)}" aria-pressed="${x.id === gid}">${esc(x.name)}</button>`).join('')}</div>` : '')
     + `<div class="addrow"><input class="inp" id="mgGName" maxlength="40" placeholder="New group, e.g. Family or Flatmates" autocomplete="off"><button class="btn sm" id="mgGAdd">Add group</button></div>`
-    + (!g ? '' : `<h3 class="mgsec">Chores in ${esc(g.name)}</h3>
+    + (!g ? '' : `<h3 class="mgsec">Group name</h3><div class="addrow" style="margin-top:0"><input class="inp" id="mgGRen" maxlength="40" value="${esc(g.name)}" autocomplete="off" aria-label="Group name"><button class="btn alt sm" id="mgGRenGo">Rename</button></div>
+    <h3 class="mgsec">Chores in ${esc(g.name)}</h3>
     <ul class="mgl">${tasks.map(t => `<li class="${t.active ? '' : 'off'}"><span class="nm" data-open="${esc(t.id)}" role="button" tabindex="0">${esc(t.name)}<small>${t.every === 'week' ? 'Once a week' : 'Every day'}${t.assigned_to && D.players[t.assigned_to] && inGroup(gid, t.assigned_to) ? ' · ' + esc(D.players[t.assigned_to].name) + '’s' : ''}${t.instructions ? ' · has instructions' : ''}${t.active ? '' : ' · switched off'}</small></span>
       <input class="pts" type="number" inputmode="numeric" min="1" max="1000" value="${t.points}" data-pts="${esc(t.id)}" aria-label="Points for ${esc(t.name)}">
       ${sw(`data-act="${esc(t.id)}"`, t.active, 'Switched on')}<button class="rm" data-del="${esc(t.id)}" data-nm="${esc(t.name)}">Remove</button><p class="why" hidden></p></li>`).join('') || '<li class="note">No chores yet.</li>'}</ul>
@@ -1266,7 +1288,7 @@ function drawManage() {
       <div class="seg" role="group" aria-label="How often"><button data-ev="day" aria-pressed="true">Daily</button><button data-ev="week" aria-pressed="false">Weekly</button></div>
       <button class="btn sm" id="mgTAdd">Add chore</button>
       <textarea class="inp" id="mgTSteps" rows="2" maxlength="1000" placeholder="Instructions (optional): steps or tips everyone sees on the chore’s page"></textarea></div>
-    <p class="note" style="text-align:left;margin-top:8px">Tap a chore’s name to open it: instructions, whose it is, notes and history.</p>
+    <p class="note" style="text-align:left;margin-top:8px">Tap a chore’s name to open it, where you can edit its name, points, how often and instructions, and see whose it is, notes and history.</p>
     <h3 class="mgsec">Who’s in ${esc(g.name)}</h3>
     <ul class="mgl">${mg.players.map(p => `<li><span class="av">${C.avatarHTML(p.name, p.avatar)}</span><span class="nm">${esc(p.name)}${p.id === me() ? ' (you)' : ''}<small>${esc(mg.real[p.id] || '')}</small></span>${sw(`data-mem="${esc(p.id)}"`, inGroup(gid, p.id), 'In ' + g.name)}</li>`).join('')}</ul>
     <div class="manage"><button class="rm" id="mgGDel">Delete ${esc(g.name)}</button></div>`);
@@ -1286,6 +1308,8 @@ $('mg').onclick = e => {
   if (b.id === 'mgGAdd') { const name = $('mgGName').value.trim(); if (!name) return $('mgGName').focus();
     return act(async () => { const [r] = await C.api('groups', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify([{ name }]) });
       gid = r.id; fst().g = gid; await C.api('group_members', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: gid, player_id: me() }]) }); }); }
+  if (b.id === 'mgGRenGo') { const name = $('mgGRen').value.trim(); if (!name) return $('mgGRen').focus();
+    return act(() => C.api('groups?id=eq.' + gid, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ name }) })); }
   if (b.id === 'mgTAdd') { const name = $('mgTName').value.trim(), points = Math.round(+$('mgTPts').value);
     if (!name) return $('mgTName').focus(); if (!(points >= 1 && points <= 1000)) return $('mgTPts').focus();
     const every = $('mg').querySelector('[data-ev][aria-pressed=true]')?.dataset.ev || 'day', instructions = $('mgTSteps').value.trim() || null;

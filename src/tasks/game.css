@@ -99,3 +99,14 @@ main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:t
 .addrow textarea.inp{flex:1 1 100%;height:auto;min-height:64px;padding:12px 16px;font-size:15px;resize:vertical}
 .mgl .nm[data-open]{cursor:pointer}
 .mgl .nm[data-open]:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
+/* editing a chore */
+.chmeta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.chmeta .link{min-height:36px;padding:0 4px;font-size:14px;color:var(--a-tasks)}
+.steps2.edit{display:grid;gap:4px;padding:4px 0 8px}
+.steps2.edit .fld{margin:8px 0 2px}
+.steps2.edit .inp{height:48px;font-size:16px}
+.steps2.edit textarea.inp{height:auto}
+.erow{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
+.erow>span{display:grid}
+.erow .pts{height:44px}
+.steps2.edit .fine{margin:6px 0 0!important}
