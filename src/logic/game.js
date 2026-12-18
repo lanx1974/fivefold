@@ -34,7 +34,7 @@ function summary() {   // what the hub shows on Logic's card
   let rows = 0; const real = k.rows.filter(x => x.length).length;   // rows with nothing to fill don't count
   if (d.status === 'play' && d.cells) for (let r = 0; r < n; r++) if (k.rows[r].length && LP.runs(d.cells.slice(r * n, r * n + n).replace(/[02]/g, '.').replace(/1/g, '#')).join() === k.rows[r].join()) rows++;
   gs.today = { day: d.day, done: d.status === 'won', result: d.status === 'won' ? C.fmtTime(d.t1 - d.t0) : '',
-    progress: d.status === 'play' && /1/.test(d.cells || '') ? `${rows} of ${real} rows` : '' };
+    progress: d.status === 'play' && /1/.test(d.cells || '') ? `${rows} of ${real} rows` : '' }; C.keepToday(gs);
 }
 
 // ---------- drawing ----------

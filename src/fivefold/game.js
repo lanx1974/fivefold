@@ -41,7 +41,7 @@ function newFree() {
 function summary() {   // what the hub shows on Fivefold's card
   const d = gs.daily;
   gs.today = { day: d.day, done: d.status !== 'play', won: d.status === 'won', result: d.status === 'won' ? `Solved in ${d.guesses.length}` : d.status === 'lost' ? 'Missed' : '',
-    progress: d.status === 'play' && d.guesses.length ? `${d.guesses.length} of 6 guesses` : '' };
+    progress: d.status === 'play' && d.guesses.length ? `${d.guesses.length} of 6 guesses` : '' }; C.keepToday(gs);
 }
 
 // ---------- rendering ----------

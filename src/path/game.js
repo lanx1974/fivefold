@@ -45,7 +45,7 @@ function canStep(c) {   // may the line move into square c next?
 function summary() {   // what the hub shows on Path's card
   const d = gs.daily;
   gs.today = { day: d.day, done: d.status === 'won', result: d.status === 'won' ? C.fmtTime(d.t1 - d.t0) : '',
-    progress: d.status === 'play' && d.path.length > 1 ? `${Math.round(d.path.length / (d.n * d.n) * 100)}% filled` : '' };
+    progress: d.status === 'play' && d.path.length > 1 ? `${Math.round(d.path.length / (d.n * d.n) * 100)}% filled` : '' }; C.keepToday(gs);
 }
 
 // ---------- drawing ----------

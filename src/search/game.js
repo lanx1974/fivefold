@@ -30,7 +30,7 @@ function load() {
 function summary() {   // what the hub shows on Search's card
   const d = gs.daily, n = SP.at(d.k).words.length + 1;
   gs.today = { day: d.day, done: d.status === 'won', result: d.status === 'won' ? hintText(d.hints) : '',
-    progress: d.status === 'play' && d.found.length ? `${d.found.length} of ${n} words` : '' };
+    progress: d.status === 'play' && d.found.length ? `${d.found.length} of ${n} words` : '' }; C.keepToday(gs);
 }
 const hintText = n => n ? `${n} hint${n > 1 ? 's' : ''}` : 'No hints';
 

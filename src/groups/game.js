@@ -27,7 +27,7 @@ function summary() {   // what the hub shows on Four's card
   const d = gs.daily;
   gs.today = { day: d.day, done: d.status !== 'play', won: d.status === 'won',
     result: d.status === 'won' ? (d.mistakes ? `${d.mistakes} mistake${d.mistakes > 1 ? 's' : ''}` : 'Perfect') : d.status === 'lost' ? 'Not solved' : '',
-    progress: d.status === 'play' && (d.found.length || d.mistakes) ? `${d.found.length} of 4 groups` : '' };
+    progress: d.status === 'play' && (d.found.length || d.mistakes) ? `${d.found.length} of 4 groups` : '' }; C.keepToday(gs);
 }
 
 // ---------- drawing ----------

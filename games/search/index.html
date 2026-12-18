@@ -387,7 +387,7 @@ main{flex:1;display:grid;place-items:center;padding:4px 16px;overflow:hidden;con
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 51,
+  version: 52,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -647,6 +647,30 @@ $('recCopy').onclick = async () => {
   const t = `${BRAND} recovery for ${store.profile?.name}: ${store.recovery.code}`;
   try { await navigator.clipboard.writeText(t); toast('Copied'); } catch { toast(store.recovery.code, 5000); }
 };
+// ---------- your results from the server, for every game at once ----------
+// After a restore (or a move by the organiser) the phone's own copy is empty: this fills in the hub's
+// streak and today's solved games without opening each game. Runs once per player on each install.
+const RESULT = { fivefold: r => r.won ? `Solved in ${r.guesses}` : 'Missed',
+  groups: r => r.won ? (r.guesses ? `${r.guesses} mistake${r.guesses > 1 ? 's' : ''}` : 'Perfect') : 'Not solved',
+  search: r => r.guesses ? `${r.guesses} hint${r.guesses > 1 ? 's' : ''}` : 'No hints',
+  logic: r => r.ms != null ? fmtTime(r.ms) : 'Solved', path: r => r.ms != null ? fmtTime(r.ms) : 'Solved' };
+async function pullResults() {
+  if (!online() || !store.profileSynced || !store.auth?.uid || store.resPulled === store.auth.uid) return;
+  const rs = await api(`results?select=game,day,guesses,won,ms&player_id=eq.${store.auth.uid}`);   // fails: try again next time
+  const today = dayIndex();
+  for (const r of rs || []) {
+    markPlayed(r.day);
+    if (r.day === today && RESULT[r.game]) gstate(r.game).restoredToday = { day: today, done: true, won: !!r.won, result: RESULT[r.game](r) };
+  }
+  for (const id in store.g || {}) keepToday(store.g[id]);
+  store.resPulled = store.auth.uid; save(); G.render?.();
+}
+// a game you finished on your old install stays finished today, even though this phone's board is fresh
+function keepToday(gs) {
+  const r = gs.restoredToday, t = gs.today;
+  if (!r || r.day !== dayIndex()) return;
+  if (!t || t.day !== r.day || (!t.done && !t.progress)) gs.today = { ...r, restored: 1 };
+}
 // your player as the server knows it: name, picture and this game's results (after a restore, or a move by the organiser)
 async function syncMe() {
   if (!online() || !store.profile || !store.profileSynced || !store.auth?.uid) return;
@@ -654,9 +678,14 @@ async function syncMe() {
     const [p] = (await api(`players?select=name,avatar&id=eq.${store.auth.uid}`)) || [];
     if (p && (p.name !== store.profile.name || (p.avatar || '') !== (store.profile.avatar || ''))) {
       if (p.name !== store.profile.name && store.recovery) store.recovery.synced = 0;   // moved to this phone: save this phone's words for it
+      if (p.name !== store.profile.name) store.resPulled = 0;                            // and fetch its results again
       store.profile = { name: p.name, avatar: p.avatar || '' }; save(); paintMe();
     }
     if (G.id && G.syncResults) G.syncResults((await api(`results?select=day,guesses,won,ms&player_id=eq.${store.auth.uid}&game=eq.${G.id}`)) || []);
+    await pullResults();
+    if (G.id) { const gs = gstate(G.id), r = gs.restoredToday;
+      if (r && r.day === dayIndex() && gs.today?.restored && !gs.restoredSaid) {
+        gs.restoredSaid = 1; save(); toast(`You finished today’s on your old install: ${r.result}. It still counts.`, 4200); } }
   } catch {}
 }
 $('nmBack').onclick = () => { $('rsErr').textContent = ''; show($('dRestore')); };
@@ -670,7 +699,7 @@ $('rsGo').onclick = async () => {
   try {
     const r = await api('rpc/restore_player', { method: 'POST', body: JSON.stringify({ p_name: name, p_code: code }) });
     if (!r?.ok) { E.textContent = WHY[r?.why] || 'That didn’t work. Try again.'; return; }
-    Object.assign(store, { profile: { name: r.name, avatar: r.avatar || '' }, profileSynced: 1, priv: { real: r.real_name || '' }, privSynced: 1,
+    Object.assign(store, { resPulled: 0, profile: { name: r.name, avatar: r.avatar || '' }, profileSynced: 1, priv: { real: r.real_name || '' }, privSynced: 1,
       askedPriv: 1, recSeen: 1, recovery: { code, synced: 1 } });
     if (G.id) gstate(G.id).seenHelp = 1;
     save(); $('dRestore').close(); $('dName').close();
@@ -901,7 +930,7 @@ function start(game) {
 }
 
 window.Core = { $, esc, ord, fmtTime, toast, show, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
-  maybeTip, markPlayed, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
+  maybeTip, markPlayed, keepToday, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
 }</script>
 <script>// Search: the daily puzzles. Written by tools/search-gen.js from tools/search-themes.js: edit those, not this.
 // Puzzle 1 is the day Search launched (START); after the last one the list starts again from the top.
@@ -946,7 +975,7 @@ function load() {
 function summary() {   // what the hub shows on Search's card
   const d = gs.daily, n = SP.at(d.k).words.length + 1;
   gs.today = { day: d.day, done: d.status === 'won', result: d.status === 'won' ? hintText(d.hints) : '',
-    progress: d.status === 'play' && d.found.length ? `${d.found.length} of ${n} words` : '' };
+    progress: d.status === 'play' && d.found.length ? `${d.found.length} of ${n} words` : '' }; C.keepToday(gs);
 }
 const hintText = n => n ? `${n} hint${n > 1 ? 's' : ''}` : 'No hints';
 
