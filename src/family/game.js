@@ -34,17 +34,11 @@ async function load() {
     if (gid) D.totals = (await C.api('rpc/task_totals', { method: 'POST', body: JSON.stringify({ g: gid }) })) || [];
     const ids = [...new Set([...D.members.map(m => m.player_id), ...D.done.map(d => d.player_id), ...D.totals.map(t => t.player_id)])].filter(id => !D.players[id]);
     if (ids.length) for (const p of (await C.api(`players?select=id,name,avatar&id=in.(${ids.join(',')})`)) || []) D.players[p.id] = p;
-    summary(); paint();
+    paint();
   } catch { paint(D ? '' : 'Couldn’t load your group. Check your connection.'); }
 }
 const inGroup = (g, p = me()) => D.members.some(m => m.group_id === g && m.player_id === p);
 const doneOf = t => D.done.find(d => d.task_id === t.id && d.period === period(t));
-function summary() {   // what the hub's card says
-  const mine = D.tasks.filter(t => t.active && inGroup(t.group_id)), left = mine.filter(t => !doneOf(t)).length;
-  Object.assign(fst(), { g: gid, member: D.members.some(m => m.player_id === me()),
-    text: !mine.length ? '' : left ? `${left} chore${left > 1 ? 's' : ''} left` : 'All chores done' });
-  C.save();
-}
 
 // ---------- the page ----------
 function paintSub() { $('sub').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); }

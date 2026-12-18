@@ -5,7 +5,7 @@
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 34,
+  version: 35,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Groups', blurb: 'Four groups of four', live: true },
