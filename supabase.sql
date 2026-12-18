@@ -212,6 +212,118 @@ begin
 end $$;
 revoke all on function public.move_player(text, text) from public, anon, authenticated;
 
+-- ── Groups and family tasks ──────────────────────────────────────────
+-- The admin makes groups (say, "Family") and chooses which players belong. Only members see a group, its
+-- tasks and its scores; everyone else, even someone calling the database directly, sees nothing.
+-- Members log chores (honour system); the first to do a task each day (or week) gets its points.
+create table if not exists public.groups (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(trim(name)) between 1 and 40),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.group_members (
+  group_id uuid not null references public.groups(id) on delete cascade,
+  player_id uuid not null references public.players(id) on delete cascade on update cascade,
+  primary key (group_id, player_id)
+);
+create index if not exists group_members_player on public.group_members (player_id);
+create table if not exists public.tasks (
+  id uuid primary key default gen_random_uuid(),
+  group_id uuid not null references public.groups(id) on delete cascade,
+  name text not null check (char_length(trim(name)) between 1 and 60),
+  points int not null check (points between 1 and 1000),
+  every text not null default 'day' check (every in ('day', 'week')),
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create index if not exists tasks_group on public.tasks (group_id);
+-- one row per task per day (or per week, dated its Monday): the first to log it gets it
+create table if not exists public.task_done (
+  task_id uuid not null references public.tasks(id) on delete cascade,
+  period date not null,
+  player_id uuid not null references public.players(id) on delete cascade on update cascade,
+  points int not null,      -- the task's points when it was done, so changing them later keeps old scores
+  done_at timestamptz not null default now(),
+  primary key (task_id, period)
+);
+create index if not exists task_done_player on public.task_done (player_id);
+
+create or replace function private.in_group(g uuid) returns boolean
+  language sql stable security definer set search_path = public
+  as $$ select exists (select 1 from public.group_members where group_id = g and player_id = auth.uid()) $$;
+create or replace function private.task_group(t uuid) returns uuid
+  language sql stable security definer set search_path = public
+  as $$ select group_id from public.tasks where id = t $$;
+-- today, or this week's Monday, in UK time
+create or replace function private.task_period(t uuid) returns date
+  language sql stable security definer set search_path = public
+  as $$ select case when every = 'week' then date_trunc('week', now() at time zone 'Europe/London')::date
+                    else (now() at time zone 'Europe/London')::date end from public.tasks where id = t $$;
+revoke all on function private.in_group(uuid), private.task_group(uuid), private.task_period(uuid) from public, anon;
+grant execute on function private.in_group(uuid), private.task_group(uuid), private.task_period(uuid) to authenticated;
+
+-- the database, not the app, says who did it, when and for how many points
+create or replace function private.task_done_fill() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  new.player_id := auth.uid();
+  new.period := private.task_period(new.task_id);
+  new.points := (select points from public.tasks where id = new.task_id and active);
+  new.done_at := now();
+  return new;
+end $$;
+drop trigger if exists task_done_fill on public.task_done;
+create trigger task_done_fill before insert on public.task_done for each row execute function private.task_done_fill();
+
+revoke all on public.groups, public.group_members, public.tasks, public.task_done from anon, authenticated;
+grant select, insert, update, delete on public.groups, public.group_members, public.tasks to authenticated;
+grant select, delete on public.task_done to authenticated;
+grant insert (task_id) on public.task_done to authenticated;
+
+alter table public.groups enable row level security;
+alter table public.group_members enable row level security;
+alter table public.tasks enable row level security;
+alter table public.task_done enable row level security;
+
+drop policy if exists "members see their groups" on public.groups;
+drop policy if exists "admin manages groups" on public.groups;
+drop policy if exists "members see fellow members" on public.group_members;
+drop policy if exists "admin manages members" on public.group_members;
+drop policy if exists "members see tasks" on public.tasks;
+drop policy if exists "admin manages tasks" on public.tasks;
+drop policy if exists "members see who did what" on public.task_done;
+drop policy if exists "members log tasks" on public.task_done;
+drop policy if exists "undo own task today" on public.task_done;
+drop policy if exists "admin removes task logs" on public.task_done;
+
+create policy "members see their groups"   on public.groups for select to authenticated using (private.in_group(id) or private.is_admin());
+create policy "admin manages groups"       on public.groups for all to authenticated using (private.is_admin()) with check (private.is_admin());
+create policy "members see fellow members" on public.group_members for select to authenticated using (private.in_group(group_id) or private.is_admin());
+create policy "admin manages members"      on public.group_members for all to authenticated using (private.is_admin()) with check (private.is_admin());
+create policy "members see tasks"          on public.tasks for select to authenticated using (private.in_group(group_id) or private.is_admin());
+create policy "admin manages tasks"        on public.tasks for all to authenticated using (private.is_admin()) with check (private.is_admin());
+create policy "members see who did what"   on public.task_done for select to authenticated using (private.in_group(private.task_group(task_id)) or private.is_admin());
+-- a member logs a live task in their own group, as themselves, for today (or this week)
+create policy "members log tasks"          on public.task_done for insert to authenticated
+  with check (player_id = auth.uid() and points is not null and private.in_group(private.task_group(task_id)));
+-- tapped Done by mistake: undo your own, until the day (or week) is over
+create policy "undo own task today"        on public.task_done for delete to authenticated
+  using (player_id = auth.uid() and period = private.task_period(task_id));
+create policy "admin removes task logs"    on public.task_done for delete to authenticated using (private.is_admin());
+
+-- the scoreboard: each member's points this week (since Monday, UK time) and of all time. Runs as the
+-- player asking, so it only ever counts what they're allowed to see.
+create or replace function public.task_totals(g uuid)
+  returns table (player_id uuid, week bigint, total bigint)
+  language sql stable security invoker set search_path = public
+  as $$ select d.player_id,
+               coalesce(sum(d.points) filter (where d.period >= date_trunc('week', now() at time zone 'Europe/London')::date), 0),
+               sum(d.points)
+        from public.task_done d join public.tasks t on t.id = d.task_id
+        where t.group_id = g group by d.player_id $$;
+revoke all on function public.task_totals(uuid) from public, anon;
+grant execute on function public.task_totals(uuid) to authenticated;
+
 -- ── Make yourself admin ───────────────────────────────────────────────
 -- Open Fivefold on your phone, pick your player name, then run this
 -- with your player name in place of 'Your Player Name':

@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<title>Family</title>
+<meta name="description" content="Chores and points, for members of a group.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d0f" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Elevenses">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../icon-192.png">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="preload" href="../../fonts/inter-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)document.documentElement.classList.add('app')</script>
+<style>
+/* Inter and Newsreader (SIL Open Font License, see fonts/), served with the app: no third-party requests, and they work offline */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(../../fonts/inter-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../../fonts/newsreader-italic.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url(../../fonts/newsreader-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+:root{color-scheme:light dark;
+--bg:light-dark(#fafaf8,#0d0d0f);--ink:light-dark(#1d1d1f,#f2f2f4);--soft:light-dark(#6e6e73,#9c9ca2);
+--line:light-dark(#dcdce0,#1f1f23);--typed:light-dark(#1d1d1f,#4e4e54);--rule:light-dark(#e6e6e9,#1e1e22);
+--key:light-dark(#ececef,#232328);--gone:light-dark(#b4b4b8,#45454a);--card:light-dark(#ffffff,#161619);
+--hit:light-dark(#4c8c5a,#48855a);--near:light-dark(#b0870f,#a17c17);--miss:light-dark(#87878c,#38383d);--on:#fff;
+--flap:light-dark(#3a3a3f,#26262b);
+/* each game owns one colour, never borrowed by another */
+--a-fivefold:var(--hit);--t-fivefold:light-dark(#e8f1ea,#17241b);--a-groups:light-dark(#7a4e9c,#9572b5);--t-groups:light-dark(#f2ebf6,#241b2b);
+--a-search:light-dark(#3d6fd1,#5a86db);--t-search:light-dark(#e9effb,#172033);--a-logic:light-dark(#d2603f,#d8735a);--t-logic:light-dark(#fbede8,#2c1a15);
+--a-path:light-dark(#2e8a86,#3a9c97);--t-path:light-dark(#e5f2f1,#132624);
+--a-family:light-dark(#c2477a,#d0628f);--t-family:light-dark(#fbeaf1,#2b1720);--scrim:rgb(0 0 0/.32);--serif:Newsreader,Georgia,'Times New Roman',serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;
+ display:flex;flex-direction:column;height:100dvh;-webkit-font-smoothing:antialiased;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px 0 24px}
+header h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.45px;line-height:26px}
+.hl{display:flex;align-items:center;flex:none}
+.bk{width:34px;height:46px;margin-left:-14px;display:grid;place-items:center;color:var(--soft);border-radius:12px}
+.bk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bk[hidden]{display:none}
+.sub{font-size:13px;color:var(--soft);line-height:20px;min-height:20px;white-space:nowrap;transition:opacity .3s}
+.sub.fade{opacity:0}
+.sub b{font-weight:500;color:var(--ink)}
+button.me{display:flex;border-radius:23px}
+button.me .av{width:46px;height:46px;font-size:15px}
+.ib{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;color:var(--ink)}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sublink{font:inherit;color:inherit;display:inline-flex;align-items:center;gap:5px;min-height:20px}
+.sublink b{font-weight:500;color:var(--ink)}
+#toasts{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:0;right:0;display:grid;justify-items:center;gap:6px;pointer-events:none;z-index:9}
+.toast{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:500;font-size:15px;animation:fade 1.6s forwards}
+@keyframes fade{0%{opacity:0;transform:translateY(-6px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
+/* screens and sheets */
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);max-width:none;max-height:none}
+dialog::backdrop{background:var(--scrim)}
+dialog[open]{animation:rise .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+dialog.full{width:100%;height:100%;margin:0;inset:0}
+dialog.full::backdrop{background:var(--bg)}
+dialog.full .dc{min-height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 24px calc(env(safe-area-inset-bottom) + 24px)}
+dialog.sheet{width:100%;margin:auto 0 0;border-radius:26px 26px 0 0;max-height:92dvh;background:var(--card)}
+dialog.sheet .dc{padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);max-height:92dvh}
+.dc{overflow:auto;height:100%}
+@media(min-width:600px){
+ dialog.full,dialog.sheet{width:440px;height:auto;max-height:calc(100dvh - 48px);margin:auto;border-radius:26px;background:var(--card);box-shadow:0 24px 70px rgb(0 0 0/.25)}
+ dialog.full::backdrop{background:var(--scrim)}
+ dialog.full .dc,dialog.sheet .dc{min-height:0;max-height:calc(100dvh - 48px);padding:16px 28px 28px}}
+.dh{display:flex;align-items:center;justify-content:space-between;min-height:52px;gap:12px;margin-right:-12px}
+.dh h2{margin:0;font-size:28px;font-weight:700;letter-spacing:-.6px}
+.cap{margin:0;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 8px}
+dialog p{margin:.5em 0}
+.sh{margin:6px 0 8px;font-size:26px;font-weight:700;letter-spacing:-.5px;line-height:1.1}
+.lede{color:var(--soft);margin:0 0 20px!important}
+.rgrid{display:grid;gap:6px;justify-content:center;margin:0 0 16px}
+.rgrid div{display:flex;gap:6px}
+.rgrid span{width:42px;height:42px;border-radius:9px;background:var(--key);display:grid;place-items:center;font-weight:600;font-size:19px;text-transform:uppercase}
+.back{display:flex;justify-content:center;margin-top:10px}
+#dRestore .inp{margin-bottom:18px}
+/* results */
+.word{flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:12px 0 28px}
+.word[hidden]{display:none}
+.wt{display:flex;gap:6px}
+.wt span{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-weight:600;font-size:14px;text-transform:uppercase;color:#fff;background:var(--hit)}
+.word.lost .wt span{background:var(--miss)}
+.wn{margin:0;font:400 64px/1 var(--serif);letter-spacing:-1.5px;overflow-wrap:anywhere}
+.wp{margin:10px 0 0;font:italic 17px/1.3 var(--serif);color:var(--soft);display:flex;gap:10px}
+.wp span:last-child:not(:empty)::before{content:"from "}
+.wd{margin:0;font:400 22px/1.38 var(--serif)}
+.we{margin:0;font:italic 18px/1.45 var(--serif);color:var(--soft)}
+.we::before{content:"“"}.we::after{content:"”"}.we:empty{display:none}
+.we b{font-weight:500;color:var(--ink)}
+.wo{margin:0;font-size:14px;color:var(--soft)}
+.wo:empty{display:none}
+.big{margin:24px 0 8px;font-size:28px;font-weight:700;letter-spacing:-.6px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;border-top:1px solid var(--rule);padding-top:18px}
+.stats b{display:block;font-size:22px;font-weight:600;letter-spacing:-.3px;font-variant-numeric:tabular-nums;line-height:1.2}
+.stats span{font-size:12px;color:var(--soft)}
+.end{display:grid;gap:12px;margin-top:28px;justify-items:center}
+.cd{margin:0;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.btn{width:100%;background:var(--ink);color:var(--bg);border-radius:27px;font-weight:600;min-height:54px;padding:0 20px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px}
+.btn.alt{background:var(--key);color:var(--ink)}
+.btn.sm{width:auto;min-height:36px;padding:0 14px;font-size:14px;border-radius:18px}
+.btn:disabled{opacity:.5}
+.link{min-height:44px;padding:0 12px;border-radius:22px;font-weight:500;font-size:15px;display:inline-flex;align-items:center;gap:8px;color:var(--ink)}
+.link svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* menu */
+.menu{list-style:none;margin:0;padding:0}
+.menu button{width:100%;display:flex;align-items:center;gap:14px;min-height:52px;font-size:17px;text-align:left;border-bottom:1px solid var(--rule)}
+.menu li:last-child button{border-bottom:0}
+.menu svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--soft);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.who{display:flex;align-items:center;gap:14px;padding:6px 0 16px;border-bottom:1px solid var(--rule)}
+.who b{display:block;font-size:17px;font-weight:600}
+.who span{flex:1}
+.who small{color:var(--soft);font-size:13px}
+/* settings */
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.set small{display:block;color:var(--soft);font-size:13px}
+.seg{display:flex;background:var(--key);border-radius:10px;padding:3px;gap:2px;flex:none}
+.seg button{padding:6px 12px;border-radius:8px;font-size:14px;font-weight:500;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgb(0 0 0/.15)}
+.sw{appearance:none;width:51px;height:31px;border-radius:99px;background:var(--key);position:relative;flex:none;cursor:pointer;transition:background .2s;margin:0}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.2);transition:translate .2s}
+.sw:checked{background:var(--hit)}.sw:checked::after{translate:20px}
+.sw:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:12px;background:var(--key);color:var(--ink);padding:12px;margin-top:12px}
+.fine{font-size:13px;color:var(--soft)}
+.fine a{color:inherit}
+/* install sheet */
+.hs{margin:0 -20px 18px;padding:20px 20px 16px;display:grid;grid-template-columns:repeat(4,44px);gap:12px 16px;justify-content:center}
+.hs i{width:44px;height:44px;border-radius:11px;background:var(--key)}
+.hs i.me{background:#0d0d0f;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:8px;animation:land .7s .35s cubic-bezier(.3,1.5,.5,1) both;box-shadow:0 6px 18px rgb(0 0 0/.25)}
+.hs i.me b{border-radius:3px;background:var(--hit)}.hs i.me b:nth-child(2),.hs i.me b:nth-child(3){background:var(--near)}
+@keyframes land{0%{opacity:0;transform:translateY(-40px) scale(.6)}100%{opacity:1;transform:none}}
+#dInst h2{font-size:26px;letter-spacing:-.5px;line-height:1.1;margin:0 0 6px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;counter-increment:s}
+.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:600;font-size:14px}
+.steps small{display:block;color:var(--soft);font-size:13px;margin-top:2px}
+.glyph{display:inline-flex;vertical-align:-4px;width:22px;height:22px;border-radius:6px;background:var(--key);place-items:center;margin:0 2px}
+.glyph svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px}
+/* players */
+.av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:600;font-size:13px;color:var(--ink);background:var(--key);overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.av.big{width:132px;height:132px;font-size:40px;font-weight:500}
+#dName .dc{text-align:center}
+.nmtop{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 0 24px}
+.pickav{position:relative}
+.pickav .plus{position:absolute;right:4px;bottom:4px;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 0 0 4px var(--bg);pointer-events:none}
+.pickav .plus svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.nmlead{margin:36px 0 6px!important;font-size:15px;color:var(--soft)}
+.nmcur{outline:none;margin:0;font-size:36px;font-weight:700;letter-spacing:-.9px;line-height:1.1}
+.nmacts{display:flex;gap:4px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.paste{min-height:44px;padding:0 14px;border-radius:22px;display:inline-flex;align-items:center;font-weight:500;font-size:15px;color:var(--soft);outline:none;-webkit-user-select:text;user-select:text;caret-color:transparent;cursor:pointer}
+.paste:focus{background:var(--key);color:var(--ink)}
+.paste img{max-height:32px}
+.fld{display:block;text-align:start;margin:0 0 8px 4px;font-size:13px;color:var(--soft)}
+.inp{display:block;width:100%;font:inherit;font-size:17px;padding:0 18px;height:54px;border:0;border-radius:14px;background:var(--key);color:var(--ink);-webkit-user-select:text;user-select:text}
+.inp:focus{outline:2px solid var(--ink);outline-offset:0}
+.priv{font-size:13px;line-height:1.45;color:var(--soft);text-align:start;margin:8px 4px 0!important}
+.err{color:#c9372c;font-size:14px;min-height:20px;margin:8px 0 4px!important}
+.wide{width:100%}
+/* leaderboard */
+.tabs{display:flex;gap:22px;margin:4px 0 6px}
+.tabs button{min-height:44px;font-size:15px;font-weight:500;color:var(--soft)}
+.tabs button[aria-pressed=true]{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--ink)}
+.lb{list-style:none;margin:0;padding:0;flex:1}
+.lb li,.pin{display:flex;align-items:center;gap:14px;min-height:64px;border-bottom:1px solid var(--rule)}
+.lb li.me{font-weight:600}
+.lb .rk,.pin .rk{width:22px;font-size:15px;color:var(--soft);flex:none;font-variant-numeric:tabular-nums}
+.lb .nm,.pin .nm{flex:1;font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm small{display:block;color:var(--soft);font-size:13px;font-weight:400}
+.lb .sc,.pin .sc{text-align:right;font-size:15px;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+#lbMe{position:sticky;bottom:0}
+.pin{border:0;margin:12px -12px 0;padding:0 12px;border-radius:18px;background:var(--key)}
+.pin .nm,.pin .sc,.pin .rk{color:var(--ink);font-weight:600}
+.pin .av{background:var(--ink);color:var(--bg)}
+.note{color:var(--soft);font-size:13px;text-align:center;margin:16px 0 0}
+/* admin */
+.adm{list-style:none;margin:0;padding:0}
+.adm li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule)}
+.adm .nm{font-weight:600}
+.adm dl{grid-column:2/4;margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:14px}
+.adm dt{color:var(--soft)}.adm dd{margin:0;overflow-wrap:anywhere}
+.rm{font-size:14px;color:#c9372c;padding:8px 10px;border-radius:8px;min-height:40px}
+.rm.sure{background:#c9372c;color:#fff}
+.tag{font-size:13px;color:var(--soft);padding:6px 10px;border-radius:8px;background:var(--key)}
+.sumline{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin:0 0 6px}
+.sumline b{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}
+/* Family: a group's chores, who did them, and the points */
+main.fam{flex:1;overflow:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:touch}
+.fwrap{max-width:460px;margin:0 auto}
+.fwrap .tabs{overflow-x:auto;margin-bottom:0}
+.fh{display:flex;align-items:baseline;justify-content:space-between;margin:22px 0 8px;font-size:13px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--soft)}
+.fh span{font-weight:500;letter-spacing:0;text-transform:none;font-size:13px}
+.chores{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.chore{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 10px 10px 16px;border-radius:18px;background:var(--card);
+ box-shadow:0 1px 2px rgb(0 0 0/.04),0 0 0 1px light-dark(rgb(0 0 0/.03),transparent)}
+.chore .ct{flex:1;min-width:0}
+.chore .ct b{display:block;font-size:16px;font-weight:600;letter-spacing:-.1px;overflow-wrap:anywhere}
+.chore .ct small{display:block;font-size:13px;color:var(--soft);margin-top:2px}
+.chore.got .ct b{color:var(--soft);text-decoration:line-through;text-decoration-color:var(--gone)}
+.claim{height:40px;padding:0 18px;border-radius:20px;background:var(--a-family);color:#fff;font-weight:600;font-size:15px;flex:none}
+.claim:disabled{opacity:.5}
+.by{display:flex;align-items:center;gap:8px;flex:none;font-size:14px;max-width:52%}
+.by .av{width:32px;height:32px;font-size:11px}
+.by span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.by small{display:block;font-size:12px;color:var(--soft)}
+.undo{font-size:13px;color:var(--soft);text-decoration:underline;padding:6px 4px;flex:none}
+.chore.pop{animation:pop .45s ease}
+@keyframes pop{30%{transform:scale(1.03)}}
+.fempty{text-align:center;padding:48px 12px;color:var(--soft);font-size:15px;line-height:1.5}
+.fempty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.fwrap .lb li{min-height:56px}
+.fwrap .lb .sc b{color:var(--ink);font-weight:600}
+.crown{color:var(--a-family);margin-left:6px}
+.manage{margin-top:28px}
+/* the admin's screen */
+.mgsec{margin:22px 0 6px;font-size:13px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--soft)}
+.mgl{list-style:none;margin:0;padding:0}
+.mgl li{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0;border-bottom:1px solid var(--rule)}
+.mgl .nm{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}
+.mgl .nm small{display:block;font-size:13px;color:var(--soft);font-weight:400}
+.mgl .sw:checked{background:var(--a-family)}
+.pts{width:64px;height:40px;border:0;border-radius:10px;background:var(--key);color:var(--ink);font:inherit;font-size:15px;text-align:center;-webkit-user-select:text;user-select:text}
+.addrow{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.addrow .inp{flex:1 1 180px;height:48px;font-size:16px}
+.addrow .pts{height:48px}
+.addrow .btn.sm{min-height:48px;border-radius:24px}
+.mgl .off .nm{color:var(--soft)}
+</style>
+</head>
+<body>
+<header>
+ <div class="hl"><a class="bk" id="bk" href="../../" aria-label="All games" hidden><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a><div style="flex:none"><h1 id="fTitle">Family</h1><div class="sub" id="sub"></div></div></div>
+ <button class="me" id="bMe" aria-label="Menu"><span class="av" id="meAv"></span></button>
+</header>
+<main class="fam"><div class="fwrap" id="fam"><p class="note">Loading…</p></div></main>
+
+<dialog id="dManage" class="full" aria-labelledby="mgH"><div class="dc">
+ <div class="dh"><h2 id="mgH">Groups and chores</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div id="mg"></div>
+ <p class="note" id="mgNote"></p>
+</div></dialog>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="sr" class="sr" aria-live="assertive"></div>
+
+<dialog id="dMenu" class="sheet" aria-label="Menu"><div class="dc">
+ <div class="grab" aria-hidden="true"></div>
+ <div class="who"><div class="av" id="setAv"></div><span><b id="setName"></b><small>Your player name</small></span><button class="btn alt sm" id="bEditMe">Edit</button></div>
+ <ul class="menu" id="menuList"></ul>
+</div></dialog>
+
+<dialog id="dInst" class="sheet" aria-labelledby="instH"><div class="dc">
+ <div class="hs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i class="me"><b></b><b></b><b></b><b></b></i><i></i><i></i></div>
+ <h2 id="instH">Keep Elevenses on your phone</h2>
+ <p class="lede" id="instLede">Add it to your Home Screen and it opens like an app, full screen, one tap away.</p>
+ <ol class="steps" id="instSteps"></ol>
+ <div class="acts"><button class="btn alt" data-close>Not now</button><button class="btn" id="instGo">Got it</button></div>
+</div></dialog>
+
+<dialog id="dName" class="full" aria-labelledby="nmCur"><div class="dc">
+ <div class="dh" id="nmHead"><span></span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="nmtop">
+  <div class="pickav"><button class="av big" id="nmAv" aria-label="Choose a picture"></button><span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
+  <p class="nmlead">You’ll play as</p>
+  <h2 class="nmcur" id="nmCur" aria-live="polite" tabindex="-1" autofocus></h2>
+  <div class="nmacts">
+   <button class="link" id="nmMore"><svg viewBox="0 0 24 24"><path d="M3 7h12l-3-3M21 17H9l3 3"/></svg>Shuffle</button>
+   <div class="paste" id="nmPaste" contenteditable="true" inputmode="none" aria-label="Paste a Memoji here">Paste a Memoji</div>
+  </div>
+ </div>
+ <input type="file" id="nmFile" accept="image/*" hidden>
+ <label class="fld" for="nmReal">Your real name</label>
+ <input class="inp" id="nmReal" autocomplete="name" maxlength="60" placeholder="First and last name">
+ <p class="priv">Private. Only the organiser sees it, never other players.</p>
+ <p class="err" id="nmErr" aria-live="polite"></p>
+ <button class="btn" id="nmGo">Start playing</button>
+ <div class="back"><button class="link" id="nmBack">Played before? Restore your name</button></div>
+</div></dialog>
+
+<dialog id="dRec" class="sheet" aria-labelledby="recH"><div class="dc">
+ <div class="grab" aria-hidden="true"></div>
+ <h2 class="sh" id="recH">Your recovery words</h2>
+ <p class="lede">If Elevenses is ever deleted from this phone, your player name and these five words bring back your name, scores and streak.</p>
+ <div class="rgrid" id="recGrid"></div>
+ <p class="fine" id="recNote" style="text-align:center">Take a screenshot, or copy them into Notes. Elevenses stores them scrambled, so not even the organiser can read them.</p>
+ <div class="acts"><button class="btn alt" data-close>Done</button><button class="btn" id="recCopy">Copy</button></div>
+</div></dialog>
+
+<dialog id="dRestore" class="full" aria-labelledby="rsH"><div class="dc">
+ <div class="dh"><span></span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div style="flex:1">
+  <h2 class="nmcur" id="rsH" style="margin-top:12px">Welcome back</h2>
+  <p class="lede" style="margin-top:8px!important;margin-bottom:28px!important">Enter your player name and the five recovery words you saved.</p>
+  <label class="fld" for="rsName">Player name</label>
+  <input class="inp" id="rsName" autocomplete="off" autocapitalize="words" maxlength="30" placeholder="e.g. Curious Zebra">
+  <label class="fld" for="rsCode">Recovery words</label>
+  <input class="inp" id="rsCode" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Five words, in order">
+  <p class="err" id="rsErr" aria-live="polite"></p>
+ </div>
+ <button class="btn" id="rsGo">Restore</button>
+ <p class="priv" style="text-align:center">No recovery words? Ask the organiser to restore you.</p>
+</div></dialog>
+
+<dialog id="dBoard" class="full" aria-labelledby="lbH"><div class="dc">
+ <div class="dh"><h2 id="lbH">Leaderboard</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="tabs" role="group" aria-label="Leaderboard period"><button data-lb="today" aria-pressed="true">Today</button><button data-lb="all" aria-pressed="false">All time</button></div>
+ <ol class="lb" id="lbList"></ol>
+ <div id="lbMe"></div>
+ <p class="note" id="lbNote"></p>
+</div></dialog>
+
+<dialog id="dAdmin" class="full" aria-labelledby="adH"><div class="dc">
+ <div class="dh"><h2 id="adH">Players</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="sumline" id="adSum"></div>
+ <ul class="adm" id="adList"></ul>
+ <p class="note" id="adNote"></p>
+</div></dialog>
+
+<dialog id="dSet" class="full" aria-labelledby="setH"><div class="dc">
+ <div class="dh"><h2 id="setH">Settings</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="set"><span>Theme<small>Auto follows your phone</small></span><div class="seg" role="group" aria-label="Theme"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
+ <div id="setGame"></div>
+ <div class="set"><span>Install on your phone<small id="instTxt">Add Elevenses to your Home Screen</small></span><button class="btn alt sm" id="bHow">Show me</button></div>
+ <div class="set" id="adRow" hidden><span>Admin<small>Players, real names and referrals</small></span><button class="btn alt sm" id="bAdmin">Open</button></div>
+ <p class="fine" style="margin-top:20px" id="setFine"></p>
+</div></dialog>
+
+<script>const ANSWERS="slothmakerllamaodderorganuntiesnakefieryshirkmuterbulkybasilbunnybrainblurbquickwinchshameforcedrilybrokefelonscootgrinderasestairskeinlupinunmanspanknasalsetupusurplinenbeingweavevirusswarmcargohatchbleatdaisyrogueashenbaulksmirktractnewsyminersleetfiftydoingsloshsprigfetchswoopswirlstintstripbenchpronepureeexpelgeniepurerdizzyclingsafercroonclungendowsolidpilotawfulhasteblimponsetleachbasicwidthbatonyeastacutethingnewlycoastpastychordsworecoralessaywhizzmediaroughpastaalibisalvoprobeivorysunupmenusfiverchalkbrawncreamamblepridebloodgourdwedgeboxerwaistuniteredidstoicamendcharmampleawingcheapgougestoutleakyfleshnightthumbsarispaneliglooreadyfrocksnoutpioustrollproxyjuicyburlyauditboguslyinglustyletupmeterdepthouncestinkgauzerenewhingepressbravoquarttoastfloraslaveafootshrewgaugesouthsticksweatlogicundueferryporchargueflourghostensueodourbrickeaselthicksuedechurnstrapscaldreachprudeeeriealterstorkyouthshinevilerenactnuttyvillafocusenterhouseolderunsayheardtweetwreakclaimdebugripensirenpagangratemournwringalphafattywidowfunnygriefcactipolypmunchswishblurtarsonharemrealmalleywordycheckchunkpriortraitgoingloonydensethankcadreblesspinchprunecourtlunchdaddynevershaftrousefrozepluckhabittradenudgevodkastoryarenawindywhirlgnarlchaffmayordriftsaladrawerkhakimidstslimytrickflintreactrivalcrazyloftystoopstiltvisortulipmangyworsegranttinnywritespurnarrayeatenwristharshmoundlurchallownursedatumdrillservetattypennyslyerrerunsplatspacefuzzytwangloosedimerpithyclassqueryslimemaniaaparthillyshoutgrandnoosevalueplatestankalongbarerdivanplantkneltscalpsightslungscaleuddergloomminusagentratiobuiltsheafcolonstareplushquietboastscoffspeakclowncolicsmotethrowhippyharrybrooksuavelabelfeastlungecrudetotalsepianappytenetberthquilldimlyimplygamutbreadmuddyinsetouterhurrywaterbakerwackyweedycandylagercrampscuffmatteprawntitlekiwisfoyermauvespearspellrelicmouldsmellbridejokerteachtouchlotusevictomegawholeasideguessnervepenaldeathdryerelitequeercinchfrankbonusluridsniffetherwrungcoachprisedenimqueenrougegailychirpbluffnadirsewerstoleshadegravemeatymodelkioskleasthuskycacheradarjuiceslainmetrehappytepidabideenvoyflungmetalrivercatchsteakjauntrhinoflairleafytemporeigndwellclothrelayninthspentslateclangtakenbraidstackpalerloyalgnashnavalindexserumluckygraphsnarehardysteelmiserperchchewyemberunifycrestlayersnowyshootsharktorsogrouplucidsparegrapeplankdozenorderstateflingpieceemptyroyaloctallyricmotelgoofycleattempttrulycrazefancyriserjazzygiantsulkyfountshadyriderbanalchoseerrormerryapingbleakboothchoreranchflushlowlyaromascoldbloatcliffspendweestspeltstartblowntracewomenalienerodedrownfreerlividwhackhomeysevercraneforgearoseknownbluersmallspillwhalepixieundidgavelfirstworstsweepdrinkvinylcaperfriskmelonincurerectminceshinylunarcrassamitymountmiaowsparkmanorlobbythrewscoredirersleptstrutsnoresandypeskydollyroachbumpydranksolvecageycrashgooeyseedyanglepetalcrushfreakstunghoneyurbanspatedallyresetmotifbesetswiftvenomgleanepochabbeyfairypansytimerniftyhavoclemoneaterforumcrackaftercrowdcadetcannyhyenaidiotpudgystockcurrygraspaboutroomyothertreateveryaxiomsallywieldyokelframeyuccaslinkcloutpivotstealtrawllimitjurortowelwhilefocaltallygivenpoppystampparkatunicmathsspinecheerabodehandyfinernovelcloseenjoyfreshbrothswornmercysmeltclockpouchpayeroftensniperifercasterattyfabledebitmooseunionscornoasispitchcurlyicierstonyworthsnortslylytenseswillfluidstaleflamefrothspasmhovercryptabuseleverlocalslakenavelsigmatrackmatcharrowbroombudgepatiowhoopejectdressmachobluntsorerenemagummyheathwhiffswordfewerstalklousepursedonorhugermirthlithesillygustyfeverbeliemilkystuntannoyhitchvogueawokeniecedecaytokenglassdebuttabbyclimbproofsushirivettorchusherchickglovewhinestunksedananticscrubicingtablefurrychantparchtrumpbasercameofilchleashslidescrewamisslapelbeginelbowequipberrysonartightscrapsmocksixthbloomequalcrawlbargeliverstaffbroiledgercommagulchdweltslurpgruelsplitlaxerdealtskiffprimebornebulgethreeeightditchcubicsalongnomerulerpaperwoodysurlywastediarywinceknockbrinetonnecleftblinkmetrofeignquashpandabuyermangochartprimpbigotravelcamelbroodthiefgaudyinterauralguiltfrostshapeeagertigergirthsaunagruffshardtepeetrillduskycloaklibelsagerheistvitaljointsteamsliceboozeaudiorevelaxingdirtynewerchoketildenastytweakhollyliventrainusagewagerrallybalmyflukerepellaughplaidfightclackshoneheftybaconpietynoiseadobesmashlinersnidecigarlargealoudcuriogableflakehumidcomicladlecrispmuggyhaikufrontcocoaadeptshowntoughozonekittylingotaintblindvistasheenbrownearlysmartfloorcanonreplycluckissuegroanbushytrialgleamwreckskirttackyfizzydingybrushriskyalbumpeonythirdgullymoneypulsewrotebastebrinyworldflickmightneighalgaemustygustousualsabrestingforthprowlcouchinputabateedictaloofcometallaybatcheventearthtruststrewchidesoundcovetpapalstraybunchloserthornstumpmaximblondspoofchoirfloodswearmoweraspendelislatexglosstriteroastshakyrabbicheatalignduvetactoremailblastlimbodanceceaseremitguileswipeclonebosomrapidsharpavertcountpagerscourtaxispsalmtroutbotchdeferflocklaterheavyaskewtwinesquadbuglemotoratonestarkamazesquidultrajoustfinchpeeveruderscantwovenhuffyreferrightclumpwaivedeterswinepoliofaithentryknifekoalabasinagonysteercreperelaxshuckbuildlarvaexistshirtbroaddepotjumpyhotelvividsceneweirdmangedrawlcraterarermeantretchcloudskulkcornybandyimagerowdyblushguestleaveshakeminorapronevokebingocrankweighgeniityingsloopchessdrollhotlytoteminertwrestbriskchinkburstsureralarmhankyskillguildsmilescrammealygorgeyachtabackiratewearygrazequailaboveacridbanjoprouddairylikenfetusacornflownflarebefitwafermimicalloygonersneaksissymanlyteasedrierthemeadultlegalvergefudgeswamilousyfoamyduncepolkamoralamusemousyguardbrawlgravycraftpartyadaptquoteshoalsquatnattymasondoughdummystillblandbullypaintrangemurkyphasestagemottopolarbirthcrownsixtysternstrawwoundyodellapseshearstavetoothbeachtamerplainleasedailycoverloverlumpystoodbaggyrobinlitreguruswheelaglowtribebywayfortyfilethoundseizegloattruthadoptyoungslantvomitunclesoggymaplebegunalikescaryjewelgrowntopicthighgrimesemencroakhazelvaultmarchglorypupilamasspettyownerdwarfbuttedoubtstaidbeefyskimporbitquestmoronpoundsaverhalvephotoparsestuckangerdauntdemonebonyvalidavoidplumethinkscalyvalvebelchkindalevelcutergreatvaletthymecaratgrassspoongammahoardscopemajorsheerbraveguisepedalhairyslingtipsycronydeignfoundciderslickeludecobraridgevenuebellyappalchainbasispianoboweldecoycravelorryfinalshooksievetaffyradiitodaypokeybriarsmearrecurabysswidertonicbirchgamerbeastaortakayakspikefussycanallatheproveoptictenthspunkfieldyearncrossfoggyresintakeradmitfarcesevensuinglancevicarmovernoblepearlupendbrinkinletpoochfraudsportflailsaltyvigilunderclerkproseagaintrucesolartoxicchasedoilyflirtforaysmackpiqueflufflowerglazesonicvideodousepausepizzacurvebriefflutehellogrovegliderainygrainvoterquacksensedelveawarefloutlymphcynicswingninnyposseenemyblazetruckquiltfleckpleadcleanotterherondownyglintnoblybaroncreepfenceinanetrampswelllankyviperboostfullyyieldcacaotrunklodgeketchcarolmushymaybeexileswampphoneswoonpunchidlerlatchfollywittyawakefiendidealoldenaltarledgepencenaiveshowyoxidesugardittostooldrovechuteblareboardstandexultjudgeflankleveechafesweetcrookflunkangelannexbrakedowdymolargroomtauntprankalertrunnybuggybreakgauntfaintshifttangoextolovarysmokyburrovoicespitefloatoutdostompguppybegantreadhauntviralslashsavvymonthsnailutterspermkaratfaultslumplearnblackhedgeslunkprivyochreinlaybibleshyerbrandfortebuxomgodlyitchywhiskbeechhutchspoutputtysanerpowertheregeesesinusgrilladoresoapyfoistvyinghastytrailobesecowertwicesauceswungbracewiperskeetelderacingmucusfrancelopeapplyrecapfriarspeckhikermessynicershuntchairuteritaboospicyshrugsnooppickyfeintspurtslopesaucyusingworrybayouflosshencenymphcruelableroccurwokenspadebuddyelegyinneramplyoliveavaildittyglandcheepfalsefishyjollysleepshrubadagealiveinfershocktopazcaterdreadevadegladeshellgroincheekghoulcablejuntacrustbadgenorthuncutalonegenrevouchperkysoberaloftgreetbootyassetblocksergehordeenroltiaranicheruralprongriflecrockapplesadlytenormouseverseguidechiefreusehalerapterglarediverfillyforgostrummarrymedaldustywagonprintpurgesneerangrybathecrimebeardcellogreengiddydogmalamershackinfixclimeclearcoyersaintchucknotchplumbperilmergevisitnyloncanoejellydumpyscooptrooptummyroutetingeowingpuppytwirlsheetmummyaptlyfilmyironyspookdrawnankleunitypricesorryfaunasnuffracerrockychestdinerflashlilacrobotstuffarisetutorhoistshortkneelvocalpetergracepushymaizespraysassyanvildelaysnackuppermoisttardybrutepatchdirgegoodytunertacitatticmagicleechrabiddeifysporepattytaperthongwharfdrunkclovedyingfibreblitzclasprevuecivilrinsemarshdullyneedyaislemoodyfraildraftslushscoutpanicclinkwidenteethsalvenoisyidiomexcelspireshorespoilexactscowlshelfextrasurgewiserheadystonenomaddreamabbotstaindecryrayonspicegrowlviolabagelwheathalonfifthawaitvowelcrumbterserotorslangcedarcarvedroolsuiteruddydowryscaredeltaqualmfatalgrossdigitrhymeroostblendquotacausemanicnippyjerkyskatecougheaglegraftethicpreenjumboplumpstakecuingstorescarffruitquitetidalchasmgrimyhearttonalexaltsyrupshawlsuperchamphumanmadamrigidhobbypastecivicblissquirkagileglobeprizeoddlyrummyruingloathfungithumpbereteruptromansleekmitrefrondunfitlaserradioshavetruertheftlightofferraiseimpelskunktrenddroopexudepecanrebutcreakrustysunnyhavenagreepointdodgedeitycyclepoiseplazabisoncursemixersteepleerycockyretrywrathmodaldrapecreptstyleurinemeritgropeangstpoachopiumsatingradesteinmossymammatalonskullpokercabinchildtrashprismpeachabhormoultrisentawnyspreewakenshireswardwhitedrainmulchleaptgawkytastyawardbadlyclampmusicstovesinewvaguedrivesmiteaheadmouthtowerblankfilthallotoceangripemariaspumefacetcaulkmuraltoddysheepsmoketoxinbelowpiperclashsidlerebelonionthrobplaceplanegenusbladeflakysiegethetatarryladenbeadygruntstallblameexerttripeslackwryerfrillwitchstiffsootyrepayhorselynchovertwatchfogeydramariperdiscoboobyquarkwrongpeaceflyerelectulcerscentknolldandyclickbringabortdronebribechillinepthovelwaltzmistyravenflaskregalcalvemadlyoperaburntgoosestokechinarugbyrounddrossspiltaffixleggyambershovespoolchimpwomanbeigegiverquellstudysingefleetclankboughquakehunchadornsweptmoviepuffychimesharewaverwispydevildemurazurecarrytastespokeupsetzebradopeybrassaugurleperververazorbruntqueueboundsablespawnjettyfrowncreekheavesnarltwistannultimidkneadknackpleatstormjiffyfixerrodeo",EXTRA="aaliiaarghabacaabaftabampabaseabashabayaabbasabeamabeleabetsabiesabmhoabohmabrisabutsabuzzabysmacariacerbacersachedachesachooacidsaciniackeeacmesacnedacredacresactedactinaddaxaddedadderaddleadieuaditsadmanadmenadmixadownadukiadustadytaadzesaeciaaedesaegisaeonsaerieafaraafireaforeafoulafritaftieaftosagamaagapeagateagaveaggeraggieaggroaghasagiosagistagitaagletagleyagmasagoneagonsagoraaholdaidedaideraidesailedaimedairedairtsaitchakeesakenealackalaryalatealbasalderaldolalephalgalalgidalginalgoraliasaliyaalkydalkylallylaloesalohaaloinaltosalulaalumsamahsamainamasiambitambosambryamentamiceamideamiesamigoamineaminoamnioamongamourampedamylsanconanearaneleanentanileanilsanimaanimeanionaniseankhsankusannalannasanoasanodeanoleanomyanonsantedantesantisantreantsyapaceapeakaperyaphidaphisapianapishapneaaportappelapsesapsisaquasaraksarcedardebarealareasarecaargalargilargolargonargotariasarielarilsarmedarmetaroidarrasarrisarsedarsisartelartsyarumsarvosarylsascotascusasdicashedashesaskedaskerasperaspicassaiassayassesasterastirastroataxyatiltatlasatmanatollatomsatomyatonyatriaatripattaraugeraughtaulicaulosauntsauntyauraraurasauricaurumautosauxinavastavensaversavianavionavowsawashawnedaxelsaxialaxilsaxlesaxmanaxmenaxonsayahsayinsazansazideazineazoicazoleazoteazothbaaedbabasbabbybabelbabesbabulbabusbaccybacksbaelsbahtsbailsbairnbaitsbaizabaizebakedbakesbalasbaldsbaldybaledbalerbalesbalkyballsballybalmsbalsabaltibancsbandhbandsbanesbangsbaniabanksbannsbantsbarbsbardebardsbaredbaresbarfsbaricbarksbarmsbarmybarnsbarrebaryebasalbasedbasesbasksbassobatedbatesbathsbatikbattsbattybawdsbawdybawlsbayedbazarbeadsbeaksbeamsbeamybeanobeansbearsbeatsbeausbeautbebopbecksbedelbedewbedimbeefsbeepsbeersbeerybeetsbefogbegadbegatbegetbegotbegumbelaybelgabellebellsbeltsbemasbendsbendybennebennybentsbergsberksbermsberylbesanbesombesotbestsbetasbetelbethsbettabevelbevvybezelbhajibhangbialybibbsbicepbicesbickybiddybidesbidetbieldbiersbiffobiffsbifidbightbijoubikedbikerbikesbikiebikkybilbobilgebilksbillsbillybimahbimbobinalbindibindsbinesbingebiomebiotabipedbipodbirdsbirlsbirosbirrsbisesbisksbiterbitesbittsbittybivvyblabsblagsblahsblainblateblatsblearblebsbleedbleepblestblingbliniblipsblobsblocsblogsblokebloopblotsblowsblowyblubsbluedbluesbluetblueyblursboarsboartboatsbobbybodedbodesbodgeboffoboganbogeyboggybogieboglebohosboilsbolasbolesbollsbolosboltsbolusbombebombsboncebondsbonedbonerbonesbongobongsbonksbonnebonnybonzabonzeboobsbooedbooksboomsboongboonsboorsbootsboozyborakborasboraxboredborerboresboricboronbortsbosksboskybosonbossybotelbothybotoxbottsboulebourgbournbouseboutsbovidbowedbowerbowlsbowseboxedboxesboyarboylaboyosbozosbraaibrachbractbradsbraesbragsbrailbrantbrashbratsbraxybraysbrazebreambredebreedbreesbreisbrentbrevebrewsbrigsbrillbrimsbritsbrochbrockbroerbroncbrosebrowsbruinbruitbrumebubalbubbabuckobucksbuenobuffobuffsbuhlsbuhrsbulbsbulgybulksbullabullsbumphbumpsbuncobundsbundybungsbunksbuntsbuoysbuppyburanburbsburetburghburgsburinburkaburkeburlsburnsburpsburqaburrsburrybursabursebusbybusesbusksbustsbustybutchbuteobuttsbuttybututbutylbwanabylawbyresbytescabalcabbycabercabobcaddycadescadgecadiscaecacaffscagedcagercagescainscairdcairncakedcakescakeycalixcallacallscalmscalyxcampocampscampycanedcanercanescannacansocanstcantocantscantycapedcapescaponcaposcaputcarbscardscaredcarercarescaretcarkscarlscarnycarobcaromcarpicarpscarsecartecartscasascasedcasescaskscastscatescattycaudacaulscavedcavercavescaviecavilcawedcecalcecumcededcedercedescedisceibaceilscelebcellacellscelomceltscensecentocentsceorlceredceresceriacericceroscertscesarcestachaatchadschamschaoschapechapschardcharecharrcharscharychatschawschefschelachemochertchevychewschiaochicachicochimbchinechingchinochinschipschirkchirmchirrchitschivechivychockchocscholacholicholochompchookchopschowkchowschubschufachuffchugschumpchumschurlchurrchylechymeciaosciggyciliacimexcionscircacirriciscocistscitedcitescivetcladeclamsclansclapsclaroclaryclaveclaviclawsclayscleekclefsclemsclepeclewsclineclipsclitsclodsclogsclombclompclonkclopsclotscloysclubscluedcluesclunkcoactcoalscoalycoaticoatscobiacoblecoccicockscocoscodascodedcodercodescodexcodoncoedscoffscogoncohoscoifscoigncoilscoinscoirscokedcokescolascoldscolescoleycollycoltscolzacomaecomascombecombicombocombscomercomescomfycompocompsconchcondoconedconescongaconicconksconnscontecontocooedcooeecookscoolscoombcoomscoonscoopscootscopalcopaycopedcopercopescopracopsecordscoredcorercorescorgicoriacorkscorkycormscornscornucorpscorsecoseccosetcostacostecostscotescothscottacouldcoupecoupscouthcovencovescoveycovincowedcowlscowrycoxaecoxedcoxescoylycoypucozedcozencozescraalcrabscragscraiccrakecramscrapecrapscrapycrawscredocreedcreelcreescremecresscrewscribscrickcriedcriercriescrimpcrinecrocscroftcronecronkcropscrorecroupcrowscrozecruckcruetcrumpcrusecrwthcryercubbycubebcubedcubercubescubitcuddycuffscukesculchculetculexcullscullyculmsculpacultscumincuntscupelcupidcuppacurbscurchcurdscurdycuredcurercurescuretcuriacuriecurlscurstcurvycuseccushycuskscuspscutchcuteycutiecutincutiscuttycutupcwtchcycadcydercylixcymaecymarcymascymescystscytondacesdachadadasdaevadaffsdaffydaggadaggydagosdahlsdalesdamandamardamesdamnsdampsdangsdaniodareddarerdaresdaricdarkydarnsdartsdateddaterdatesdatosdaubedaubsdavitdawnsdazeddazesdealsdeansdearsdearydebagdebardebtsdebusdecafdecaldecksdecordedaldeedsdeemsdeepsdefogdegasdeicedeilsdeismdeistdekkodeleddelesdelftdellsdeltsdemesdemitdemobdemosdenardenesdentsderbydermaderrydesexdesksdetoxdeucedewandhobidholedhotidhowsdialsdiazodiceddicerdicesdiceydicksdicotdictadiddydidstdietsdightdikeddikesdildodillsdillydimesdinardineddinesdingedingodingsdinksdinkydintsdiodedippydipsodirksdiscsdishydisksditsydivasdiveddivesdivotdivvydiwandixiedizendobbydobladobradobrodocksdodgydodosdoersdoffsdogesdoggodoggydogiedoitsdojosdolcedoleddolesdollsdoltsdomeddomesdonasdoneedongadongsdonnadoomsdoomydoonadoorsdoozydopeddoperdopesdorksdorkydormsdorpsdortydoseddosesdoteddoterdotesdottydoucedouladoumadouradovesdoweldowerdowiedownsdowsedoyendozeddozerdozesdrabsdraffdragsdrakedramsdrawsdraysdreardreckdreeddreesdregsdreysdrieddriesdripsdroiddroitdropsdrubsdrugsdruiddrumsdrupedrusedryadduadsdualsducalducatducesduchyducksduckyductsdudeddudesduelsduetsduffsdukesdulceduliadullsdulsedumasdumbodumpsdunesdungsdunksdunnodunnyduntsduomodupedduperdupesdupleduppydurosdurradurstdurumdustsdutchduxesdwaaldweebdyadsdyersdykesdyneseagreearedearlsearnseasedeaseseavesebbededgededgesedifyeditseduceeducteejiteffedegadsegesteggedeggeregreteidereidoseikonekingelandelateelemielfinelideeluteelverelvesembayembedembowembusemceeemendemergemeryemirsemitsemmeremmetemojiemoteenateendedendueennuienolsenvoienzedeosinepactephahephodephorepicsepodeepoxyergoterneseroseerrederucterugoeskeresterestopethosethyletnaseurosevensevertevilseviteewersexamsexeatexecsexineexitsexonsexpatexposexurbeyerseyotseyraseyreseyrieeyrirfacedfacerfacesfaciafactsfaddyfadedfaderfadesfadgefadosfaenafaeryfaffsfailsfairsfakedfakerfakesfakiefakirfallsfamedfanesfangofangsfannyfanonfaqirfaradfarcifarcyfardsfaredfarerfaresfarlsfarmsfartsfastsfatedfatesfatlyfatsofatwafaughfaunsfauvefavesfavusfawnsfaxedfaxesfazedfazesfearsfeatsfeazefecitfecksfeedsfeelsfeezefelidfellafellsfellyfeltsfemesfemmefemurfendsfennyfeoffferalferesferiafermifernsfernyfestsfetalfetedfetesfetidfetorfeuarfeudsfeylyfiatsfibrofichefichuficusfidgefiefsfiferfifesfilarfiledfilerfilesfillsfilmsfilumfindsfinedfinesfinisfinksfinnyfinosfiredfirerfiresfirmsfirnsfirryfirthfiscsfistsfitchfitlyfivesfixedfixesfjeldfjordflackflagsflaksflamsflansflapsflatsflawsflawyflaysfleamfleasfleerfleesflewsfleysfliedfliesflipsfliteflitsflocsfloesflogsflongflopsfloryflowsflubsfluesflukyflumeflumpfluorflutyflybyflytefoalsfoamsfoehnfoilsfoinsfoldsfoliafolicfoliefoliofolksfontsfoodsfoolsfootsfootyforbyfordofordsforesforksformeformsfortsfossafossefoulsfourbfoursfoveafowlsfoxedfoxesfrackfragsfrapsfratsfraysfreedfreesfremdfrenafretsfriedfriesfrigsfrisefrithfritsfritzfrizefrizzfroesfrogsfronsfrorefroshfrowsfrugsfrumpfryerfubsyfucksfucusfudgyfuelsfufusfugalfuggyfuguefullsfumedfumesfundifundsfungofunksfunkyfuranfurlsfurzefurzyfusedfuseefusesfusilfustyfutonfuzeefykesfyrdsgabbygadidgaffegaffsgagedgagesgainsgaitsgalahgalasgaleagalesgallsgalopgambagambsgamedgamesgamicgamingammygampsganefgangsganjaganofgaolsgapedgapesgappygarbogarbsgardagarthgasesgaspsgassygatedgatergatesgatorgaudsgaursgaussgauzygawksgawpsgayergazedgazergazesgeansgearsgeckogeeksgeekygeestgeldsgelidgeltsgemmagemmygemotgenesgenetgenicgenipgenoagenrogentsgeodegeoidgerahgermsgermygessogestsgetupgeumsghatsghazigheesghyllgibergiftsgigotgiguegildsgiletgillsgiltsgimelgimmegimpsgimpyginksginnygipongirdsgirlsgirlygirnsgirosgirtsgitesgivesgizmogladsglairglansglaryglebegledegleetglensgleysgliasglimsglitzgloamglobsglomsgloopglowsglozegluedgluesglueyglugsglumegluonglutsglyphgnatsgnawsgoadsgoalsgoatsgobbygoersgofergoggagoldsgolemgolfsgollygonadgongsgonifgonnagonzogoodogoodsgoofsgooksgoonsgoosygopakgoralgoraygoredgoresgorsegothsgottagouragoutygowangowksgownsgoyimgrabsgradsgrailgrampgramsgransgrebegreedgreesgreysgridegridsgriftgrigsgrinsgriotgripsgristgrithgritsgroatgroksgroszgrotsgroutgrowsgrubsgrumegrumpguacoguanoguansguarsguavagucksgulaggulasgulesgulfsgullsgulpsgumbogummagungegungygunkygunnygurgegurnsgushygussygustsgutsyguttaguttyguyedguyotgybedgybesgypsygyralgyresgyrongyrosgyrusgyvedgyveshaafshacekhackshadedhadeshadsthafizhaftshaikshailshairshajeshajishajjihakashakeshakimhakushalalhaledhaleshalfshallshalmshaloshaltshalwahamalhameshammyhamzahancehandshangshankshaolehaplyhardsharedharesharksharlsharmsharpsharpyhartshaspshatedhaterhateshaughhaulmhaulshaverhaveshawedhawkshawsehayedhazanhazedhazerhazesheadshealsheapshearsheatshederheedsheelsheftsheirshelixhellshelmshelothelpshelvehemalhemicheminhengehennahenryhentsherbsherbyherdsheresherlshermshernshertzhestshethshewedhewerhexadhexedhexerhexeshexylhickshidedhiderhideshighshighthijabhikedhikeshillshiltshilumhindshinnyhintshippohiredhirerhireshivedhiveshoarshoaryhoboshockshocushoershoganhoickhokedhokeshokeyhokkuhokumholdsholedholesholeyholmsholtshomedhomerhomeshomoshonedhonerhoneshongihongshonkshonkyhoochhoodshoodyhooeyhoofshookahookshookyhoonshoopshootshopedhopeshoppyhorahhoralhorashormehornshornyhorsthosedhoseshostahostshottyhoughhourihourshowdyhowlshubbyhuffshulashulkshulkyhullohullshumichumphhumpshumpyhumushunkshunkyhuntshurdshurlshursthurtshuskshussyhydrahydrohyinghylashymenhymnshyoidhypedhyperhypeshyphahyposhyraxhysoniambiiambsichoricilyiconsictusideasidentidledidlesidolsidyllihramikonsileacilealileumileusiliaciliumimagoimamsimbedimbueimideimineimmiximpisinaptinboxincusindieinfraingleingotinioninkedinkleinnitintelintisintroinureinurniodicioniciotasiradeirkedirokoironsislesisletisseiistleitemsiviediviesixiasixtleizardjabotjacaljacksjadedjadesjaggyjailsjakesjalapjambsjammyjanesjapanjapedjaperjapesjarlsjatosjawanjawedjeansjebeljeepsjeersjefesjehusjellojellsjembejemmyjennyjeridjerksjerryjestsjibedjibesjiffsjihadjillsjiltsjimmyjingojinksjinnijivedjiverjivesjiveyjockojocksjoeysjohnsjoinsjoistjokedjokesjokeyjoltsjoltyjonesjooksjorumjotasjoulejowlsjowlyjoyedjubasjubesjugaljugumjujusjukesjulepjumpsjuncojunksjunkyjuntojuponjuraljuratjureljuttykadiskafirkaguskaiakkaifskailskainskajalkakaskakiskalifkaliskalpakameskanaskangakanjikanzukaonskaphskapokkappakaputkarmakarstkartskashakaurikavaskayoskazookebabkeckskedgekeefskeekskeelskeenskeepskelimkellykeltskenafkendokentekepiskerbskerfskernekernskevelkexeskeyedkhanskhatskhazikhedakhoumkiangkibeskiblakickskickykiddokiefskierskikeskikoikilimkillskilnskiloskiltskinaskindskindykineskingskininkinkskinkykinoskipahkippakirkskistskitedkiteskivasklickklongkloofklugeklutzknapsknarsknavekneedkneesknellknishknitsknobsknopsknotsknoutknowsknurlknurskoanskoboskoelskoftakohlskoinekolaskoloskombikookskookykophskopjekormakoseskotoskraalkraftkraitkrautkrillkronekroonkudoskuduskudzukukrikulakkulfikunaskurtakuruskvasskwelakyatskyleskyliekylixlabialacedlacerlaceslacksladedladeslaganlairdlairslairylaitylakerlakeslakhslamaslambslamedlameslamialampslanailandslaneslapinlarchlardslardylareslargolarislarkslarumlasedlaseslassilassolastslatedlathilathslathylatkelattelaudslavaslavedlaverlaveslawkslawnslaxlylayinlayuplazarlazedlazesleadsleafsleaksleansleapsleeksleersleetsleftsleftylegeslegitlehrslemanlemmalemmelemurlendsleneslenislenoslentoleoneleptalessoletchlethelevinlevislewislexeslexislianaliardliarsliberlibralichilicitlickslidosliegeliensliferliftsliganligerlikedlikerlikeslillylilosliltslimbalimbslimedlimenlimeslimeylimnslimoslimpslindylinedlineslingslininlinkslinnslintylionslipidlippylislelispslistslitaslitholivedliveslivrellanoloachloadsloafsloamsloamyloanslobarlobedlobesloboslochslockslocoslocumlocuslodenlodesloessloftsloganlogesloggylogialoginlogonlogosloinslollslollylonerlongelongsloobyloofalooksloomsloonsloopsloopylootslopedloperlopesloppyloranlordslorisloselloseslossylotasloticlotsalottalottoloughlouisloupeloupslourslouryloutslovedlovesloveylowedluauslubedlubeslubralucesluckslucreludicluffaluffslugedlugerlugeslullsluluslumenlumpsluneslungilungslunkslupusluredlureslurexlurgylurkslurvelushylustslutesluxeslweislyreslysedlyseslysinlysislyssalyticlyttamacawmacedmacesmaclemacromafiamagesmagmamagusmaidsmailsmaimsmainsmakesmakosmalarmalesmallsmalmsmaltsmaltymamasmambamambomameymammymanasmanatmanedmanesmangamankymannamansemantamarasmarcsmardymaresmargemarkamarksmarlsmarlymartsmasermasksmassymastsmatedmatermatesmateymatinmattsmatzomaulsmaundmavenmavismaxedmaxesmaxismayasmaystmazermazesmealsmeansmeanymeatsmeccamedicmeetsmeinymeldsmelicmeltsmemesmemosmendsmenesmeresmerlemesasmesicmesnemesonmetedmetesmethsmeticmetismewedmewlsmezzomicksmicromiddymidgemidismiensmiffsmiffymikedmikesmikvamilchmilermilesmilfsmiliamilksmillsmilosmiltsmimedmimermimesminasmindsminedminesmingyminimminisminkeminksmintsmintymiredmiresmirinmirksmirzamisdomisesmissymistsmitesmitismittsmixedmixesmixupmizenmnememoansmoatsmochamocksmodemmodesmoggymogulmohurmoilsmoiremokesmolalmolasmolesmollsmollymommymonadmonasmondemongomongsmonksmontemontymoochmoodsmooedmoolamoolimoongmoonsmoonymoorsmootsmopedmopermopesmopeymorasmoraymorelmoresmornsmorphmorsemortsmoseymotesmotetmothsmothymottemouesmovedmovesmowedmoxasmoxiemucinmucksmuckymucormucromudramuffsmuftimujikmulctmulesmuleymullamullsmultimumpsmumsymuonsmuredmuresmurexmurksmurremusedmusermusesmuskymusosmussymusthmustsmutedmutesmuttsmuzakmuzzymyallmynahmyrrhmythsnaansnabobnachonacrenaevinaiadnaifsnailsnairanakednakernakfanamednamernamesnanasnancenancynannanannynapasnapesnappanappenarconarcsnardsnaresnarisnarkynatalnatchnatesnavarnavesnavvynawabnduguneapsnearsneathnecksneedsneepsnegronegusnellyneperneralnerdsnerdynervynestsnettsnettyneumenevusnewelnewtsnexusngomangweenicadnicksnidesnidusniffynigganihilnimbinimbyninesninjaninonnipasniqabniseinisusnitidnitrenitronittynivalnixednixesnobbynocksnodalnoddynodesnodusnoelsnohownoilsnolosnomasnomennoncenonesnonetnongsnooksnookynoonsnorianormsnosednosesnoseynotednotesnotumnounsnovaenovasnowaynubbynudernudesnudienukednukesnullanullsnumbsnumennyalaoakenoakumoaredoasesoastsoatenoateroathsobeahobeliobeysobitsobjetoboesoboliockerocreaoctadoctanoctetoculiodeonodeumodiumodylsoffaloffedogamsogeedogeesoghamogiveogledogleroglesogresohmicoidiaoiledoileroinksokapiokaysokrasoldieoleicoleinoleumoliosollasollieologyomasaomberombreomensomersomitsonticonyasoohedoomphootidoozedoozesopahsopalsopensopineopingoptedoralsorangorateorcasordosoreadorielorlesorlopornisorrisosierosmicostiaottarottosouensoughtoupheouseloustsoutedoutgoouttaouzelouzosovalsovateovensoversovineovoidovoloovuleowletownedoxbowoximeoxteroyerspaanspacedpacerpacespaceypachapackspactspaddypadrepaeanpaeonpagedpagespailspainspairspaisapaisepaledpalespallspallypalmspalmypalpspalsypampapanedpanespangapangspanirpannepantopantspapaspappyparaspardsparedparerparespareuparksparkyparolparrsparrypartsparvepasespashapashmpastspatenpaterpatespathspatinpatlypatsypavanpavedpavespavidpavispawedpawlspawnspaxespayedpayeepayorpeagspeakspeakypealspeanspearspeartpeatypebaspeckspeekspeelspeenspeepspeerspekanpekespekoepeltspendspennapennepennipeonspeppyperduperisperkspermsperpsperrypersepervspesospestopestspestypetitpeweepewitphagepheonphialphishphloxphonsphotsphylaphylepickspicotpiculpierspietspiggypiingpikaspikedpikerpikespilafpilchpileapiledpileipilespillspillypimpspinedpinespineypingspinkopinkspinnapinnypintapintopintspinuppionspipedpipespipetpipitpirnspirogpisospistepitaspithspitonpittapixelplageplaitplansplashplasmplatsplatyplayaplayspleasplebeplebsplenaplicapliedplierpliesploceplodsplonkplopsplotsploysplugsplumsplumyplunkpockspockypoddypodgypoemspoesypoetspogeypoggepoilupokedpokespokiepoledpolerpolespolispollspolyspomespommyponceponcypondsponespongspoodspooedpoofspoohspookapoolspoonspoopspopespoppapopupporedporerporesporgyporkypornoportsposedposerposesposhopositpostspottopottypoufspoultpourspoutspoutypoxespramspranaprangprasepratepratsprauspraysprepspresaprexypreyspriedprierpriesprigsprimoprinkprionproasprobsprodsproemprofsprogsprolepromopromspropsprosyprowspseudpshawpsoaspsychpubespubicpubispuckapuckspuffspujaspukedpukespukkapulaspuledpulerpulespulispullspulpspulpypumaspumpspungspungypunkspuntspupaepupalpurlspurrspursyputtiputtoputtspwnedpygmypylonpyoidpyrespyxespyxiepzazzqadisqiblaqophsquadsquaffquagsquaisquakyqualequantquasiquassquaysqueanquernquidsquiffquinsquintquipsquipuquirequirtquitsquodsquoinquoitquothracedracesracksraconradixradonraffsraftsragasragedragerragesraggaragisraidsrailsrainsraitarajahrajesrakedrakerrakesrakisralesramenramierampsrancerandsrandyraneerangyranksrantsrapedraperrapesraredraresrasedrasesraspsraspyratalratanratasratedratelraterratesratherathsravedraverravesravinrazedrazeerazesrazooreadsrealsreamsreapsrearmrearsreatareaverebecrebidrebusreccerecksreconrectirectorecutredanreddsrededredesredlyreduxredyereedsreedyreefsreeksreekyreelsreestreeverefitrefixrefryregexreggoregosrehabreifyreikireinsreiverejigremapremexremixrenalrendsreninrentsreorgreposreppsreproreranresatresewresitresowrestsretesretieretrorevetrewedrheasrhemerheumrhombrhumbrialsriantriataricedricerricesricinricksridesridgyrielsriffsriftsriledrilesrillerillsrimedrimesrindsringsrinksriotsrisesrishirisksritesritzyrivedrivenrivesriyalroadsroamsroansroarsrobedrobesroblerocksrogerroilsroilyrolesrollsromeorompsronderondoroodsroofsrooksrookyroomsrooserootsropedroperropesroquerortsrosesrosinrotasrotisrotlsroupsroustroutsrovedroverrovesrowanrowedrowelrowerrubelrubesrucherucksruddsruffsruinsruledrulesrumalrumbarumenrumpsrunesrungsrunicruntsruntyrupeerusesrushyrusksrustsruthsruttysabinsabotsabrasackssacrasaddosadessadhusaetasafessagassagessaggysahibsaigasailssainssaithsakersakessakissalepsalessalmisalolsalpasalsasaltssambasambosamessameysampssandssangssansasapidsaporsappysaransardssargesarinsarkysarossasinsataysatedsatemsatessatissatyrsaurysavedsavessavoysawedsawersaxessayerscabsscadsscagsscampscamsscansscapescarpscarsscatsscendschmoschwascionsconescopsscotsscowsscragscreescrimscripscrodscrumscubascudiscudoscudsscullscumsscupsscurfscutascutescutssealsseamsseamysearsseatssebumseccosectssedersedgesedgysedumseedsseeksseelsseemsseepsseerssegnosegueseineseiseseismselahsellssemissendssennasenorsentesepalsepoyseptaseptsseraisererserfsserifserinserowservosetaesettssevaksewansewedsexedsexessextsshadsshagsshahsshakoshaleshallshaltshalyshamsshankshawmshawsshaysshedsshendshewnshewsshiedshiershiesshillshimsshinsshipsshirrshitsshivashiveshivsshoatshoershoesshonkshoolshoosshopsshornshoteshotsshowsshredshtumshulsshunsshushshutsshwasshylysibylsickosickssidedsidessiftssighssigilsignssikassikessildssilkssilkysillssilossiltssiltysilvasimarsimassimbasimpssincesinessingssinhssinkssiredsiressisalsisessitarsitedsitessitupsitussixessizarsizedsizersizesskaldskatsskeanskegsskelmskelpskepsskewsskidsskiedskierskiesskimsskinkskinsskintskipsskirlskirrskiteskitsskiveskoalskoshskuasslabsslagsslamsslapsslatsslatyslayssledsslewsslilyslimsslipsslitsslobssloesslogsslopsslotsslowsslubssluedsluessluffslugsslumsslursslutsslypesmaltsmarmsmazesmewssmithsmogssmokosmoltsmutssnafusnagssnakysnapssnarfsnathsnecksnicksnipssnitssnobssnogssnoodsnooksnootsnotssnowssnubssnugssoakssoapssoarssoavesobassocassockssoclesodassofarsofassoftasoftysoilssokessolansoldisoldosoledsolessolonsolossolussomassondesonessongssonlysonnysookssookysoothsoporsoppysorassorbssoressorgosornssortasortssorussoughsoukssoulssoupssoupysourssousesowedsowerspahispakespallspamsspangspanssparsspatsspaysspazaspecsspeedspeosspewsspicaspicsspiedspielspierspiesspiffspikyspilespinsspinyspirtspiryspitsspitzspivssplayspoorspotsspragspratspritsprogspruespudsspuedspuesspumyspurssputasquabsquawsquibsquitsrutistabsstagsstagystanestangstaphstarsstashstatsstayssteadsteedstelastelestemsstenostentstepssterestetsstewsstichstiesstilestipestirkstirsstoasstoatstobsstoepstomastookstoorstopestopsstossstoupstourstowsstreestrepstriastropstrowstroystubsstudsstullstunsstupastupestylisuckssuckysucresuddssudorsudsysuetysuintsuitssulcisulfasulkssullysumacsummasumpssunnssuprasurahsuralsurassurdssurfssurgysurrasutraswabsswageswagsswainswaleswankswansswapsswartswashswathswatsswaysswedeswigsswimsswinkswizzswopsswotssyceesycessylphsyncssynodsynthtabestablatabortacestacettachetackstacostafiatahrstaigatailstainstakastakestakintalastalertalestalkstalkytaluktalustamedtamestamistammytampstanastangitangstangytankatankstansytantitantotapastapedtapestapirtapistaredtarestargetarnstarostarottarpstarsitartstartytasertaskstassetatertaupetaxedtaxertaxestaxontayratazzateakstealsteamstearstearyteatstechstechyteddyteemsteensteenytelaetelcotelexteliatelictellstellytempstenchtendstengeteniatennotenontentstercetergatermsternsterraterryteslatestateststestytethstetratextsthalithanethangthawsthebethecatheesthegntheirthermthesethewsthewythillthinethinsthioltholethorpthosethousthroethrumthudsthugsthujathunkthuyatibiaticaltickstidedtidestierstiffstigontikistikkatilaktiledtilertilestillstilthtiltstimedtimestimpstincttineatinedtinestingstintstiredtirestitantitchtitertithetitistitretittytizzytoadstoadytoeastoffstoftstogastoiletoilstokaytokedtokestolantolartolastollstollytolustolyltombstomestonedtonertonestongatongstonustoolstootstopedtopeetopertopestophitopoitopostoquetorahtoriitorrstorsetorsktortetortstorustotedtotertotestourstoutstowedtownstownytoyedtragitramstranstrapstrasstravetraystreedtreentreestrekstresstretstrewstreystriadtricetriedtriertriestriketrimstrinetriostripstroattrogstromptronatropetrothtrotstrovetrowstroystruedtruestrugstrulltrusstrymatrysttsarstubaetubaltubastubbytubedtubertubestuckstufastuffstuftstuftytulletumidtunastunedtunestunnytupletuqueturboturdsturfsturfyturnsturpstushytuskstuteetuttituttytutustuxestwaintwatstweedtweentwerktwerptwigstwilltwinktwinstwirptwitstwixttwonktykestypaltypedtypestypostyrestyrostzarsugaliuhlanukaseulemaulnaeulnarumamiumbelumberumbraumiakumpedunaptunarmunaryunbanunbarunbidunboxuncapunfedunfixunhipunitsunjamunlayunlitunmetunpegunpenunpinunrigunsetunsexuntilunwedunwonunzipupdosuppeduredourgedurgerurgesurialusersusuryutileuveasuvulavagalvagusvailsvairsvalesvalsevampsvampyvandavanesvangsvapedvapesvapidvarasvariavarixvarusvarvevasesvastsvastyvaticvatusvauntvedicveepsveersveeryveganvegesveilsveinsveinyvelarveldsveldtvelumvenaevenalvendsvengeveninventsverbsvereyversaversoverstvertuvestavestsvetchvetervexedvexesvialsviandvibesvicedvicesviewsviewyvillivimenvinasvinesvinicviolsvireoviresvirgavirtuvisasvisedvisesvitaevittavivasvixenvizirvizorvoidsvoilevolarvolesvoltsvolvavomervotedvotesvougevowedvowervroomvulvawackewackowackswadedwaderwadeswadgewadiswaftswagedwageswahoowaifswailswainswaitswakedwakeswaledwaleswalkswallswallywameswandswanedwaneswankswanlywannawantswardswareswarmswarnswarpswartswartywashywaspswastswattswavedwaveswaxedwaxenwaxeswazirwazoowealdwealsweanswearswebbyweberweedsweeksweensweenyweepsweepyweftsweirswekasweldswellswellywelshweltswenchwendswershwetlywhamswhapswhatswhealwheenwhelkwhelmwhelpwhenswherewhetswhichwhimswhinswhinywhipswhiptwhirrwhishwhistwhitswhitywhompwhopswhorlwhosewhosowhupswickswideswightwikiswilcowildswiledwileswillswillywiltswimpswimpywindswinedwineswineywingswinkswinoswinzewipedwipeswiredwirerwireswirrawisedwisenwiseswispswistswitedwiteswithewithywivedwiveswizenwoaldwodgewofulwoldswolfswombswongawonkswonkywoodswooedwooerwoofswoolswoopswoozywordsworkswormswormywouldwowedwoweewrackwrapswrenswritswrothwrylywurstwussywyndsxebecxeniaxenonxericxeroxxylemxylolyabbyyahooyakkayamenyanksyapokyaponyappyyardsyareryarnsyawedyawlsyawnsyawpsyeahsyeansyearsyecchyeggsyellsyelpsyentayesesyetisyikesylemsyobboyodleyoghsyogicyogisyokedyokesyolksyompsyonisyonksyoursyouseyowlsyuckyyukkyyulanyummyyuppyyurtszackszairezamiazappyzarfszayinzazenzebeczebuszeroszestszestyzetaszibetzilchzillazincszineszingszingyzippozippyzitiszlotyzonalzonedzoneszonkszooidzoomszoonszoril";</script>
+<script>// The suite: every game, in hub order. One place to switch a game or the hub on.
+//   brand    the name players see in shared screens and on the home screen.
+//   hubLive  false: the address of the suite opens Fivefold directly, as it always has. Add ?hub to preview the hub.
+//   live     false: the game shows on the hub as "Soon" and can't be opened.
+const SUITE = {
+  brand: 'Elevenses',
+  hubLive: true,
+  version: 34,
+  games: [
+    { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
+    { id: 'groups', name: 'Groups', blurb: 'Four groups of four', live: true },
+    { id: 'search', name: 'Search', blurb: 'Find the theme words', live: true },
+    { id: 'logic', name: 'Logic', blurb: 'Fill the grid, find the picture', live: true },
+    { id: 'path', name: 'Path', blurb: 'One line, every square', live: true },
+  ],
+};</script>
+<script>// Suite core, shared by the hub and every game: storage, sign-in, your player (name, picture, recovery words),
+// the menu, settings, install help, the leaderboard and admin. A page hands its game to Core.start(game).
+{
+const $ = id => document.getElementById(id);
+const ROOT = document.documentElement.dataset.root || './';
+const BRAND = SUITE.brand;
+const EPOCH = new Date(2026, 0, 1);
+const dayIndex = (d = new Date()) => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / 864e5);
+const WORDS = ANSWERS.match(/.{5}/g);   // recovery words come from Fivefold's answer list
+let G = {};                              // this page's game; the hub is a game with no id
+
+// ---------- storage ----------
+// Everything lives under one key, named for Fivefold's first version so nobody loses anything.
+// store.g[<game id>] holds each game's own state.
+const KEY = 'fivefold.v1';
+let store;
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
+function migrate(s) {   // Version 18 and earlier kept Fivefold's game at the top level
+  s.g ||= {};
+  if (s.daily || s.free || s.stats || s.mode || s.settings?.hard != null) {
+    const f = s.g.fivefold ||= {};
+    for (const k of ['daily', 'free', 'stats', 'mode', 'seenHelp']) if (k in s) { f[k] = s[k]; delete s[k]; }
+    if (s.settings && 'hard' in s.settings) { f.hard = s.settings.hard; delete s.settings.hard; }
+    const st = f.stats;   // the suite streak starts from Fivefold's
+    if (st?.last != null && !s.days) s.days = st.lastWon ? Array.from({ length: st.streak || 1 }, (_, i) => st.last - i).reverse() : [st.last];
+  }
+  return s;
+}
+const gstate = id => (store.g ||= {})[id] ||= {};
+function markPlayed(day) {   // days with any game finished, for the hub's streak
+  const d = store.days ||= [];
+  if (!d.includes(day)) { d.push(day); d.sort((a, b) => a - b); if (d.length > 400) d.splice(0, d.length - 400); save(); }
+}
+function suiteStreak() {
+  const d = new Set(store.days || []); let t = dayIndex(), n = 0;
+  if (!d.has(t)) t--;
+  while (d.has(t)) { n++; t--; }
+  return n;
+}
+
+// ---------- small helpers ----------
+const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeImg = v => typeof v === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length < 200000 ? v : '';
+function avatarHTML(name, img) {
+  const src = safeImg(img);
+  if (src) return `<img src="${src}" alt="">`;
+  const n = String(name || '?');
+  const w = n.trim().split(/\s+/);
+  return esc(((w[0]?.[0] || '?') + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase());
+}
+const fmtTime = ms => { if (ms == null) return '–'; const t = Math.round(ms / 1000), h = t / 3600 | 0, m = (t / 60 | 0) % 60, x = t % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
+function toast(msg, ms = 1600) {
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
+  d.style.animationDuration = ms + 'ms';
+  $('toasts').prepend(d); setTimeout(() => d.remove(), ms);
+}
+function show(d) { if (!d.open) d.showModal(); }
+const ADJ = 'Agile Amber Bold Brave Breezy Bright Bubbly Calm Cheeky Clever Cosmic Cozy Crafty Curious Daring Dapper Dizzy Eager Fancy Fearless Fluffy Frosty Gentle Giddy Glowing Golden Happy Hasty Humble Jolly Jumpy Keen Kind Lively Lucky Lunar Merry Mighty Misty Nimble Noble Peppy Plucky Polite Quick Quiet Quirky Rapid Rosy Rusty Sassy Shiny Silly Sleepy Sly Snappy Sneaky Sparkly Speedy Spry Sunny Swift Thrifty Tidy Witty Zany Zesty'.split(' ');
+const ANI = 'Alpaca Badger Beaver Bison Bobcat Camel Cheetah Chipmunk Cobra Coyote Crane Dingo Dolphin Donkey Eagle Falcon Ferret Flamingo Gecko Gibbon Giraffe Gorilla Hamster Hedgehog Heron Hippo Ibis Iguana Jackal Jaguar Koala Lemur Leopard Llama Lobster Lynx Magpie Marmot Meerkat Mole Moose Narwhal Ocelot Octopus Otter Owl Panda Panther Parrot Pelican Penguin Puffin Quokka Rabbit Raccoon Raven Rhino Robin Salmon Seal Sloth Squirrel Stork Tapir Tiger Toucan Turtle Walrus Weasel Wombat Yak Zebra'.split(' ');
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const genNames = n => { const o = new Set(); while (o.size < n) o.add(pick(ADJ) + ' ' + pick(ANI)); return [...o]; };
+
+// ---------- the hub ----------
+// While the hub is off, games show no way back to it. ?hub on any page previews it for this visit.
+try { if (/[?&]hub\b/.test(location.search)) sessionStorage.setItem('hubPreview', '1'); } catch {}
+const hubOn = () => { try { return SUITE.hubLive || sessionStorage.getItem('hubPreview') === '1'; } catch { return SUITE.hubLive; } };
+
+// ---------- Supabase REST, no library ----------
+// Shared leaderboard backend. Leave blank for a device-only leaderboard. See README.
+const CLOUD = { url: 'https://jrrmmempewnjsjhdmvjl.supabase.co', key: 'sb_publishable_C6w9IoGUA3QSdGrl9a4fTw_MAvLWT3I' };
+const APP_URL = 'https://lanx1974.github.io/fivefold/';
+const online = () => !!(CLOUD.url && CLOUD.key);
+async function token() {
+  const a = store.auth, now = Date.now() / 1000;
+  if (a?.at && a.exp - 60 > now) return a.at;
+  const H = { apikey: CLOUD.key, 'Content-Type': 'application/json' };
+  let r = a?.rt ? await fetch(CLOUD.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: H, body: JSON.stringify({ refresh_token: a.rt }) }) : null;
+  if (!r || !r.ok) r = await fetch(CLOUD.url + '/auth/v1/signup', { method: 'POST', headers: H, body: JSON.stringify({ data: {} }) });
+  if (!r.ok) throw new Error('auth ' + r.status);
+  const j = await r.json();
+  store.auth = { at: j.access_token, rt: j.refresh_token, exp: j.expires_at || now + (j.expires_in || 3600), uid: j.user?.id };
+  save(); return j.access_token;
+}
+async function api(path, opt = {}) {
+  const at = await token();
+  const r = await fetch(CLOUD.url + '/rest/v1/' + path, { ...opt, headers: { apikey: CLOUD.key, Authorization: 'Bearer ' + at, 'Content-Type': 'application/json', ...(opt.headers || {}) } });
+  if (!r.ok) { const e = new Error('api ' + r.status); e.status = r.status; try { e.body = await r.json(); } catch {} throw e; }
+  return r.status === 204 || r.headers.get('content-length') === '0' ? null : r.json().catch(() => null);
+}
+const myId = () => online() ? store.auth?.uid : (store.localId ||= (crypto.randomUUID?.() || String(Math.random()).slice(2)));
+async function savePriv() {
+  const v = store.priv;
+  if (!online() || !v || store.privSynced || !store.profileSynced) return;
+  await api('private_profiles?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify([{ id: store.auth.uid, real_name: v.real, referred_by: v.ref || null, referrer_id: v.refId && v.refId !== store.auth.uid ? v.refId : null }]) });
+  store.privSynced = 1; save();
+}
+// referral links: ?ref=<player id>, on any page
+try {
+  const r = new URLSearchParams(location.search).get('ref');
+  if (r && /^[0-9a-f-]{36}$/i.test(r)) {
+    const st = load();
+    if (!st.profile) { st.refId = r; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} }
+    history.replaceState(null, '', location.pathname);
+  }
+} catch {}
+async function saveProfile(p) {
+  if (!online()) return;
+  await token();
+  await api('players?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([{ id: store.auth.uid, name: p.name, avatar: p.avatar || null }]) });
+}
+// A game's result for the shared board. Throws if it couldn't be sent; the game retries on its next launch.
+async function postResult(row) {
+  if (!online() || !store.profile || !G.id) return false;
+  await token();
+  if (!store.profileSynced) { await saveProfile(store.profile); store.profileSynced = 1; }
+  await savePriv();
+  await api('results?on_conflict=game,day,player_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+    body: JSON.stringify([{ game: G.id, ...row, player_id: store.auth.uid }]) });
+  return true;
+}
+const sendResult = () => G.sendResult ? G.sendResult() : Promise.resolve();
+addEventListener('online', () => sendResult());
+
+// ---------- name + picture ----------
+let draft;
+function nmPaint() {
+  $('nmCur').textContent = draft.name;
+  $('nmAv').innerHTML = avatarHTML(draft.name, draft.avatar);
+}
+function openName(first) {
+  draft = { name: store.profile?.name || genNames(1)[0], avatar: store.profile?.avatar || '', first };
+  $('nmErr').textContent = ''; $('nmGo').textContent = first ? 'Start playing' : 'Save';
+  $('nmHead').style.visibility = first ? 'hidden' : '';
+  $('nmReal').value = store.priv?.real || '';
+  nmPaint(); show($('dName'));
+}
+$('nmMore').onclick = () => { let n; do n = genNames(1)[0]; while (n === draft.name); draft.name = n; nmPaint(); };
+$('nmAv').onclick = () => $('nmFile').click();
+function toAvatar(src) {
+  return new Promise((ok, no) => { const im = new Image(); im.onload = () => {
+    const S = 160, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+    const k = Math.max(S / im.width, S / im.height), w = im.width * k, h = im.height * k;
+    x.drawImage(im, (S - w) / 2, (S - h) / 2, w, h);
+    try { ok(c.toDataURL('image/png')); } catch (e) { no(e); } }; im.onerror = no; im.src = src; });
+}
+async function takeImage(blobOrUrl) {
+  try {
+    const url = typeof blobOrUrl === 'string' ? blobOrUrl : URL.createObjectURL(blobOrUrl);
+    draft.avatar = await toAvatar(url); nmPaint(); $('nmErr').textContent = '';
+  } catch { $('nmErr').textContent = 'That picture couldn’t be used. Try another one.'; }
+}
+$('nmFile').onchange = e => { const f = e.target.files[0]; if (f) takeImage(f); e.target.value = ''; };
+const pasteBox = $('nmPaste'), PASTE_TXT = pasteBox.textContent;
+pasteBox.addEventListener('paste', e => {
+  const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+  if (f) { e.preventDefault(); takeImage(f); pasteBox.textContent = PASTE_TXT; pasteBox.blur(); }
+});
+pasteBox.addEventListener('focus', () => { if (pasteBox.textContent === PASTE_TXT) pasteBox.textContent = ''; });
+pasteBox.addEventListener('blur', () => { pasteBox.textContent = PASTE_TXT; });
+pasteBox.addEventListener('input', () => {  // Memoji stickers from the emoji keyboard arrive as images
+  const im = pasteBox.querySelector('img, picture img, source');
+  const src = im?.currentSrc || im?.src || im?.srcset?.split(' ')[0];
+  if (src) { takeImage(src); pasteBox.blur(); }
+  else if (pasteBox.textContent.length > 40) pasteBox.textContent = '';
+});
+$('nmGo').onclick = async () => {
+  const p = { name: draft.name, avatar: draft.avatar };
+  const real = $('nmReal').value.trim(), refTxt = store.priv?.ref || store.refName || '';
+  if (!real) { $('nmErr').textContent = 'Please add your name.'; $('nmReal').focus(); return; }
+  const priv = { real, ref: refTxt, refId: store.priv?.refId || store.refId || null };
+  $('nmGo').disabled = true; $('nmErr').textContent = '';
+  try {
+    if (online()) {
+      const taken = await api('players?select=id&name=ilike.' + encodeURIComponent(p.name.replace(/[%_]/g, '')));
+      if (taken?.some(r => r.id !== store.auth?.uid)) { $('nmErr').textContent = 'Someone already has that name. Tap Shuffle for another.'; return; }
+      await saveProfile(p); store.profileSynced = 1;
+      store.priv = priv; store.privSynced = 0; await savePriv();
+    }
+  } catch (e) {
+    if (e.status === 409) { $('nmErr').textContent = 'Someone already has that name. Tap Shuffle for another.'; return; }
+    store.profileSynced = 0; // offline: saved locally and synced later
+  } finally { $('nmGo').disabled = false; }
+  store.profile = p; if (store.priv !== priv) { store.priv = priv; store.privSynced = 0; } save(); paintMe(); $('dName').close();
+  if (draft.first) setTimeout(greet, 400);
+  syncRecovery();
+  sendResult();
+};
+$('dName').addEventListener('close', () => {
+  if (!store.profile) { store.profile = { name: draft.name, avatar: draft.avatar }; store.profileSynced = 0; save(); paintMe(); }
+  if (draft?.first) firstHelp(250);
+});
+function paintMe() {
+  const p = store.profile || {};
+  $('setName').textContent = p.name || 'No name yet';
+  const who = store.priv?.real || p.name;   // your own initials on your own phone
+  $('setAv').innerHTML = avatarHTML(who, p.avatar);
+  $('meAv').innerHTML = avatarHTML(who, p.avatar);
+  $('bMe').setAttribute('aria-label', p.name ? `Menu. Playing as ${p.name}` : 'Menu');
+}
+$('bEditMe').onclick = () => { $('dMenu').close(); openName(false); };
+// each game's "How to play", once, the first time you open that game
+function firstHelp(ms) {
+  if (!G.id || !G.help) return false;
+  const gs = gstate(G.id); if (gs.seenHelp) return false;
+  gs.seenHelp = 1; save(); setTimeout(G.help, ms); return true;
+}
+
+// ---------- the header's date line greets you on launch ----------
+let greeting = false;
+function greet() {   // "Playing as …" for three seconds, then the date
+  const n = store.profile?.name, s = $('sub');
+  if (!n || greeting || !s || !G.paintSub) return;
+  greeting = true; s.innerHTML = `Playing as <b>${esc(n)}</b>`;
+  setTimeout(() => { s.classList.add('fade'); setTimeout(() => { greeting = false; G.paintSub(); s.classList.remove('fade'); }, 320); }, 3000);
+}
+
+// ---------- share the app ----------
+const shareApp = async () => {
+  let url = APP_URL; try { if (window.top === window && /^https?:/.test(location.protocol) && !/localhost/.test(location.host)) url = location.origin + location.pathname.replace(/index\.html$/, ''); } catch {}
+  if (online() && store.auth?.uid && store.profileSynced) url += (url.includes('?') ? '&' : '?') + 'ref=' + store.auth.uid;
+  const data = { title: BRAND, text: G.invite || `Play today’s puzzles with me on ${BRAND}.`, url };
+  if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(`${data.text} ${url}`); toast('Link copied'); } catch { toast(url, 4000); }
+};
+
+// ---------- recovery words: five words bring your player back after a reinstall ----------
+const rnd = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+function ensureRecovery() {
+  if (store.profile && !store.recovery) { store.recovery = { code: Array.from({ length: 5 }, () => WORDS[rnd(WORDS.length)]).join(' '), synced: 0 }; save(); }
+}
+async function syncRecovery() {
+  ensureRecovery(); const r = store.recovery;
+  if (!online() || !r || r.synced || !store.profileSynced) return;
+  try { await api('rpc/set_recovery', { method: 'POST', body: JSON.stringify({ code: r.code }) }); r.synced = 1; save(); } catch {}
+}
+function openRec() {
+  ensureRecovery(); if (!store.recovery) return;
+  store.recSeen = 1; save();
+  $('recGrid').innerHTML = store.recovery.code.split(' ').map(w => `<div>${[...w].map(c => `<span>${esc(c)}</span>`).join('')}</div>`).join('');
+  $('recGrid').setAttribute('aria-label', 'Your recovery words: ' + store.recovery.code);
+  show($('dRec')); syncRecovery();
+}
+$('recCopy').onclick = async () => {
+  const t = `${BRAND} recovery for ${store.profile?.name}: ${store.recovery.code}`;
+  try { await navigator.clipboard.writeText(t); toast('Copied'); } catch { toast(store.recovery.code, 5000); }
+};
+// your player as the server knows it: name, picture and this game's results (after a restore, or a move by the organiser)
+async function syncMe() {
+  if (!online() || !store.profile || !store.profileSynced || !store.auth?.uid) return;
+  try {
+    const [p] = (await api(`players?select=name,avatar&id=eq.${store.auth.uid}`)) || [];
+    if (p && (p.name !== store.profile.name || (p.avatar || '') !== (store.profile.avatar || ''))) {
+      if (p.name !== store.profile.name && store.recovery) store.recovery.synced = 0;   // moved to this phone: save this phone's words for it
+      store.profile = { name: p.name, avatar: p.avatar || '' }; save(); paintMe();
+    }
+    if (G.id && G.syncResults) G.syncResults((await api(`results?select=day,guesses,won,ms&player_id=eq.${store.auth.uid}&game=eq.${G.id}`)) || []);
+  } catch {}
+}
+$('nmBack').onclick = () => { $('rsErr').textContent = ''; show($('dRestore')); };
+const WHY = { name: 'No player has that name. Check the spelling.', nocode: 'That player never saved recovery words. Ask the organiser to restore you.',
+  code: 'Those words don’t match. Check the spelling and order.', locked: 'Too many tries. Wait 15 minutes, then try again.', same: 'You’re already playing as that name.' };
+$('rsGo').onclick = async () => {
+  const name = $('rsName').value.trim(), code = $('rsCode').value.toLowerCase().replace(/[^a-z]+/g, ' ').trim(), E = $('rsErr');
+  if (!name || code.split(' ').length !== 5) { E.textContent = 'Enter your player name and all five words.'; return; }
+  if (!online()) { E.textContent = 'Restoring needs the shared leaderboard.'; return; }
+  const B = $('rsGo'); B.disabled = true; B.textContent = 'Restoring…'; E.textContent = '';
+  try {
+    const r = await api('rpc/restore_player', { method: 'POST', body: JSON.stringify({ p_name: name, p_code: code }) });
+    if (!r?.ok) { E.textContent = WHY[r?.why] || 'That didn’t work. Try again.'; return; }
+    Object.assign(store, { profile: { name: r.name, avatar: r.avatar || '' }, profileSynced: 1, priv: { real: r.real_name || '' }, privSynced: 1,
+      askedPriv: 1, recSeen: 1, recovery: { code, synced: 1 } });
+    if (G.id) gstate(G.id).seenHelp = 1;
+    save(); $('dRestore').close(); $('dName').close();
+    await syncMe(); paintMe(); G.render?.(); checkAdmin();
+    toast(`Welcome back, ${r.name}`, 2400);
+  } catch { E.textContent = 'Couldn’t reach the leaderboard. Check your connection.'; }
+  finally { B.disabled = false; B.textContent = 'Restore'; }
+};
+
+// ---------- admin ----------
+async function checkAdmin() {
+  if (!online() || !store.auth?.uid) return;
+  try { const r = await api('admins?select=id'); store.isAdmin = !!r?.length; save(); } catch {}
+  $('adRow').hidden = !store.isAdmin;
+}
+async function lookupReferrer() {  // turn a referral code into the referrer's player name
+  if (!online() || !store.refId || store.refName || store.profile) return;
+  try { const r = await api('players?select=name&id=eq.' + store.refId); if (r?.[0]) { store.refName = r[0].name; save(); } } catch {}
+}
+$('bAdmin').onclick = () => { $('dSet').close(); show($('dAdmin')); drawAdmin(); };
+async function drawAdmin() {
+  const L = $('adList'); L.innerHTML = '<li class="note">Loading…</li>'; $('adNote').textContent = '';
+  try {
+    const [pl, pv, rs, ad] = await Promise.all([api('players?select=id,name,avatar,created_at&order=created_at.desc'),
+      api('private_profiles?select=id,real_name,referred_by,referrer_id'), api('results?select=player_id,won,day&limit=50000'),
+      api('admins?select=id').catch(() => [])]);
+    const ADM = new Set((ad || []).map(a => a.id)); ADM.add(store.auth?.uid);
+    const P = Object.fromEntries(pl.map(p => [p.id, p])), V = Object.fromEntries(pv.map(v => [v.id, v])), N = {}, refs = {};
+    for (const r of rs) { const g = N[r.player_id] ||= { n: 0, w: 0, last: 0 }; g.n++; g.w += r.won; g.last = Math.max(g.last, r.day); }
+    for (const v of pv) if (v.referrer_id) refs[v.referrer_id] = (refs[v.referrer_id] || 0) + 1;
+    const today = dayIndex();
+    $('adSum').innerHTML = `<span><b>${pl.length}</b> players</span><span><b>${new Set(rs.filter(r => r.day === today).map(r => r.player_id)).size}</b> played today</span><span><b>${pv.filter(v => v.referrer_id || v.referred_by).length}</b> referred</span>`;
+    L.innerHTML = pl.map(p => { const v = V[p.id] || {}, g = N[p.id] || { n: 0, w: 0 };
+      const by = v.referrer_id && P[v.referrer_id] ? P[v.referrer_id].name + (v.referred_by && v.referred_by !== P[v.referrer_id].name ? ` (“${v.referred_by}”)` : ' (link)') : (v.referred_by || '–');
+      return `<li><span class="av">${avatarHTML(p.name, p.avatar)}</span><span class="nm">${esc(p.name)}</span>
+        ${p.id === store.auth?.uid ? '<span class="tag">You · admin</span>' : ADM.has(p.id) ? '<span class="tag">Admin</span>' : `<button class="rm" data-rm="${esc(p.id)}" data-nm="${esc(p.name)}">Remove</button>`}
+        <dl><dt>Real name</dt><dd>${esc(v.real_name || '–')}</dd><dt>Referred by</dt><dd>${esc(by)}</dd>
+        <dt>Brought in</dt><dd>${refs[p.id] || 0} player${refs[p.id] === 1 ? '' : 's'}</dd>
+        <dt>Games</dt><dd>${g.n} played, ${g.w} won</dd><dt>Joined</dt><dd>${esc(new Date(p.created_at).toLocaleDateString())}</dd></dl></li>`; }).join('');
+    $('adNote').textContent = 'Remove deletes a player with all their results.';
+  } catch { L.innerHTML = ''; $('adNote').textContent = 'Couldn’t load players. Check your connection.'; }
+}
+$('adList').onclick = async e => {
+  const b = e.target.closest('[data-rm]'); if (!b) return;
+  if (b.dataset.rm === store.auth?.uid) return;   // never remove yourself
+  if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap again to remove'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Remove'; }, 6000); return; }
+  b.disabled = true; b.textContent = 'Removing…';
+  try {
+    const gone = await api('players?id=eq.' + b.dataset.rm, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
+    if (gone?.length) { toast(b.dataset.nm + ' removed'); drawAdmin(); }
+    else { $('adNote').textContent = `${b.dataset.nm} wasn’t removed: the database didn’t accept this phone as an admin, or that player is an admin. Run the latest supabase.sql, then try again.`; b.disabled = false; b.textContent = 'Remove'; b.classList.remove('sure'); }
+  } catch { $('adNote').textContent = 'Couldn’t reach the database. Check your connection and try again.'; b.disabled = false; b.textContent = 'Remove'; b.classList.remove('sure'); }
+};
+
+// ---------- leaderboard: one per game, shaped by the game's G.lb ----------
+async function rankLine(el) {   // "Fearless Raccoon is 2nd today" on a results screen
+  const name = store.profile?.name || 'You';
+  if (!online() || !store.profile || !G.lb) return;
+  try {
+    await sendResult();
+    const rows = ((await api(`results?select=player_id,guesses,won,ms&game=eq.${G.id}&day=eq.${G.day()}`)) || []).sort(G.lb.order);
+    const i = rows.findIndex(r => r.player_id === myId());
+    if (i >= 0 && el.isConnected) el.textContent = `${name} is ${ord(i + 1)} today`;
+  } catch {}
+}
+let lbTab = 'today';
+document.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => { lbTab = b.dataset.lb; drawBoard(); });
+function openBoard() { show($('dBoard')); drawBoard(); }
+async function drawBoard() {
+  const L = G.lb;
+  document.querySelectorAll('[data-lb]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lb === lbTab));
+  const list = $('lbList'), note = $('lbNote'), day = G.day();
+  let rows, msg = '';
+  if (online()) {
+    list.innerHTML = '<li class="note" style="justify-content:center">Loading…</li>'; note.textContent = '';
+    try {
+      await sendResult();
+      const [players, res] = await Promise.all([api('players?select=id,name,avatar'),
+        api(lbTab === 'today' ? `results?select=player_id,guesses,won,ms&game=eq.${G.id}&day=eq.${day}` : `results?select=player_id,guesses,won,ms&game=eq.${G.id}&limit=20000`)]);
+      const P = Object.fromEntries((players || []).map(p => [p.id, p]));
+      if (lbTab === 'today') rows = (res || []).filter(r => P[r.player_id]).map(r => ({ ...r, id: r.player_id, name: P[r.player_id].name, avatar: P[r.player_id].avatar }));
+      else {
+        const A = {};
+        for (const r of res || []) { const a = A[r.player_id] ||= { id: r.player_id, played: 0, wins: 0, g: 0, t: 0, tn: 0 };
+          a.played++; if (r.won) { a.wins++; a.g += r.guesses; if (r.ms != null) { a.t += r.ms; a.tn++; } } }
+        rows = Object.values(A).filter(a => P[a.id]).map(a => ({ ...a, name: P[a.id].name, avatar: P[a.id].avatar, avg: a.wins ? a.g / a.wins : null, avgMs: a.tn ? a.t / a.tn : null }));
+      }
+    } catch { rows = L.localRows(lbTab, myId()); msg = 'Couldn’t reach the leaderboard. Showing this phone only.'; }
+  } else { rows = L.localRows(lbTab, myId()); msg = 'Only this phone is shown until the shared leaderboard is connected.'; }
+  const me = myId(), row = (r, i, nm, sub, sc) => `<span class="rk">${i + 1}</span><span class="av">${avatarHTML(r.name, r.avatar)}</span><span class="nm">${esc(nm)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="sc">${esc(sc)}</span>`;
+  const sub = r => lbTab === 'today' ? '' : L.allSub(r);
+  const sc = r => lbTab === 'today' ? L.todayScore(r) : L.allScore(r);
+  if (lbTab === 'today') {
+    rows.sort(L.order);
+    if (!rows.length) msg = (L.unfinished() ? L.joinMsg : 'No results yet today.') + (msg ? ' ' + msg : '');
+    else if (L.unfinished()) msg = L.addMsg + (msg ? ' ' + msg : '');
+  } else {
+    rows.sort(L.allOrder);
+    if (!rows.length) msg = 'No games yet.' + (msg ? ' ' + msg : '');
+  }
+  list.innerHTML = rows.map((r, i) => `<li class="${r.id === me ? 'me' : ''}">${row(r, i, r.name, sub(r), sc(r))}</li>`).join('');
+  const mi = rows.findIndex(r => r.id === me);
+  $('lbMe').innerHTML = mi >= 0 && rows.length > 6 ? `<div class="pin">${row(rows[mi], mi, 'You', '', sc(rows[mi]))}</div>` : '';
+  note.textContent = (lbTab === 'today' ? L.todayNote : L.allNote) + msg;
+}
+
+// ---------- theme ----------
+function applyTheme() {
+  const t = store.settings?.theme || 'auto', r = document.documentElement;
+  if (t === 'auto') { if (r.dataset.ff) { delete r.dataset.theme; delete r.dataset.ff; } } else { r.dataset.theme = t; r.dataset.ff = 1; }
+  document.querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-pressed', b.dataset.th === t));
+  const dark = t === 'dark' || (t === 'auto' && (r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches)));
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = dark ? '#0d0d0f' : '#fafaf8');
+}
+document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { (store.settings ||= {}).theme = b.dataset.th; save(); applyTheme(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme());
+
+// ---------- install on your phone ----------
+let deferred;
+const SV = d => `<span class="glyph"><svg viewBox="0 0 24 24">${d}</svg></span>`;
+const GL = { share: SV('<path d="M12 15V3m0 0L8 7m4-4 4 4M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/>'), dots: SV('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'),
+  kebab: SV('<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>'), plus: SV('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>'),
+  inst: SV('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 8v6m-3-3 3 3 3-3M8 21h8"/>') };
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const canInstall = () => /^https?:/.test(location.protocol) && window.top === window && !isStandalone();
+function installSteps() {
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (deferred) return { lede: `Your browser can install ${BRAND} in one tap.`, go: 'Install', steps: [['Tap <b>Install</b> below', 'Then confirm in the box that appears'], [`Find ${BRAND} on your Home Screen`, 'Open it from there from now on']] };
+  if (ios && /CriOS|FxiOS|EdgiOS/.test(ua)) return { steps: [[`Tap ${GL.share} <b>Share</b> in the address bar`, 'It may be under the ' + GL.dots + ' menu'], [`Choose ${GL.plus} <b>Add to Home Screen</b>`, 'Tap <b>View More</b> if you don’t see it'], ['Tap <b>Add</b>', `${BRAND} appears with your other apps`]] };
+  if (ios) return { steps: [[`Tap ${GL.share} <b>Share</b>`, `On newer iPhones, tap ${GL.dots} or ☰ in the address bar first`], [`Scroll down and tap ${GL.plus} <b>Add to Home Screen</b>`, 'Tap <b>View More</b> if you don’t see it'], ['Keep <b>Open as Web App</b> on, then tap <b>Add</b>', `${BRAND} appears with your other apps`]] };
+  if (/Android/.test(ua)) return { steps: [[`Tap ${GL.kebab} in the top corner of the browser`], [`Choose <b>Add to Home screen</b> or <b>Install app</b>`], ['Tap <b>Install</b>', `${BRAND} appears with your other apps`]] };
+  return { lede: 'On a computer, you can install it as a desktop app.', steps: [[`In Chrome or Edge, click ${GL.inst} in the address bar`, 'Or open the browser menu and choose Install'], ['In Safari on a Mac, choose <b>File → Add to Dock</b>'], ['On your phone, open this same page to add it there']] };
+}
+function openInstall() {
+  const c = installSteps();
+  $('instLede').textContent = c.lede || 'Add it to your Home Screen and it opens like an app, full screen, one tap away.';
+  $('instSteps').innerHTML = c.steps.map(([a, b]) => `<li><div>${a}${b ? `<small>${b}</small>` : ''}</div></li>`).join('');
+  $('instGo').textContent = c.go || 'Got it';
+  show($('dInst'));
+}
+$('instGo').onclick = async () => {
+  if (deferred) { deferred.prompt(); try { await deferred.userChoice; } catch {} deferred = null; }
+  $('dInst').close();
+};
+$('bHow').onclick = () => { $('dSet').close(); openInstall(); };
+// after your first game: your recovery words once, then (after a win) how to install
+function maybeTip() {
+  setTimeout(() => {
+    if (!document.querySelector('dialog[open]') && store.profile && !store.recSeen && G.finishedAny?.()) { openRec(); return; }
+    if (store.installTipShown || !canInstall() || document.querySelector('dialog[open]') || !G.wonAny?.()) return;
+    store.installTipShown = 1; save(); openInstall();
+  }, 350);
+}
+$('dBoard').addEventListener('close', maybeTip);
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
+addEventListener('appinstalled', () => { store.installTipShown = 1; save(); });
+if (isStandalone()) { document.documentElement.classList.add('app'); $('instTxt').textContent = `Installed. ${BRAND} works offline too.`; $('bHow').hidden = true; }
+
+// ---------- menu and settings, with the game's own rows ----------
+const ICON = {
+  board: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+  mode: '<path d="M3 7h12l-3-3M21 17H9l3 3"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .8c0 1.8-2.5 2.2-2.5 4"/><path d="M12 17.2h.01"/>',
+  share: '<path d="M12 15V3m0 0L8 7m4-4 4 4M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/>',
+  rec: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2"/>',
+  settings: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+};
+function buildMenu() {
+  const items = [...(G.lb ? [{ go: 'board', label: 'Leaderboard' }] : []), ...(G.menu || []),
+    { go: 'share', label: `Share ${BRAND}` }, { go: 'rec', label: 'Recovery words' }, { go: 'settings', label: 'Settings' }];
+  $('menuList').innerHTML = items.map(i => `<li><button data-go="${i.go}"${i.id ? ` id="${i.id}"` : ''}><svg viewBox="0 0 24 24">${ICON[i.icon || i.go]}</svg>${i.label}</button></li>`).join('');
+  $('setGame').innerHTML = G.settingsHTML || '';
+  $('setFine').textContent = `${G.credits ? G.credits + ' ' : ''}Type: Inter and Newsreader (SIL Open Font License). Your stats are saved on this device. Daily results, your player name and picture go to the shared leaderboard; your real name and who referred you are visible only to the organiser. Version ${SUITE.version}.`;
+  const bk = $('bk'); if (bk && hubOn()) { bk.hidden = false; bk.closest('header')?.classList.add('withbk'); }
+}
+$('bMe').onclick = () => show($('dMenu'));
+$('dMenu').addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  $('dMenu').close();
+  const core = { board: openBoard, settings: () => show($('dSet')), share: shareApp, rec: openRec };
+  (core[b.dataset.go] || (() => G.onMenu?.(b.dataset.go)))();
+});
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && G.staleDay?.()) boot(); });
+
+// ---------- start ----------
+function boot(data) {
+  store = migrate(data && (data.g || data.daily) ? data : load());
+  G.boot?.();
+  $('adRow').hidden = !store.isAdmin;
+  applyTheme(); save();
+  setTimeout(sendResult, 1500);
+  paintMe();
+  lookupReferrer(); setTimeout(checkAdmin, 2000);
+  setTimeout(() => syncMe().then(syncRecovery), 1800);
+  const later = (f, ms) => (window.splashDone || Promise.resolve()).then(() => setTimeout(f, ms));
+  later(greet, 150);
+  if (!store.profile) later(() => openName(true), 250);
+  else if (!store.priv && !store.askedPriv) { store.askedPriv = 1; save(); later(() => openName(false), 250); }
+  else if (G.id && !gstate(G.id).seenHelp && G.help) { gstate(G.id).seenHelp = 1; save(); later(G.help, 250); }
+  else if (G.resume) later(G.resume, 350);
+}
+function start(game) {
+  G = game;
+  buildMenu();
+  const hot = window.claude?.hot;
+  hot?.snapshot?.(() => store);
+  hot?.ready ? hot.ready(boot) : boot(hot?.data);
+  if ('serviceWorker' in navigator && /^https?:/.test(location.protocol) && window.top === window)
+    navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT }).catch(() => {});
+}
+
+window.Core = { $, esc, ord, fmtTime, toast, show, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
+  maybeTip, markPlayed, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
+}</script>
+<script>// Family: a private group's chores. The first member to do a chore today (or this week) gets its points.
+// Only the group's members see any of it; the database enforces that (supabase.sql, "Groups and family tasks").
+// The admin makes groups, picks members and sets the chores, from Manage at the foot of the page.
+{
+const C = window.Core, $ = C.$, esc = C.esc;
+let D = null;         // { groups, members, tasks, done, totals, players }
+let gid = null;       // the group showing
+let board = 'week';   // scoreboard: this week or all time
+let mg = null;        // the admin's screen: { players, real }
+const fst = () => C.gstate('family');
+const me = () => C.store().auth?.uid;
+const admin = () => !!C.store().isAdmin;
+
+// ---------- dates, in UK time, matching the database ----------
+const ukDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+const monday = () => { const d = new Date(ukDay() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
+const period = t => t.every === 'week' ? monday() : ukDay();
+const when = iso => { const d = new Date(iso); return d.toLocaleDateString('en-CA', { timeZone: 'Europe/London' }) === ukDay()
+  ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { weekday: 'short' }); };
+const pts = n => `${n} point${n === 1 ? '' : 's'}`;
+
+// ---------- loading ----------
+async function load() {
+  if (!C.online()) { D = null; return paint('Family needs the internet.'); }
+  try {
+    const [groups, members, tasks, done] = await Promise.all([
+      C.api('groups?select=id,name&order=created_at'),
+      C.api('group_members?select=group_id,player_id'),
+      C.api('tasks?select=id,group_id,name,points,every,active&order=created_at'),
+      C.api(`task_done?select=task_id,period,player_id,points,done_at&period=gte.${monday()}`)]);
+    D = { groups: groups || [], members: members || [], tasks: tasks || [], done: done || [], totals: [], players: D?.players || {} };
+    const mine = D.groups.filter(g => inGroup(g.id));
+    if (!D.groups.some(g => g.id === gid)) gid = [fst().g, ...mine.map(g => g.id), D.groups[0]?.id].find(id => D.groups.some(g => g.id === id)) || null;
+    if (gid) D.totals = (await C.api('rpc/task_totals', { method: 'POST', body: JSON.stringify({ g: gid }) })) || [];
+    const ids = [...new Set([...D.members.map(m => m.player_id), ...D.done.map(d => d.player_id), ...D.totals.map(t => t.player_id)])].filter(id => !D.players[id]);
+    if (ids.length) for (const p of (await C.api(`players?select=id,name,avatar&id=in.(${ids.join(',')})`)) || []) D.players[p.id] = p;
+    summary(); paint();
+  } catch { paint(D ? '' : 'Couldn’t load your group. Check your connection.'); }
+}
+const inGroup = (g, p = me()) => D.members.some(m => m.group_id === g && m.player_id === p);
+const doneOf = t => D.done.find(d => d.task_id === t.id && d.period === period(t));
+function summary() {   // what the hub's card says
+  const mine = D.tasks.filter(t => t.active && inGroup(t.group_id)), left = mine.filter(t => !doneOf(t)).length;
+  Object.assign(fst(), { g: gid, member: D.members.some(m => m.player_id === me()),
+    text: !mine.length ? '' : left ? `${left} chore${left > 1 ? 's' : ''} left` : 'All chores done' });
+  C.save();
+}
+
+// ---------- the page ----------
+function paintSub() { $('sub').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); }
+function paint(msg) {
+  const F = $('fam');
+  if (!C.isGreeting()) paintSub();
+  if (!D) { F.innerHTML = `<p class="fempty">${esc(msg || 'Loading…')}</p>`; return; }
+  const g = D.groups.find(x => x.id === gid);
+  $('fTitle').textContent = g?.name || 'Family';
+  if (!g) {
+    F.innerHTML = `<div class="fempty"><b>Nothing here yet</b>${admin() ? 'Make a group, choose who’s in it and add some chores.' : 'This is for members of a group. Ask the organiser to add you.'}</div>${manageBtn()}`;
+    return;
+  }
+  const member = inGroup(gid), tasks = D.tasks.filter(t => t.group_id === gid && t.active);
+  const day = tasks.filter(t => t.every === 'day'), week = tasks.filter(t => t.every === 'week');
+  const list = (ts, title) => !ts.length ? '' : `<h2 class="fh">${title}<span>${ts.filter(doneOf).length} of ${ts.length} done</span></h2><ul class="chores">${ts.map(row).join('')}</ul>`;
+  function row(t) {
+    const d = doneOf(t), p = d && D.players[d.player_id];
+    const right = !d ? (member ? `<button class="claim" data-claim="${esc(t.id)}">Done</button>` : '')
+      : `<span class="by"><span class="av">${C.avatarHTML(p?.name, p?.avatar)}</span><span>${d.player_id === me() ? 'You' : esc(p?.name || 'Someone')}<small>${esc(when(d.done_at))}</small></span></span>`
+        + (d.player_id === me() ? `<button class="undo" data-undo="${esc(t.id)}">Undo</button>` : '');
+    return `<li class="chore${d ? ' got' : ''}" data-t="${esc(t.id)}"><span class="ct"><b>${esc(t.name)}</b><small>${pts(d ? d.points : t.points)}${t.every === 'week' ? ' · once a week' : ''}</small></span>${right}</li>`;
+  }
+  const tabs = D.groups.length > 1 ? `<div class="tabs" role="group" aria-label="Group">${D.groups.map(x => `<button data-g="${esc(x.id)}" aria-pressed="${x.id === gid}">${esc(x.name)}</button>`).join('')}</div>` : '';
+  F.innerHTML = tabs
+    + (!member ? `<p class="note" style="text-align:left">You’re not in this group, so you can see it but not log chores. ${admin() ? 'Add yourself under Manage.' : ''}</p>` : '')
+    + (tasks.length ? list(day, 'Today') + list(week, 'This week') : `<div class="fempty"><b>No chores yet</b>${admin() ? 'Add some under Manage.' : 'The organiser hasn’t added any.'}</div>`)
+    + scores() + manageBtn();
+}
+function scores() {
+  const k = board === 'week' ? 'week' : 'total';
+  const rows = D.members.filter(m => m.group_id === gid).map(m => ({ id: m.player_id, n: 0 }));
+  for (const t of D.totals) { const r = rows.find(x => x.id === t.player_id); if (r) r.n = +t[k] || 0; }
+  rows.sort((a, b) => b.n - a.n || (D.players[a.id]?.name || '').localeCompare(D.players[b.id]?.name || ''));
+  if (!rows.length) return '';
+  return `<h2 class="fh">Scores<span>${board === 'week' ? 'Since Monday' : 'Since the start'}</span></h2>
+    <div class="tabs" role="group" aria-label="Scores"><button data-b="week" aria-pressed="${board === 'week'}">This week</button><button data-b="all" aria-pressed="${board !== 'week'}">All time</button></div>
+    <ol class="lb">${rows.map((r, i) => { const p = D.players[r.id];
+      const rk = i && rows[i - 1].n === r.n ? rows.findIndex(x => x.n === r.n) + 1 : i + 1;
+      return `<li${r.id === me() ? ' class="me"' : ''}><span class="rk">${rk}</span><span class="av">${C.avatarHTML(p?.name, p?.avatar)}</span><span class="nm">${esc(p?.name || 'Someone')}${rk === 1 && r.n ? '<span class="crown" aria-label="leading">★</span>' : ''}</span><span class="sc"><b>${r.n}</b> pts</span></li>`; }).join('')}</ol>`;
+}
+const manageBtn = () => admin() ? `<div class="manage"><button class="btn alt" id="bManage">Manage groups and chores</button></div>` : '';
+
+$('fam').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.g) { gid = b.dataset.g; fst().g = gid; C.save(); D.totals = []; paint(); return load(); }
+  if (b.dataset.b) { board = b.dataset.b; return paint(); }
+  if (b.id === 'bManage') return openManage();
+  const t = D.tasks.find(x => x.id === (b.dataset.claim || b.dataset.undo)); if (!t) return;
+  b.disabled = true;
+  if (b.dataset.claim) {
+    try {
+      await C.api('task_done', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id }]) });
+      C.toast(`+${pts(t.points)}`, 1800);
+      D.done.push({ task_id: t.id, period: period(t), player_id: me(), points: t.points, done_at: new Date().toISOString() });
+      paint(); document.querySelector(`[data-t="${t.id}"]`)?.classList.add('pop');
+    } catch (err) { C.toast(err.status === 409 ? 'Someone’s already done that one' : err.status === 403 ? 'That chore is switched off' : 'Couldn’t save. Check your connection.', 2400); }
+  } else {
+    try {
+      const gone = await C.api(`task_done?task_id=eq.${t.id}&period=eq.${period(t)}`, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
+      C.toast(gone?.length ? 'Undone' : 'Couldn’t undo that', 1800);
+    } catch { C.toast('Couldn’t reach the database. Try again.', 2400); }
+  }
+  load();
+};
+
+// ---------- the admin's screen ----------
+async function openManage() {
+  C.show($('dManage')); $('mg').innerHTML = '<p class="note">Loading…</p>'; $('mgNote').textContent = '';
+  try {
+    const [pl, pv] = await Promise.all([C.api('players?select=id,name,avatar&order=name'), C.api('private_profiles?select=id,real_name').catch(() => [])]);
+    mg = { players: pl || [], real: Object.fromEntries((pv || []).map(v => [v.id, v.real_name])) };
+    for (const p of mg.players) D.players[p.id] = p;
+    drawManage();
+  } catch { $('mg').innerHTML = ''; $('mgNote').textContent = 'Couldn’t load players. Check your connection.'; }
+}
+function drawManage() {
+  const g = D.groups.find(x => x.id === gid), tasks = D.tasks.filter(t => t.group_id === gid);
+  const sw = (attr, on, label) => `<input type="checkbox" class="sw" ${attr} ${on ? 'checked' : ''} aria-label="${esc(label)}">`;
+  $('mg').innerHTML = (D.groups.length ? `<div class="tabs" role="group" aria-label="Group">${D.groups.map(x => `<button data-mg="${esc(x.id)}" aria-pressed="${x.id === gid}">${esc(x.name)}</button>`).join('')}</div>` : '')
+    + `<div class="addrow"><input class="inp" id="mgGName" maxlength="40" placeholder="New group, e.g. Family" autocomplete="off"><button class="btn sm" id="mgGAdd">Add group</button></div>`
+    + (!g ? '' : `<h3 class="mgsec">Chores in ${esc(g.name)}</h3>
+    <ul class="mgl">${tasks.map(t => `<li class="${t.active ? '' : 'off'}"><span class="nm">${esc(t.name)}<small>${t.every === 'week' ? 'Once a week' : 'Every day'}${t.active ? '' : ' · switched off'}</small></span>
+      <input class="pts" type="number" inputmode="numeric" min="1" max="1000" value="${t.points}" data-pts="${esc(t.id)}" aria-label="Points for ${esc(t.name)}">
+      ${sw(`data-act="${esc(t.id)}"`, t.active, 'Switched on')}<button class="rm" data-del="${esc(t.id)}">Remove</button></li>`).join('') || '<li class="note">No chores yet.</li>'}</ul>
+    <div class="addrow"><input class="inp" id="mgTName" maxlength="60" placeholder="New chore, e.g. Walk the dog" autocomplete="off">
+      <input class="pts" id="mgTPts" type="number" inputmode="numeric" min="1" max="1000" value="10" aria-label="Points">
+      <div class="seg" role="group" aria-label="How often"><button data-ev="day" aria-pressed="true">Daily</button><button data-ev="week" aria-pressed="false">Weekly</button></div>
+      <button class="btn sm" id="mgTAdd">Add chore</button></div>
+    <h3 class="mgsec">Who’s in ${esc(g.name)}</h3>
+    <ul class="mgl">${mg.players.map(p => `<li><span class="av">${C.avatarHTML(p.name, p.avatar)}</span><span class="nm">${esc(p.name)}${p.id === me() ? ' (you)' : ''}<small>${esc(mg.real[p.id] || '')}</small></span>${sw(`data-mem="${esc(p.id)}"`, inGroup(gid, p.id), 'In ' + g.name)}</li>`).join('')}</ul>
+    <div class="manage"><button class="rm" id="mgGDel">Delete ${esc(g.name)}</button></div>`);
+  $('mgNote').textContent = g ? 'Switching a chore off hides it and keeps its points in the scores. Removing it takes its points away too.' : '';
+}
+const fail = e => { $('mgNote').textContent = e?.status === 403 || e?.status === 401 ? 'The database didn’t accept this phone as an admin. Run the latest supabase.sql, then try again.' : 'Couldn’t save that. Check your connection and try again.'; };
+async function act(f) { try { await f(); await load(); drawManage(); } catch (e) { fail(e); await load(); drawManage(); } }
+const twice = (b, label, f) => {
+  if (!b.classList.contains('sure')) { b.classList.add('sure'); const t = b.textContent; b.textContent = label; setTimeout(() => { b.classList.remove('sure'); b.textContent = t; }, 5000); return; }
+  b.disabled = true; act(f);
+};
+$('mg').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.mg) { gid = b.dataset.mg; fst().g = gid; C.save(); load().then(drawManage); return; }
+  if (b.dataset.ev) { b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
+  if (b.id === 'mgGAdd') { const name = $('mgGName').value.trim(); if (!name) return $('mgGName').focus();
+    return act(async () => { const [r] = await C.api('groups', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify([{ name }]) });
+      gid = r.id; fst().g = gid; await C.api('group_members', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: gid, player_id: me() }]) }); }); }
+  if (b.id === 'mgTAdd') { const name = $('mgTName').value.trim(), points = Math.round(+$('mgTPts').value);
+    if (!name) return $('mgTName').focus(); if (!(points >= 1 && points <= 1000)) return $('mgTPts').focus();
+    const every = $('mg').querySelector('[data-ev][aria-pressed=true]')?.dataset.ev || 'day';
+    return act(() => C.api('tasks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: gid, name, points, every }]) })); }
+  if (b.dataset.del) return twice(b, 'Tap again: removes its points too', () => C.api('tasks?id=eq.' + b.dataset.del, { method: 'DELETE' }));
+  if (b.id === 'mgGDel') return twice(b, 'Tap again to delete the group and its scores', async () => { await C.api('groups?id=eq.' + gid, { method: 'DELETE' }); gid = null; });
+};
+$('mg').onchange = e => {
+  const x = e.target;
+  if (x.dataset.mem) act(() => x.checked
+    ? C.api('group_members', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: gid, player_id: x.dataset.mem }]) })
+    : C.api(`group_members?group_id=eq.${gid}&player_id=eq.${x.dataset.mem}`, { method: 'DELETE' }));
+  if (x.dataset.act) act(() => C.api('tasks?id=eq.' + x.dataset.act, { method: 'PATCH', body: JSON.stringify({ active: x.checked }) }));
+  if (x.dataset.pts) { const n = Math.round(+x.value); if (!(n >= 1 && n <= 1000)) return drawManage();
+    act(() => C.api('tasks?id=eq.' + x.dataset.pts, { method: 'PATCH', body: JSON.stringify({ points: n }) })); }
+};
+$('dManage').addEventListener('close', () => paint());
+
+// ---------- start ----------
+let lastDay;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+setInterval(() => { if (ukDay() !== lastDay) { lastDay = ukDay(); load(); } }, 30000);
+C.start({ paintSub, render: () => paint(), boot() { lastDay = ukDay(); gid = fst().g || null; paint(); setTimeout(load, 300); setTimeout(() => D && paint(), 2600); } });   // 2.6s: after Core has checked for admin
+}</script>
+</body>
+</html>

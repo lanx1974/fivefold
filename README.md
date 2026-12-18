@@ -70,5 +70,11 @@ Someone who never saved their words: ask them to open Fivefold, pick any name, a
 Supabase → SQL Editor run `select public.move_player('Their Old Name', 'The New Name');` and ask them to
 close and reopen the app.
 
+## Family chores (private groups)
+
+`games/family/` is for members of a group only. The admin opens it from the Family card on the hub, then **Manage groups and chores**: make a group, switch on who is in it, and add chores with points, daily or weekly. Members tap **Done**; the first to do a chore that day (or week, from Monday, UK time) gets its points, and can undo it until the day or week ends. Scores show this week and all time. Switching a chore off keeps its points; removing it takes them away.
+
+Nobody outside a group sees the card, the chores or the scores. The database enforces this (the "Groups and family tasks" section of `supabase.sql`), and it records who did a chore, when and for how many points, so the app can't claim for someone else or pick its own points.
+
 ## Later
 - **More puzzles:** Groups, Search and Logic all run to 9 March 2027, then start again from the top.

@@ -7,7 +7,8 @@
 /* each game owns one colour, never borrowed by another */
 --a-fivefold:var(--hit);--t-fivefold:light-dark(#e8f1ea,#17241b);--a-groups:light-dark(#7a4e9c,#9572b5);--t-groups:light-dark(#f2ebf6,#241b2b);
 --a-search:light-dark(#3d6fd1,#5a86db);--t-search:light-dark(#e9effb,#172033);--a-logic:light-dark(#d2603f,#d8735a);--t-logic:light-dark(#fbede8,#2c1a15);
---a-path:light-dark(#2e8a86,#3a9c97);--t-path:light-dark(#e5f2f1,#132624);--scrim:rgb(0 0 0/.32);--serif:Newsreader,Georgia,'Times New Roman',serif}
+--a-path:light-dark(#2e8a86,#3a9c97);--t-path:light-dark(#e5f2f1,#132624);
+--a-family:light-dark(#c2477a,#d0628f);--t-family:light-dark(#fbeaf1,#2b1720);--scrim:rgb(0 0 0/.32);--serif:Newsreader,Georgia,'Times New Roman',serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
