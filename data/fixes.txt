@@ -60,3 +60,4 @@ mitre|The bishop wore a gold mitre for the service.|the tall pointed hat worn by
 moult|Our dog moults all over the sofa every spring.|to shed feathers, hair or skin to make way for new growth|verb
 leapt|The salmon leapt up the waterfall.|past tense of leap: jumped high or far|verb
 spilt|It's no use crying over spilt milk.|past tense of spill: caused to flow over the edge|verb
+meter|The gas man came round to read the meter.|a device that measures and records how much of something is used, such as gas, electricity or water|noun
