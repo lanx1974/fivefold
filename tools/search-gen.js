@@ -59,21 +59,35 @@ function traces(grid, word) {   // how many different sets of squares spell the 
   for (let c = 0; c < N; c++) go(c, 0, []);
   return sets.size;
 }
-const out = [];
+// keep the grid already made for an unchanged theme, so adding themes never alters earlier puzzles
+// (also from SEARCH_CACHE, a scratch file of grids found by an earlier run that stopped on a theme it could not lay out)
+const sig = (clue, key, words) => [clue, key, words.slice().sort().join()].join('|');
+const made = new Map();
+for (const f of ['../src/search/puzzles.js', process.env.SEARCH_CACHE].filter(Boolean)) {
+  try { for (const z of require(f.startsWith('.') ? f : path.resolve(f)).LIST || require(path.resolve(f))) made.set(sig(z.clue, z.key, z.words), z); } catch (e) { /* none yet */ }
+}
+const out = [], failed = [];
 THEMES.forEach(([clue, key, list], t) => {
   const words = list.split(' ');
   const total = key.length + words.join('').length;
   if (total !== N) throw new Error(`Theme ${t + 1} (${clue}) has ${total} letters, not ${N}`);
+  const old = made.get(sig(clue, key, words));
+  if (old) { out.push(old); return; }
   let z = null, tries = 0;
   for (let seed = (t + 1) * 1009; !z; seed++) {
-    if (++tries > 4000) throw new Error(`No layout found for theme ${t + 1} (${clue})`);
+    if (++tries > 4000) break;
     const y = layout(key, words, seed);
     if (y && y.words.every(w => traces(y.grid, w) === 1)) z = y;
   }
+  if (!z) { failed.push(`${t + 1} ${clue}`); console.log(`${String(t + 1).padStart(2)} ${clue.padEnd(22)} NO LAYOUT: change a word`); return; }
   const rows = Array.from({ length: H }, (_, r) => z.grid.slice(r * W, r * W + W).join(''));
   out.push({ clue, key, words: z.words.slice(1), rows, paths: Object.fromEntries(z.words.map((w, k) => [w, z.paths[k]])) });
   console.log(`${String(t + 1).padStart(2)} ${clue.padEnd(22)} ${tries} tr  ${rows.join(' ')}`);
 });
+if (failed.length) {
+  if (process.env.SEARCH_CACHE) fs.writeFileSync(process.env.SEARCH_CACHE, JSON.stringify(out));
+  console.log('no layout for:', failed.join(', ')); process.exit(1);
+}
 const js = `// Search: the daily puzzles. Written by tools/search-gen.js from tools/search-themes.js: edit those, not this.
 // Puzzle 1 is the day Search launched (START); after the last one the list starts again from the top.
 const SearchPuzzles = (() => {

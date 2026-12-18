@@ -21,7 +21,7 @@ Edit the files in `src/`, then run `node build.js`. It assembles each page as on
 | `src/hub/` | `index.html` | the Elevenses hub: one card per game |
 | `src/fivefold/` | `games/fivefold/index.html` | Fivefold itself |
 | `src/groups/` | `games/groups/index.html` | Groups: sixteen words, four hidden groups of four, four mistakes allowed. The daily puzzles are written by hand in `puzzles.js` (puzzle 1 is 18 December 2026); each group lists its decoys, the words from other groups that also fit it. Add new ones to the end of `RAW` and run `node tools/groups-check.js`, which proves every puzzle still has only one answer. After the last puzzle the list starts again from the top |
-| `src/search/` | `games/search/index.html` | Search: a themed word search. Trace the theme's words through touching letters until all 48 are used; one word names the theme and runs edge to edge. Themes are written by hand in `tools/search-themes.js`; `node tools/search-gen.js` lays them out (a few minutes) and writes `src/search/puzzles.js`. Puzzle 1 is 18 December 2026 |
+| `src/search/` | `games/search/index.html` | Search: a themed word search. Trace the theme's words through touching letters until all 48 are used; one word names the theme and runs edge to edge. Themes are written by hand in `tools/search-themes.js`; `node tools/search-gen.js` lays them out (a few minutes) and writes `src/search/puzzles.js`, keeping the grids of themes that have not changed, so add new themes to the end. Puzzle 1 is 18 December 2026 |
 | `src/logic/` | `games/logic/index.html` | Logic: a picture puzzle from number clues. Pictures are drawn by hand in `puzzles.js`, 8 × 8 Monday to Thursday and 10 × 10 Friday to Sunday; `node tools/logic-check.js` confirms each can be solved from its clues alone, a line at a time. Puzzle 1 is 18 December 2026 |
 | `src/path/` | `games/path/index.html` | Path: one line from 1 through every number, filling every square. `puzzle.js` makes each day's puzzle from the day number, so everyone gets the same one with exactly one answer: 5 × 5 to 7 × 7 through the week (`WEEK` sets size and how many numbers show) |
 
@@ -71,4 +71,4 @@ Supabase → SQL Editor run `select public.move_player('Their Old Name', 'The Ne
 close and reopen the app.
 
 ## Later
-- **More puzzles:** Search runs out around 16 January, Logic around early February and Groups after 9 March 2027.
+- **More puzzles:** Logic runs out around early February; Groups and Search after 9 March 2027.
