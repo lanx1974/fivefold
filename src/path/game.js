@@ -18,14 +18,21 @@ function games() {
 }
 function newFree() {
   const z = PathPuzzle.makePuzzle(Date.now() % 1e9, 6, 9);
-  gs.free = { n: z.n, clues: z.clues, count: z.count, path: [], status: 'play', k: (gs.free?.k || 0) + 1 };
+  gs.free = { n: z.n, clues: z.clues, count: z.count, sol: z.path, path: [], status: 'play', k: (gs.free?.k || 0) + 1 };
 }
 function load() {
   const n = game.n, cl = {}; for (const c in game.clues) cl[c] = game.clues[c];
   const first = +Object.keys(cl).find(c => cl[c] === 1), last = +Object.keys(cl).find(c => cl[c] === game.count);
   P = { n, T: n * n, clues: cl, count: game.count, first, last, N: PathPuzzle.nbrs(n) };
   if (!game.path.length) game.path = [first];
+  if (game.status === 'won' && new Set(game.path).size !== P.T) repair();
   strokes = [];
+}
+function repair() {   // a solved puzzle has exactly one answer: redraw it in full
+  try {
+    const z = game.sol ? { path: game.sol } : game === gs.daily ? PathPuzzle.daily(game.day, new Date(2026, 0, 1 + game.day)) : null;
+    if (z && z.path.length === P.T) { game.path = z.path.slice(); C.save(); }
+  } catch {}
 }
 const nextNum = () => 1 + game.path.filter(c => P.clues[c]).length;
 function canStep(c) {   // may the line move into square c next?
@@ -44,11 +51,19 @@ function summary() {   // what the hub shows on Path's card
 // ---------- drawing ----------
 const pb = $('pb');
 const ctr = c => [c % P.n + .5, (c / P.n | 0) + .5];
+// The line's two end colours, resolved for the current light or dark scheme. Mixed here rather than in CSS:
+// Safari can drop a colour built from color-mix() of light-dark() values, which hid most of the line.
+let probe;
+function ends() {
+  if (!probe) { probe = document.createElement('i'); probe.hidden = true; document.body.append(probe); }
+  return ['--p0', '--p1'].map(v => { probe.style.color = `var(${v})`; return (getComputedStyle(probe).color.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number); });
+}
 function lineSVG(path, T, w = .44) {   // the line deepens in colour as it grows
-  let s = '';
+  const [a, b] = ends(); let s = '';
   for (let i = 1; i < path.length; i++) {
-    const [x1, y1] = ctr(path[i - 1]), [x2, y2] = ctr(path[i]), pc = Math.round(i / (T - 1) * 100);
-    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:color-mix(in oklab,var(--p0),var(--p1) ${pc}%)" stroke-width="${w}" stroke-linecap="round"/>`;
+    const [x1, y1] = ctr(path[i - 1]), [x2, y2] = ctr(path[i]), t = i / (T - 1);
+    const col = `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * t)).join(' ')})`;
+    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
   }
   return s;
 }
@@ -87,7 +102,7 @@ clockTick = setInterval(() => game && game.status === 'play' && game.t0 && clock
 function changed() {
   if (mode === 'daily') summary();
   C.save(); draw();
-  if (game.path.length === P.T) solved();
+  if (game.path.length === P.T && new Set(game.path).size === P.T && game.path.every(c => c >= 0 && c < P.T)) solved();
 }
 function step(c) {   // move the head into c: backwards undoes, forwards extends
   if (game.status !== 'play') return false;
@@ -234,12 +249,17 @@ function setMode(m) {
 $('sub').addEventListener('click', e => { if (e.target.closest('#seeWord')) openStats(); });
 $('dStats').addEventListener('close', C.maybeTip);
 // How to play: a small example, drawn the same way as the game
-$('hpEx').innerHTML = (() => { const n = 3, path = [0, 1, 2, 5, 4, 3, 6, 7, 8], cl = { 0: 1, 4: 2, 8: 3 }; const saveP = P;
+const drawEx = () => $('hpEx').innerHTML = (() => { const n = 3, path = [0, 1, 2, 5, 4, 3, 6, 7, 8], cl = { 0: 1, 4: 2, 8: 3 }; const saveP = P;
   P = { n, T: 9 }; let s = '';
   for (let c = 0; c < 9; c++) s += `<rect class="cell on" x="${c % n + .05}" y="${(c / n | 0) + .05}" width=".9" height=".9" rx=".16"/>`;
   s += lineSVG(path, 9);
   for (const c in cl) { const [x, y] = ctr(+c); s += `<circle class="dot hit" cx="${x}" cy="${y}" r=".3"/><text class="num" x="${x}" y="${y + .01}">${cl[c]}</text>`; }
   P = saveP; return `<svg id="pbEx" viewBox="0 0 3 3" role="img" aria-label="A solved 3 by 3 example">${s}</svg>`; })();
+drawEx();
+// the line's colours are fixed when drawn, so draw again when light or dark changes
+const reTheme = () => { drawEx(); if (game && P) draw(); if ($('dStats').open && game?.status === 'won') $('wcThumb').innerHTML = lineSVG(game.path, P.T, .5); };
+new MutationObserver(reTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', reTheme);
 
 C.start({
   id: 'path',
