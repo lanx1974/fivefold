@@ -1,7 +1,7 @@
 // Offline support for the whole suite: the hub and every game.
 // Pages are fetched fresh from the network first (so updates arrive on the next launch) and fall back to the
 // saved copy when offline. build.js sets VERSION from src/shared/suite.js; a new version clears the old cache.
-const VERSION = 'fivefold-v59';
+const VERSION = 'fivefold-v60';
 const PAGES = ['./', 'games/fivefold/', 'games/groups/', 'games/search/', 'games/logic/', 'games/path/', 'games/tasks/'];
 const FILES = [...PAGES, 'games/fivefold/defs.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'fonts/inter-normal.woff2', 'fonts/newsreader-normal.woff2', 'fonts/newsreader-italic.woff2'];
@@ -31,4 +31,19 @@ self.addEventListener('fetch', e => {
     }
     return res;
   })));
+});
+// Reminders: show the message the server pushed; a tap opens Groups (or brings it to the front)
+self.addEventListener('push', e => {
+  let m = {}; try { m = e.data ? e.data.json() : {}; } catch {}
+  e.waitUntil(self.registration.showNotification(m.title || 'Reminder', {
+    body: m.body || '', tag: m.tag || 'reminder', icon: 'icon-192.png', badge: 'icon-192.png',
+    data: { url: new URL(m.url || 'games/tasks/', self.registration.scope).href } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = e.notification.data?.url || self.registration.scope;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
+    const w = ws.find(c => c.url.startsWith(url)); if (w) return w.focus();
+    return self.clients.openWindow(url);
+  }));
 });

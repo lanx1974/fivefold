@@ -506,6 +506,93 @@ end $$;
 revoke all on function public.join_group(text) from public, anon;
 grant execute on function public.join_group(text) to authenticated;
 
+-- ── Reminders ───────────────────────────────────────────────────────────
+-- A phone that turns reminders on saves its push address here (through push_on, never directly).
+-- Every 5 minutes the database finds timed tasks that have just opened, for members who could do them
+-- and haven't, and hands those messages to the "push" function, which encrypts and sends them.
+create table if not exists public.push_subs (
+  endpoint text primary key check (char_length(endpoint) <= 1000
+    and endpoint ~ '^https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com|[a-z0-9.-]+\.push\.apple\.com)/'),
+  player_id uuid not null references public.players(id) on delete cascade on update cascade,
+  p256dh text not null check (p256dh ~ '^[A-Za-z0-9_-]{80,100}$'),
+  auth text not null check (auth ~ '^[A-Za-z0-9_-]{16,30}$'),
+  created_at timestamptz not null default now()
+);
+create index if not exists push_subs_player on public.push_subs (player_id);
+alter table public.push_subs enable row level security;
+revoke all on public.push_subs from anon, authenticated;
+-- turn reminders on for this phone (it moves to you if the phone was someone else's before)
+create or replace function public.push_on(e text, k text, a text) returns boolean
+  language sql security definer set search_path = public as $$
+  insert into push_subs (endpoint, player_id, p256dh, auth) select e, auth.uid(), k, a where exists (select 1 from players where id = auth.uid())
+  on conflict (endpoint) do update set player_id = excluded.player_id, p256dh = excluded.p256dh, auth = excluded.auth, created_at = now()
+  returning true $$;
+create or replace function public.push_off(e text) returns void
+  language sql security definer set search_path = public as $$ delete from push_subs where endpoint = e and player_id = auth.uid() $$;
+revoke all on function public.push_on(text, text, text), public.push_off(text) from public, anon;
+grant execute on function public.push_on(text, text, text), public.push_off(text) to authenticated;
+-- each reminder once: per task, per day, per person
+create table if not exists private.push_sent (task_id uuid not null, period date not null, player_id uuid not null, primary key (task_id, period, player_id));
+revoke all on private.push_sent from public, anon, authenticated;
+-- the reminders due now: timed daily tasks that opened in the last 15 minutes, on today, not done, and
+-- free or theirs, for each member with reminders on. Records them as sent, so a reminder never repeats.
+create or replace function private.push_due() returns jsonb
+  language plpgsql security definer set search_path = public as $$
+declare uk timestamp := now() at time zone 'Europe/London'; out jsonb;
+begin
+  delete from private.push_sent where period < uk::date - 2;
+  with due as (
+    select k.id task_id, private.task_period(k.id) per, m.player_id, k.name, k.closes, k.points, g.name gname
+    from tasks k join groups g on g.id = k.group_id join group_members m on m.group_id = k.group_id
+    where k.active and k.removed_at is null and k.every = 'day' and k.opens is not null
+      and mod(extract(epoch from (uk::time - k.opens))::int + 86400, 86400) < 900
+      and private.task_today(k.id)
+      and not exists (select 1 from task_done d where d.task_id = k.id and d.period = private.task_period(k.id))
+      and coalesce(private.task_owner(k.id, private.task_period(k.id)) = m.player_id, true)
+      and exists (select 1 from push_subs s where s.player_id = m.player_id)
+  ), fresh as (
+    insert into private.push_sent (task_id, period, player_id) select task_id, per, player_id from due
+    on conflict do nothing returning task_id, player_id
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth,
+           'title', d.name, 'body', 'Open now until ' || to_char(d.closes, 'HH24:MI') || ' · ' || d.points || ' point' || case when d.points = 1 then '' else 's' end || ' · ' || d.gname,
+           'tag', d.task_id)), '[]'::jsonb) into out
+  from fresh f join due d using (task_id, player_id) join push_subs s on s.player_id = f.player_id;
+  return out;
+end $$;
+revoke all on function private.push_due() from public, anon, authenticated;
+-- the job: first forget phones whose push address has gone (the last run's answers), then send what's due
+create table if not exists private.push_reqs (id bigint primary key, made_at timestamptz not null default now());
+revoke all on private.push_reqs from public, anon, authenticated;
+create or replace function private.push_run() returns void
+  language plpgsql security definer set search_path = public as $$
+declare msgs jsonb; r record;
+begin
+  for r in select q.id, x.status_code, x.content from private.push_reqs q join net._http_response x on x.id = q.id loop
+    if r.status_code = 200 then delete from push_subs where endpoint in (select jsonb_array_elements_text(r.content::jsonb -> 'gone')); end if;
+    delete from private.push_reqs where id = r.id;
+  end loop;
+  delete from private.push_reqs where made_at < now() - interval '1 day';
+  msgs := private.push_due();
+  if jsonb_array_length(msgs) > 0 then
+    insert into private.push_reqs (id) select net.http_post(
+      url := 'https://jrrmmempewnjsjhdmvjl.supabase.co/functions/v1/push',
+      body := jsonb_build_object('msgs', msgs),
+      headers := jsonb_build_object('Content-Type', 'application/json',
+                   'x-cron', (select decrypted_secret from vault.decrypted_secrets where name = 'push_cron')),
+      timeout_milliseconds := 30000);
+  end if;
+end $$;
+revoke all on function private.push_run() from public, anon, authenticated;
+-- every 5 minutes, where the scheduler is available (Supabase; not a bare local Postgres)
+do $$ begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_cron') and exists (select 1 from pg_available_extensions where name = 'pg_net') then
+    create extension if not exists pg_net;
+    create extension if not exists pg_cron;
+    perform cron.schedule('push-reminders', '*/5 * * * *', 'select private.push_run()');
+  end if;
+end $$;
+
 -- ── Make yourself admin ───────────────────────────────────────────────
 -- Open Fivefold on your phone, pick your player name, then run this
 -- with your player name in place of 'Your Player Name':

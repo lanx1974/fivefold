@@ -180,9 +180,10 @@ function paint(msg) {
 // the Groups homepage: every group you're in, with how its chores stand today
 function paintList(F) {
   const gs = D.groups.filter(g => inGroup(g.id) || admin());
+  const nowHTML = D.groups.some(g => inGroup(g.id)) ? nowPanel() : '';
   const jl = `<p class="nick"><a class="link" href="#join">Got an invite code? Join a group</a></p>`;
   if (!gs.length) { F.innerHTML = `<div class="fempty"><b>No groups yet</b>${admin() ? 'Make a group, then share its invite from Manage.' : 'Ask whoever runs your group for an invite link or code.'}</div>` + jl; return; }
-  F.innerHTML = `<ul class="glist">${gs.map(g => {
+  F.innerHTML = nowHTML + (nowHTML ? '<h2 class="fh">Your groups</h2>' : '') + `<ul class="glist">${gs.map(g => {
     const ts = D.tasks.filter(t => t.group_id === g.id && t.active && !t.removed_at && (onToday(t) || doneOf(t))), left = ts.filter(t => !doneOf(t)), mine = left.filter(t => ownerOf(t)?.id === me()).length;
     const ms = D.members.filter(m => m.group_id === g.id).map(m => D.players[m.player_id]).filter(Boolean);
     const st = !ts.length ? `No ${wN(g.id)} yet` : left.length ? `${left.length} of ${nW(ts.length, g.id)} left` : `All ${wN(g.id)} done`;
@@ -216,6 +217,66 @@ async function tryJoin(auto) {
 }
 $('fam').addEventListener('input', e => { if (e.target.id === 'jnIn') joinCode = e.target.value.toUpperCase(); });
 $('fam').addEventListener('keydown', e => { if (e.target.id === 'jnIn' && e.key === 'Enter') { e.preventDefault(); tryJoin(); } });
+// ---------- Now: across all your groups, what you can do right now, and what's next ----------
+function nowItems() {
+  const mine = D.tasks.filter(t => t.active && !t.removed_at && inGroup(t.group_id) && onToday(t) && !doneOf(t) && (o => !o || o.id === me())(ownerOf(t)));
+  const now = mine.filter(t => phase(t) === 'active');
+  const later = mine.filter(t => phase(t) === 'pending' && t.opens).sort((a, b) => (hm(a.opens) > hm(b.opens)) - (hm(a.opens) < hm(b.opens)));
+  return { now, next: later[0] };
+}
+function nowPanel() {
+  const { now, next } = nowItems(), many = new Set(D.members.filter(m => m.player_id === me()).map(m => m.group_id)).size > 1;
+  const nowRow = t => { const quick = inWin(t) && !(t.instructions || '').trim() && !(t.links || []).length, g = D.groups.find(x => x.id === t.group_id);
+    return `<li class="chore" data-t="${esc(t.id)}" tabindex="0" aria-label="${esc(t.name)}: open"><span class="ct"><b>${esc(t.name)}</b><small>${pts(t.points)}${t.closes ? ` · until ${hm(t.closes)}` : ''}${many && g ? ' · ' + esc(g.name) : ''}</small></span>`
+      + (quick ? `<button class="go do" data-quick="${esc(t.id)}" aria-label="Mark ${esc(t.name)} done">${TICK}</button>` : `<button class="go" data-see="${esc(t.id)}" aria-label="Open ${esc(t.name)}">${CHEV}</button>`) + '</li>'; };
+  const nx = next ? `Next: <b>${esc(next.name)}</b> at ${hm(next.opens)}` : '';
+  return `<h2 class="fh now">Now<span>${now.length ? `${now.length} to do` : ''}</span></h2>`
+    + (now.length ? `<ul class="chores">${now.map(nowRow).join('')}</ul>${nx ? `<p class="nextup">${nx}</p>` : ''}`
+      : `<div class="nownone"><b>Nothing to do right now</b>${nx || 'You’re all done for today.'}</div>`)
+    + remindRow();
+}
+// ---------- reminders: a push notification when a timed task opens ----------
+const VAPID = 'BBiXyKapL-kz00b-l6_ZeBzzNjKG6uLKzOcDXtsHg9DHND-vIWX7nRWwhOQBnD4cQeuICM-Sig0J1oUl45lNS4s';
+let pushState = '';   // '' checking · none · install (iPhone: add to Home Screen first) · denied · off · on
+const swReg = () => navigator.serviceWorker.getRegistration(new URL(C.ROOT, location.href).href);
+async function checkPush() {
+  if (!('serviceWorker' in navigator) || !window.Notification) pushState = /iPhone|iPad/.test(navigator.userAgent) ? 'install' : 'none';
+  else if (!('PushManager' in window)) pushState = /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'install' : 'none';
+  else if (Notification.permission === 'denied') pushState = 'denied';
+  else {
+    const sub = await (await swReg())?.pushManager.getSubscription().catch(() => null);
+    pushState = sub ? 'on' : 'off';
+    if (sub) saveSub(sub).catch(() => {});   // keep the server's copy current, and with whoever's playing on this phone now
+  }
+  if (D && view === 'list') paint();
+}
+const saveSub = sub => { const j = sub.toJSON(); return C.api('rpc/push_on', { method: 'POST', body: JSON.stringify({ e: j.endpoint, k: j.keys.p256dh, a: j.keys.auth }) }); };
+function remindRow() {
+  const tip = 'A nudge when a timed task opens';
+  if (pushState === 'on') return `<div class="remind"><span>Reminders on<small>${tip}, on this phone</small></span><button class="btn alt sm" id="pushOff">Turn off</button></div>`;
+  if (pushState === 'off') return `<div class="remind"><span>Reminders<small>${tip}</small></span><button class="btn sm" id="pushOn">Turn on</button></div>`;
+  if (pushState === 'install') return `<div class="remind"><span>Reminders<small>On iPhone, add this app to your Home Screen and open it from there, then turn reminders on here.</small></span></div>`;
+  if (pushState === 'denied') return `<div class="remind"><span>Reminders<small>Notifications are switched off for this app in your phone’s settings.</small></span></div>`;
+  return '';
+}
+async function pushOn(b) {
+  b.disabled = true;
+  try {
+    const p = await Notification.requestPermission();
+    if (p !== 'granted') { pushState = p === 'denied' ? 'denied' : 'off'; return paint(); }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(VAPID.replace(/-/g, '+').replace(/_/g, '/') + '='), c => c.charCodeAt(0)) });
+    await saveSub(sub); pushState = 'on'; C.toast('Reminders on', 1400);
+  } catch { C.toast('Couldn’t turn reminders on. Try again.', 2400); }
+  paint();
+}
+async function pushOff(b) {
+  b.disabled = true;
+  try { const sub = await (await swReg())?.pushManager.getSubscription(); if (sub) { await C.api('rpc/push_off', { method: 'POST', body: JSON.stringify({ e: sub.endpoint }) }).catch(() => {}); await sub.unsubscribe(); }
+    pushState = 'off'; C.toast('Reminders off', 1400); }
+  catch { C.toast('Couldn’t turn reminders off. Try again.', 2400); }
+  paint();
+}
 // the back arrow: from a group to the list; from the list to the front page (Puzzles and Groups)
 function backTo(where) {
   const bk = $('bk'); if (!bk) return;
@@ -281,6 +342,8 @@ $('fam').onclick = async e => {
   if (b.id === 'nkNo') { nicking = false; return paint(); }
   if (b.id === 'nkGo') return saveNick(b);
   if (b.id === 'jnGo') return tryJoin();
+  if (b.id === 'pushOn') return pushOn(b);
+  if (b.id === 'pushOff') return pushOff(b);
   // Chores are marked done only on their own page, where the instructions are, so Open goes there.
   if (b.dataset.see) return openChore(b.dataset.see);
   const t = D.tasks.find(x => x.id === b.dataset.undo); if (t) undo(t, b);
@@ -393,13 +456,13 @@ function drawChore() {
   const t = D?.tasks.find(x => x.id === cur); if (!t) { $('dChore').close(); return; }
   const d = doneOf(t), member = inGroup(t.group_id), p = d && D.players[d.player_id];
   const notes = d ? D.notes.filter(n => n.task_id === t.id && n.period === d.period) : [];
-  const noteLi = n => `<li><span class="av">${av(n.player_id, t.group_id)}</span><span class="nb"><span class="nh"><b>${esc(who(n.player_id))}</b> <small>${esc(when(n.created_at))}</small></span>${esc(n.body)}</span>${n.player_id === me() || admin() ? `<button class="rm" data-dn="${esc(n.id)}">Delete</button>` : ''}</li>`;
+  const noteLi = n => `<li><span class="av">${av(n.player_id, t.group_id)}</span><span class="nb"><span class="nh"><b>${esc(who(n.player_id, t.group_id))}</b> <small>${esc(when(n.created_at))}</small></span>${esc(n.body)}</span>${n.player_id === me() || admin() ? `<button class="rm" data-dn="${esc(n.id)}">Delete</button>` : ''}</li>`;
   const now = period(t), past = (hist || []).filter(h => h.period !== now);
   $('chH').textContent = t.name;
   $('ch').innerHTML = (editing === t.id ? '' : `<p class="chmeta"><span>${pts(t.points)} · ${t.every === 'week' ? 'once a week, Monday to Sunday' : daysText(t.days)}${t.opens ? ', ' + span(t) : ''}${t.active ? '' : ' · switched off'}</span>${admin() ? `<button class="link" data-steps="edit">Edit ${w1(t.group_id)}</button>` : ''}</p>`) + `
     ${steps(t)}
     <div class="chcard${d ? ' got' : ''}">${d
-      ? `<span class="av">${av(d.player_id, t.group_id)}</span><span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'} · done by</small><b>${esc(who(d.player_id))}</b><small>${esc(whenLong(d.done_at))} · ${pts(d.points)}${d.outside ? ', outside its time' : ''}</small></span>`
+      ? `<span class="av">${av(d.player_id, t.group_id)}</span><span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'} · done by</small><b>${esc(who(d.player_id, t.group_id))}</b><small>${esc(whenLong(d.done_at))} · ${pts(d.points)}${d.outside ? ', outside its time' : ''}</small></span>`
         + (d.player_id === me() || admin() ? `<button class="btn alt sm undo2" data-undo2="${esc(d.period)}" data-label="Undo">Undo</button>` : '')
       : (() => { const o = ownerOf(t), mine = o?.id === me(), can = member && t.active && (!o || mine) && onToday(t);
           const win = t.opens ? ` between ${hm(t.opens)} and ${hm(t.closes)}` : '';
@@ -413,7 +476,7 @@ function drawChore() {
     ${d && member ? `<div class="addnote"><textarea class="inp" id="chNote" rows="2" maxlength="280" placeholder="Add a note for the group, e.g. the dog didn’t eat straight away"></textarea><button class="btn sm" id="chAdd">Add note</button></div>` : ''}
     <h3 class="mgsec">Recently</h3>
     ${!hist ? '<p class="chnone">Loading…</p>' : !past.length ? '<p class="chnone">Nothing before this.</p>'
-      : `<ul class="hist">${past.map(h => { return `<li><span class="av">${av(h.player_id, t.group_id)}</span><span class="hw"><b>${esc(who(h.player_id))}</b><small>${esc(t.every === 'week' ? 'Week of ' + dayName(h.period) : dayName(h.period))} · ${esc(clock(new Date(h.done_at)))} · ${pts(h.points)}${h.outside ? ', outside its time' : ''}</small>${h.notes.length ? `<ul class="notes sm">${h.notes.map(noteLi).join('')}</ul>` : ''}</span></li>`; }).join('')}</ul>`}`;
+      : `<ul class="hist">${past.map(h => { return `<li><span class="av">${av(h.player_id, t.group_id)}</span><span class="hw"><b>${esc(who(h.player_id, t.group_id))}</b><small>${esc(t.every === 'week' ? 'Week of ' + dayName(h.period) : dayName(h.period))} · ${esc(clock(new Date(h.done_at)))} · ${pts(h.points)}${h.outside ? ', outside its time' : ''}</small>${h.notes.length ? `<ul class="notes sm">${h.notes.map(noteLi).join('')}</ul>` : ''}</span></li>`; }).join('')}</ul>`}`;
 }
 function steps(t) {   // the chore's details and standing instructions: everyone reads them; the admin edits them all here
   const txt = (t.instructions || '').trim();
@@ -648,8 +711,8 @@ let phases = '';
 setInterval(() => {
   if (ukDay() !== lastDay) { lastDay = ukDay(); return load(); }
   // a window opening or closing moves chores between sections: redraw when that happens
-  const now = D && view === 'group' ? D.tasks.filter(t => t.group_id === gid && t.active).map(t => t.id + phase(t)).join() : '';
+  const now = !D ? '' : D.tasks.filter(t => t.active && (view === 'group' ? t.group_id === gid : inGroup(t.group_id))).map(t => t.id + phase(t)).join();
   if (now !== phases) { const was = phases; phases = now; if (was && !drag) paint(); }
 }, 30000);
-C.start({ paintSub, render: () => paint(), boot() { lastDay = ukDay(); gid = fst().g || null; const m = location.hash.match(/^#g=([0-9a-f-]{36})$/i); if (m) { view = 'group'; gid = m[1]; } if (/^#join/i.test(location.hash)) return route(); paint(); setTimeout(load, 300); setTimeout(() => D && paint(), 2600); } });   // 2.6s: after Core has checked for admin
+C.start({ paintSub, render: () => paint(), boot() { lastDay = ukDay(); gid = fst().g || null; const m = location.hash.match(/^#g=([0-9a-f-]{36})$/i); if (m) { view = 'group'; gid = m[1]; } if (/^#join/i.test(location.hash)) return route(); paint(); setTimeout(load, 300); setTimeout(() => D && paint(), 2600); setTimeout(checkPush, 1200); } });   // 2.6s: after Core has checked for admin
 }

@@ -214,3 +214,13 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 .dgrid button{height:44px;border-radius:12px;background:var(--key);color:var(--soft);font-size:14px;font-weight:600;min-width:0}
 .dgrid button[aria-pressed=true]{background:var(--a-tasks);color:#fff}
 .steps2.edit .dgrid{margin:4px 0 6px}
+/* Now, on the Groups homepage: what you can do right now, what's next, and reminders */
+.fh.now{margin-top:10px}
+.nownone{padding:18px;border-radius:20px;background:var(--card);color:var(--soft);font-size:15px;line-height:1.45}
+.nownone b{display:block;color:var(--ink);font-size:17px;margin-bottom:2px}
+.nownone b + b,.nextup b{display:inline;font-size:inherit;margin:0;color:var(--ink);font-weight:600}
+.nextup{margin:10px 4px 0;font-size:14px;color:var(--soft)}
+.remind{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 12px 12px 18px;border-radius:20px;background:var(--card)}
+.remind>span{flex:1;min-width:0;font-weight:600;font-size:15px}
+.remind small{display:block;font-weight:400;font-size:13px;color:var(--soft);margin-top:2px;line-height:1.4}
+.remind .btn.sm{min-height:40px;border-radius:20px;flex:none}
