@@ -228,3 +228,6 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 .winhint:empty{display:none}
 .winhint.warn{color:var(--near)}
 .winhint.loud{font-weight:600}
+.nowg{margin:16px 4px 8px;font-size:15px;font-weight:600;letter-spacing:-.1px}
+.tabs.view + .nowg{margin-top:8px}
+.remind small .link{min-height:0;padding:0;font-size:13px;color:var(--a-tasks);font-weight:600;display:inline}

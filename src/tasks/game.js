@@ -227,11 +227,16 @@ function nowItems() {
 function nowPanel() {
   const { now, next } = nowItems(), many = new Set(D.members.filter(m => m.player_id === me()).map(m => m.group_id)).size > 1;
   const nowRow = t => { const quick = inWin(t) && !(t.instructions || '').trim() && !(t.links || []).length, g = D.groups.find(x => x.id === t.group_id);
-    return `<li class="chore" data-t="${esc(t.id)}" tabindex="0" aria-label="${esc(t.name)}: open"><span class="ct"><b>${esc(t.name)}</b><small>${pts(t.points)}${t.closes ? ` · until ${hm(t.closes)}` : ''}${many && g ? ' · ' + esc(g.name) : ''}</small></span>`
+    return `<li class="chore" data-t="${esc(t.id)}" tabindex="0" aria-label="${esc(t.name)}: open"><span class="ct"><b>${esc(t.name)}</b><small>${pts(t.points)}${t.closes ? ` · until ${hm(t.closes)}` : ''}${many && g && fst().nowBy !== 'group' ? ' · ' + esc(g.name) : ''}</small></span>`
       + (quick ? `<button class="go do" data-quick="${esc(t.id)}" aria-label="Mark ${esc(t.name)} done">${TICK}</button>` : `<button class="go" data-see="${esc(t.id)}" aria-label="Open ${esc(t.name)}">${CHEV}</button>`) + '</li>'; };
   const nx = next ? `Next: <b>${esc(next.name)}</b> at ${hm(next.opens)}` : '';
+  // two ways to see it: soonest first (what closes soonest at the top), or under each group's name
+  const byGroup = many && fst().nowBy === 'group', end = t => t.closes ? ((+hm(t.closes).slice(0, 2) * 60 + +hm(t.closes).slice(3)) - (+ukNow().slice(0, 2) * 60 + +ukNow().slice(3)) + 1440) % 1440 : 1e4;
+  const list = byGroup ? D.groups.filter(g => now.some(t => t.group_id === g.id)).map(g => `<h3 class="nowg">${esc(g.name)}</h3><ul class="chores">${now.filter(t => t.group_id === g.id).map(nowRow).join('')}</ul>`).join('')
+    : `<ul class="chores">${[...now].sort((a, b) => end(a) - end(b)).map(nowRow).join('')}</ul>`;
   return `<h2 class="fh now">Now<span>${now.length ? `${now.length} to do` : ''}</span></h2>`
-    + (now.length ? `<ul class="chores">${now.map(nowRow).join('')}</ul>${nx ? `<p class="nextup">${nx}</p>` : ''}`
+    + (many && now.length > 1 ? `<div class="tabs view" role="group" aria-label="Show Now"><button data-nowby="time" aria-pressed="${!byGroup}">Soonest first</button><button data-nowby="group" aria-pressed="${byGroup}">By group</button></div>` : '')
+    + (now.length ? list + (nx ? `<p class="nextup">${nx}</p>` : '')
       : `<div class="nownone"><b>Nothing to do right now</b>${nx || 'You’re all done for today.'}</div>`)
     + remindRow();
 }
@@ -253,7 +258,7 @@ async function checkPush() {
 const saveSub = sub => { const j = sub.toJSON(); return C.api('rpc/push_on', { method: 'POST', body: JSON.stringify({ e: j.endpoint, k: j.keys.p256dh, a: j.keys.auth }) }); };
 function remindRow() {
   const tip = 'A nudge when a timed task opens';
-  if (pushState === 'on') return `<div class="remind"><span>Reminders on<small>${tip}, on this phone</small></span><button class="btn alt sm" id="pushOff">Turn off</button></div>`;
+  if (pushState === 'on') return `<div class="remind"><span>Reminders on<small>${tip}, on this phone. <button class="link" id="pushTest">Send a test</button></small></span><button class="btn alt sm" id="pushOff">Turn off</button></div>`;
   if (pushState === 'off') return `<div class="remind"><span>Reminders<small>${tip}</small></span><button class="btn sm" id="pushOn">Turn on</button></div>`;
   if (pushState === 'install') return `<div class="remind"><span>Reminders<small>On iPhone, add this app to your Home Screen and open it from there, then turn reminders on here.</small></span></div>`;
   if (pushState === 'denied') return `<div class="remind"><span>Reminders<small>Notifications are switched off for this app in your phone’s settings.</small></span></div>`;
@@ -269,6 +274,13 @@ async function pushOn(b) {
     await saveSub(sub); pushState = 'on'; C.toast('Reminders on', 1400);
   } catch { C.toast('Couldn’t turn reminders on. Try again.', 2400); }
   paint();
+}
+async function pushTest(b) {
+  b.disabled = true;
+  try { const n = await C.api('rpc/push_test', { method: 'POST', body: '{}' });
+    C.toast(n ? 'Sent. It should arrive in a few seconds.' : 'Wait half a minute between tests.', 2600); }
+  catch { C.toast('Couldn’t send a test. Check your connection.', 2400); }
+  setTimeout(() => { b.disabled = false; }, 30000);
 }
 async function pushOff(b) {
   b.disabled = true;
@@ -344,6 +356,8 @@ $('fam').onclick = async e => {
   if (b.id === 'jnGo') return tryJoin();
   if (b.id === 'pushOn') return pushOn(b);
   if (b.id === 'pushOff') return pushOff(b);
+  if (b.id === 'pushTest') return pushTest(b);
+  if (b.dataset.nowby) { fst().nowBy = b.dataset.nowby; C.save(); return paint(); }
   // Chores are marked done only on their own page, where the instructions are, so Open goes there.
   if (b.dataset.see) return openChore(b.dataset.see);
   const t = D.tasks.find(x => x.id === b.dataset.undo); if (t) undo(t, b);

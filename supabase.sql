@@ -584,6 +584,30 @@ begin
   end if;
 end $$;
 revoke all on function private.push_run() from public, anon, authenticated;
+-- "Send a test": one reminder to each of your phones now, at most once every 30 seconds
+create table if not exists private.push_tests (player_id uuid primary key, at timestamptz not null default now());
+revoke all on private.push_tests from public, anon, authenticated;
+create or replace function public.push_test() returns int
+  language plpgsql security definer set search_path = public as $$
+declare msgs jsonb; me uuid := auth.uid();
+begin
+  if me is null or exists (select 1 from private.push_tests where player_id = me and at > now() - interval '30 seconds') then return 0; end if;
+  insert into private.push_tests (player_id) values (me) on conflict (player_id) do update set at = now();
+  select coalesce(jsonb_agg(jsonb_build_object('endpoint', endpoint, 'p256dh', p256dh, 'auth', auth,
+           'title', 'Test reminder', 'body', 'Reminders are working on this phone.', 'tag', 'test')), '[]'::jsonb)
+    into msgs from push_subs where player_id = me;
+  if jsonb_array_length(msgs) > 0 then
+    insert into private.push_reqs (id) select net.http_post(
+      url := 'https://jrrmmempewnjsjhdmvjl.supabase.co/functions/v1/push',
+      body := jsonb_build_object('msgs', msgs),
+      headers := jsonb_build_object('Content-Type', 'application/json',
+                   'x-cron', (select decrypted_secret from vault.decrypted_secrets where name = 'push_cron')),
+      timeout_milliseconds := 30000);
+  end if;
+  return jsonb_array_length(msgs);
+end $$;
+revoke all on function public.push_test() from public, anon;
+grant execute on function public.push_test() to authenticated;
 -- every 5 minutes, where the scheduler is available (Supabase; not a bare local Postgres)
 do $$ begin
   if exists (select 1 from pg_available_extensions where name = 'pg_cron') and exists (select 1 from pg_available_extensions where name = 'pg_net') then

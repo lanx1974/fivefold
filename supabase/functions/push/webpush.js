@@ -38,10 +38,10 @@ export async function vapid(endpoint, privJwk, subject) {
   return `vapid t=${h}.${c}.${b64u.enc(sig)}, k=${b64u.enc(rawOf(privJwk))}`;
 }
 
-// send one notification. Returns the push service's status: 201 sent; 404 or 410 the subscription has gone.
+// send one notification. Returns the push service's answer: status 201 sent; 404 or 410 the subscription has gone.
 export async function send(sub, payload, privJwk, subject, ttl = 3600) {
   const body = await encrypt(JSON.stringify(payload), sub.p256dh, sub.auth);
   const r = await fetch(sub.endpoint, { method: 'POST', body, headers: {
     Authorization: await vapid(sub.endpoint, privJwk, subject), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: String(ttl), Urgency: 'normal' } });
-  return r.status;
+  return { status: r.status, reason: r.status < 300 ? '' : (await r.text().catch(() => '')).slice(0, 200), id: r.headers.get('apns-id') || '' };
 }
