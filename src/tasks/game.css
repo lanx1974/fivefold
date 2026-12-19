@@ -188,12 +188,6 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 .joinf{max-width:440px;margin:0 auto;padding-top:24px}
 .joinf .inp{text-transform:uppercase;letter-spacing:4px;font-size:20px;text-align:center}
 .mgl .nkin{display:block;margin-top:6px;height:40px;font-size:15px;padding:0 12px;width:100%;max-width:240px}
-/* the timeline: a light line down the left, a dot at each section; Active's dot is filled, it's now */
-.tl{position:relative;padding-left:22px}
-.tl::before{content:'';position:absolute;left:5px;top:30px;bottom:6px;width:2px;border-radius:1px;background:light-dark(#dcdce0,#2c2c31)}
-.tl .fh{position:relative}
-.tl .fh::before{content:'';position:absolute;left:-22px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px light-dark(#c8c8cd,#3a3a40)}
-.tl .fh[data-sec=active]::before{background:var(--a-tasks);box-shadow:0 0 0 3px var(--bg)}
 /* a group of one: the streak and the week */
 .streak{display:flex;align-items:baseline;gap:10px;padding:16px 18px;border-radius:20px;background:var(--card)}
 .streak b{font-size:40px;font-weight:700;letter-spacing:-1px;line-height:1;color:var(--a-tasks)}
@@ -231,3 +225,58 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 .nowg{margin:16px 4px 8px;font-size:15px;font-weight:600;letter-spacing:-.1px}
 .tabs.view + .nowg{margin-top:8px}
 .remind small .link{min-height:0;padding:0;font-size:13px;color:var(--a-tasks);font-weight:600;display:inline}
+/* ---------- the timeline (v63): calm rows on one line down the day ----------
+   Colour: 60 background, 30 ink and greys, 10 the Groups pink (done, yours, group names, buttons).
+   Red only means something: the now line, the last hour, and anything missed. */
+:root{--late:light-dark(#d4321f,#ff6f5c);--t-late:light-dark(#fce9e6,#3a1f1b)}
+.tl{position:relative;margin-top:10px}
+.tl::before{content:'';position:absolute;left:73px;top:12px;bottom:12px;width:2px;border-radius:1px;background:var(--rule)}
+.tl .chores{gap:0}
+.tl .chore,.tlr .chore{min-height:0;align-items:flex-start;gap:0;padding:9px 0;border-radius:0;background:none;box-shadow:none}
+.tlr .tm,.nowl .tm,.yday .tm{width:44px;flex:none;text-align:right;font-size:12px;font-weight:600;color:var(--soft);padding-top:3px;line-height:16px;font-variant-numeric:tabular-nums}
+.tlr .ct b{font-size:16px;font-weight:500}
+.tlr .ct small{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-top:3px}
+/* the box on the line: empty to do, pink when you've done it, grey when someone else has */
+.tlr .bx,.tlr .tick,.yday .bx,.yday .tick{position:relative;z-index:1;width:22px;height:22px;margin:0 14px 0 18px;flex:none;border-radius:6px;display:grid;place-items:center;background:var(--bg)}
+.tlr .bx{box-shadow:inset 0 0 0 1.5px var(--gone)}
+.tlr .go.bx::after{content:'';position:absolute;inset:-11px}   /* a finger-sized target */
+.tlr .go.bx svg,.tlr .tick svg,.yday .tick svg{width:16px;height:16px}
+.tlr .go.do{box-shadow:inset 0 0 0 1.5px var(--a-tasks);background:var(--bg)}
+.tlr .go.do svg{opacity:0}
+.tlr .go.do:active,.tlr .go.do.ing{background:var(--a-tasks)}
+.tlr .go.do:active svg,.tlr .go.do.ing svg{opacity:1;stroke:#fff}
+.tlr .tick,.yday .tick{background:var(--miss)}
+.tlr .tick.me,.yday .tick.me{background:var(--a-tasks)}
+.tlr .bx.av{box-shadow:none;border-radius:50%;font-size:8px;overflow:hidden}
+.tlr .bx.av .av{width:22px;height:22px;font-size:8px}
+.bx.x{box-shadow:none!important;background:var(--t-late)!important;color:var(--late)}
+.bx.x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.tlr .chore.got .ct b{color:var(--soft);font-weight:400}
+.tlr .chore.miss .ct b{color:var(--soft)}
+.tlr .chore.later .ct b,.tlr .chore.later .tm{color:var(--gone)}
+.tlr .chore.later .bx{box-shadow:none;outline:1.5px dashed var(--gone);outline-offset:-1.5px}
+.tlr .undo{align-self:center;margin-left:6px;font-size:13px}
+.tlr .grip{order:9;align-self:center;margin:0 -8px 0 4px}
+.pill{font-size:11px;font-weight:600;line-height:16px;color:var(--a-tasks);background:var(--t-tasks);border-radius:4px;padding:0 6px}
+.late{color:var(--late);font-weight:600}
+/* now: a red line across, with the time */
+.nowl{position:relative;display:flex;align-items:center;margin:2px 0}
+.nowl .tm{color:var(--late);padding:0}
+.nowl i{flex:1;height:2px;border-radius:1px;background:var(--late);margin-left:30px;position:relative}
+.nowl i::before{content:'';position:absolute;left:-6px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--late)}
+.tlend{margin:6px 0 0 76px;font-size:14px;color:var(--soft)}
+/* yesterday: closed, at the top, above a dashed rule */
+.yday{display:flex;align-items:flex-start;padding:2px 0 12px;margin-bottom:6px;border-bottom:1px dashed var(--line)}
+.yday .ct{flex:1;min-width:0}
+.yday .ct b{display:block;font-size:14px;font-weight:500}
+.yday .ct small{display:block;font-size:13px;color:var(--soft);margin-top:1px}
+.tl.ydonly::before{display:none}
+.tl.ydonly .yday{margin-bottom:0}
+/* the rest of the page goes calm too: flat rows and rules instead of cards */
+.glist{gap:0;margin-top:4px}
+.gcard{border-radius:0;background:none;box-shadow:none;padding:14px 4px;border-bottom:1px solid var(--rule)}
+.gcard .avs .av{box-shadow:0 0 0 2px var(--bg)}
+.remind{border-radius:0;background:none;padding:14px 4px;margin-top:14px;border-top:1px solid var(--rule)}
+.nownone{background:none;padding:12px 4px}
+.tlr[data-sec=off] .chore .tm{display:none}
+.tlr[data-sec=off] .chore .bx{margin-left:0}
