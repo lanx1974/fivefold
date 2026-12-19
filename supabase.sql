@@ -310,6 +310,25 @@ create table if not exists public.task_notes (
 create index if not exists task_notes_chore on public.task_notes (task_id, period);
 create index if not exists task_notes_player on public.task_notes (player_id);
 
+-- a personal group belongs to one player: only they're in it, only they see it, and they run it themselves
+alter table public.groups add column if not exists owner uuid references public.players(id) on delete cascade on update cascade;
+create index if not exists groups_owner on public.groups (owner);
+-- points on or off: a group that doesn't keep score shows none (personal groups start with them off)
+alter table public.groups add column if not exists points boolean not null default true;
+-- a member's suggestion for a shared group: it stays switched off until the admin approves it
+alter table public.tasks add column if not exists suggested_by uuid references public.players(id) on delete set null on update cascade;
+create or replace function private.shared(g uuid) returns boolean
+  language sql stable security definer set search_path = public
+  as $$ select exists (select 1 from public.groups where id = g and owner is null) $$;
+create or replace function private.own_group(g uuid) returns boolean
+  language sql stable security definer set search_path = public
+  as $$ select exists (select 1 from public.groups where id = g and owner = auth.uid()) $$;
+-- at most 5 suggestions waiting per member per group
+create or replace function private.suggest_ok(g uuid) returns boolean
+  language sql stable security definer set search_path = public
+  as $$ select (select count(*) from public.tasks where group_id = g and suggested_by = auth.uid() and not active and removed_at is null) < 5 $$;
+revoke all on function private.shared(uuid), private.own_group(uuid), private.suggest_ok(uuid) from public, anon;
+grant execute on function private.shared(uuid), private.own_group(uuid), private.suggest_ok(uuid) to authenticated;
 create or replace function private.in_group(g uuid) returns boolean
   language sql stable security definer set search_path = public
   as $$ select exists (select 1 from public.group_members where group_id = g and player_id = auth.uid()) $$;
@@ -349,13 +368,27 @@ grant execute on function private.in_group(uuid), private.task_group(uuid), priv
 -- is this moment (UK time) inside the window? A window that ends before it starts runs past midnight.
 create or replace function private.in_window(o time, c time, ts timestamptz) returns boolean language sql stable as $$
   select case when o < c then t >= o and t < c else t >= o or t < c end from (select (ts at time zone 'Europe/London')::time t) x $$;
+-- running late: a task's window moved later for today only (see run_late below), in minutes; 0 if not moved
+create table if not exists public.task_shift (
+  task_id uuid not null references public.tasks(id) on delete cascade,
+  day date not null,
+  minutes int not null check (minutes between 1 and 1439),
+  player_id uuid not null references public.players(id) on delete cascade on update cascade,
+  made_at timestamptz not null default now(),
+  primary key (task_id, day)
+);
+create or replace function private.shift_min(t uuid) returns int
+  language sql stable security definer set search_path = public
+  as $$ select coalesce((select minutes from public.task_shift where task_id = t and day = (now() at time zone 'Europe/London')::date), 0) $$;
+revoke all on function private.shift_min(uuid) from public, anon;
+grant execute on function private.shift_min(uuid) to authenticated;
 -- the database, not the app, says who did it, when and for how many points
 create or replace function private.task_done_fill() returns trigger
   language plpgsql security definer set search_path = public as $$
 begin
   new.player_id := auth.uid();
   new.period := private.task_period(new.task_id);
-  select k.points, k.opens is not null and not private.in_window(k.opens, k.closes, now())
+  select k.points, k.opens is not null and not private.in_window(k.opens + make_interval(mins => private.shift_min(k.id)), k.closes + make_interval(mins => private.shift_min(k.id)), now())
     into new.points, new.outside from public.tasks k where k.id = new.task_id and k.active;
   new.outside := coalesce(new.outside, false);
   if new.outside then new.points := 0; end if;   -- done, but outside its time: no points
@@ -423,13 +456,14 @@ drop policy if exists "members see claims" on public.task_claims;
 drop policy if exists "claim a chore" on public.task_claims;
 drop policy if exists "hand back a claim" on public.task_claims;
 
-create policy "members see their groups"   on public.groups for select to authenticated using (private.in_group(id) or private.is_admin());
-create policy "admin manages groups"       on public.groups for all to authenticated using (private.is_admin()) with check (private.is_admin());
-create policy "members see fellow members" on public.group_members for select to authenticated using (private.in_group(group_id) or private.is_admin());
-create policy "admin manages members"      on public.group_members for all to authenticated using (private.is_admin()) with check (private.is_admin());
-create policy "members see tasks"          on public.tasks for select to authenticated using (private.in_group(group_id) or private.is_admin());
-create policy "admin manages tasks"        on public.tasks for all to authenticated using (private.is_admin()) with check (private.is_admin());
-create policy "members see who did what"   on public.task_done for select to authenticated using (private.in_group(private.task_group(task_id)) or private.is_admin());
+-- The admin sees and runs every shared group. A personal group (one with an owner) is its owner's alone: not even the admin sees it.
+create policy "members see their groups"   on public.groups for select to authenticated using (private.in_group(id) or (owner is null and private.is_admin()));
+create policy "admin manages groups"       on public.groups for all to authenticated using (owner is null and private.is_admin()) with check (owner is null and private.is_admin());
+create policy "members see fellow members" on public.group_members for select to authenticated using (private.in_group(group_id) or (private.is_admin() and private.shared(group_id)));
+create policy "admin manages members"      on public.group_members for all to authenticated using (private.is_admin() and private.shared(group_id)) with check (private.is_admin() and private.shared(group_id));
+create policy "members see tasks"          on public.tasks for select to authenticated using (private.in_group(group_id) or (private.is_admin() and private.shared(group_id)));
+create policy "admin manages tasks"        on public.tasks for all to authenticated using (private.is_admin() and private.shared(group_id)) with check (private.is_admin() and private.shared(group_id));
+create policy "members see who did what"   on public.task_done for select to authenticated using (private.in_group(private.task_group(task_id)) or (private.is_admin() and private.shared(private.task_group(task_id))));
 -- a member logs a live task in their own group, as themselves, for today (or this week)
 create policy "members log tasks"          on public.task_done for insert to authenticated
   with check (player_id = auth.uid() and points is not null and private.in_group(private.task_group(task_id)) and private.task_today(task_id)
@@ -437,17 +471,17 @@ create policy "members log tasks"          on public.task_done for insert to aut
 -- tapped Done by mistake: undo your own, until the day (or week) is over
 create policy "undo own task today"        on public.task_done for delete to authenticated
   using (player_id = auth.uid() and period = private.task_period(task_id));
-create policy "admin removes task logs"    on public.task_done for delete to authenticated using (private.is_admin());
-create policy "members read notes"         on public.task_notes for select to authenticated using (private.in_group(private.task_group(task_id)) or private.is_admin());
+create policy "admin removes task logs"    on public.task_done for delete to authenticated using (private.is_admin() and private.shared(private.task_group(task_id)));
+create policy "members read notes"         on public.task_notes for select to authenticated using (private.in_group(private.task_group(task_id)) or (private.is_admin() and private.shared(private.task_group(task_id))));
 create policy "members write notes"        on public.task_notes for insert to authenticated
   with check (player_id = auth.uid() and private.in_group(private.task_group(task_id)));
-create policy "delete own notes"           on public.task_notes for delete to authenticated using (player_id = auth.uid() or private.is_admin());
-create policy "members see claims"         on public.task_claims for select to authenticated using (private.in_group(private.task_group(task_id)) or private.is_admin());
+create policy "delete own notes"           on public.task_notes for delete to authenticated using (player_id = auth.uid() or (private.is_admin() and private.shared(private.task_group(task_id))));
+create policy "members see claims"         on public.task_claims for select to authenticated using (private.in_group(private.task_group(task_id)) or (private.is_admin() and private.shared(private.task_group(task_id))));
 -- a member claims an open chore for themselves; the admin can give anyone in the group today's turn
 create policy "claim a chore"              on public.task_claims for insert to authenticated
   with check (private.task_open(task_id) and private.is_member(task_id, player_id)
               and (private.is_admin() or (player_id = auth.uid() and private.task_owner(task_id, period) is null)));
-create policy "hand back a claim"          on public.task_claims for delete to authenticated using (player_id = auth.uid() or private.is_admin());
+create policy "hand back a claim"          on public.task_claims for delete to authenticated using (player_id = auth.uid() or (private.is_admin() and private.shared(private.task_group(task_id))));
 
 -- the scoreboard: each member's points this week (since Monday, UK time) and of all time. Runs as the
 -- player asking, so it only ever counts what they're allowed to see.
@@ -480,7 +514,7 @@ alter table public.group_invites enable row level security;
 revoke all on public.group_invites from anon, authenticated;
 grant select, insert, update, delete on public.group_invites to authenticated;
 drop policy if exists "admin manages invites" on public.group_invites;
-create policy "admin manages invites" on public.group_invites for all to authenticated using (private.is_admin()) with check (private.is_admin());
+create policy "admin manages invites" on public.group_invites for all to authenticated using (private.is_admin() and private.shared(group_id)) with check (private.is_admin() and private.shared(group_id));
 -- wrong codes: 10 an hour per player, then a wait
 create table if not exists private.join_tries (player_id uuid primary key, fails int not null default 0, since timestamptz not null default now());
 revoke all on private.join_tries from public, anon, authenticated;
@@ -505,6 +539,75 @@ begin
 end $$;
 revoke all on function public.join_group(text) from public, anon;
 grant execute on function public.join_group(text) to authenticated;
+-- your own group: anyone with a player name can start one (up to 5), for themselves alone, with no points to begin with
+create or replace function public.start_own(p_name text) returns uuid
+  language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); g uuid; n text := left(trim(coalesce(p_name, '')), 40);
+begin
+  if me is null or not exists (select 1 from players where id = me) then raise exception 'no player' using errcode = '42501'; end if;
+  if (select count(*) from groups where owner = me) >= 5 then raise exception 'too many groups' using errcode = '54000'; end if;
+  insert into groups (name, word, points, owner) values (case when n = '' then 'Just me' else n end, 'habits', false, me) returning id into g;
+  insert into group_members (group_id, player_id) values (g, me);
+  return g;
+end $$;
+revoke all on function public.start_own(text) from public, anon;
+grant execute on function public.start_own(text) to authenticated;
+-- the owner runs their own group: renames it, picks its word and points, deletes it, and adds and edits its tasks
+drop policy if exists "owner edits own group" on public.groups;
+drop policy if exists "owner deletes own group" on public.groups;
+drop policy if exists "owner adds own tasks" on public.tasks;
+drop policy if exists "owner edits own tasks" on public.tasks;
+drop policy if exists "members suggest tasks" on public.tasks;
+create policy "owner edits own group"   on public.groups for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+create policy "owner deletes own group" on public.groups for delete to authenticated using (owner = auth.uid());
+create policy "owner adds own tasks"    on public.tasks for insert to authenticated with check (private.own_group(group_id) and suggested_by is null);
+create policy "owner edits own tasks"   on public.tasks for update to authenticated using (private.own_group(group_id)) with check (private.own_group(group_id) and suggested_by is null);
+-- in a shared group a member suggests one; it's off, unassigned and theirs until the admin approves it (switches it on)
+create policy "members suggest tasks"   on public.tasks for insert to authenticated
+  with check (private.in_group(group_id) and private.shared(group_id) and suggested_by = auth.uid() and not active
+              and assigned_to is null and removed_at is null and private.suggest_ok(group_id));
+-- running late: move today's timed tasks that are yours (in your own group, or claimed by or assigned to you) later,
+-- by 15 minutes to 4 hours, for today only. Only ones not done and not yet closed move, so a miss stays a miss;
+-- a window never runs past midnight, and ones that already run overnight don't move. 0 puts today's back.
+alter table public.task_shift enable row level security;
+revoke all on public.task_shift from anon, authenticated;
+grant select on public.task_shift to authenticated;
+drop policy if exists "members see shifts" on public.task_shift;
+create policy "members see shifts" on public.task_shift for select to authenticated
+  using (private.in_group(private.task_group(task_id)) or (private.is_admin() and private.shared(private.task_group(task_id))));
+create or replace function public.run_late(p_minutes int) returns int
+  language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); today date := (now() at time zone 'Europe/London')::date;
+        nowm int := extract(epoch from (now() at time zone 'Europe/London')::time)::int / 60; n int;
+begin
+  if me is null then raise exception 'not signed in' using errcode = '42501'; end if;
+  if p_minutes = 0 then
+    delete from task_shift s where s.player_id = me and s.day = today
+      and not exists (select 1 from task_done d where d.task_id = s.task_id and d.period = today);
+    get diagnostics n = row_count; return n;
+  end if;
+  if p_minutes is null or p_minutes not between 15 and 240 then raise exception 'minutes' using errcode = '22023'; end if;
+  with c as (
+    select k.id, coalesce(s.minutes, 0) had,
+           least(coalesce(s.minutes, 0) + p_minutes, 1439 - extract(epoch from k.closes)::int / 60) want
+    from tasks k join groups g on g.id = k.group_id
+      left join task_shift s on s.task_id = k.id and s.day = today
+    where k.active and k.removed_at is null and k.every = 'day' and k.opens is not null and k.opens < k.closes
+      and private.in_group(k.group_id) and private.task_today(k.id)
+      and (g.owner = me or private.task_owner(k.id, today) = me)
+      and not exists (select 1 from task_done d where d.task_id = k.id and d.period = today)
+      and extract(epoch from k.closes)::int / 60 + coalesce(s.minutes, 0) > nowm
+  ), up as (
+    insert into task_shift (task_id, day, minutes, player_id) select id, today, want, me from c where want > had
+    on conflict (task_id, day) do update set minutes = excluded.minutes, player_id = excluded.player_id, made_at = now()
+    returning 1
+  )
+  select count(*) into n from up;
+  delete from task_shift where day < today - 7;
+  return n;
+end $$;
+revoke all on function public.run_late(int) from public, anon;
+grant execute on function public.run_late(int) to authenticated;
 
 -- ── Reminders ───────────────────────────────────────────────────────────
 -- A phone that turns reminders on saves its push address here (through push_on, never directly).
@@ -542,10 +645,10 @@ declare uk timestamp := now() at time zone 'Europe/London'; out jsonb;
 begin
   delete from private.push_sent where period < uk::date - 2;
   with due as (
-    select k.id task_id, private.task_period(k.id) per, m.player_id, k.name, k.closes, k.points, g.name gname
+    select k.id task_id, private.task_period(k.id) per, m.player_id, k.name, k.closes + make_interval(mins => private.shift_min(k.id)) closes, k.points, g.name gname, g.points gpoints
     from tasks k join groups g on g.id = k.group_id join group_members m on m.group_id = k.group_id
     where k.active and k.removed_at is null and k.every = 'day' and k.opens is not null
-      and mod(extract(epoch from (uk::time - k.opens))::int + 86400, 86400) < 900
+      and mod(extract(epoch from (uk::time - (k.opens + make_interval(mins => private.shift_min(k.id)))))::int + 86400, 86400) < 900
       and private.task_today(k.id)
       and not exists (select 1 from task_done d where d.task_id = k.id and d.period = private.task_period(k.id))
       and coalesce(private.task_owner(k.id, private.task_period(k.id)) = m.player_id, true)
@@ -555,7 +658,7 @@ begin
     on conflict do nothing returning task_id, player_id
   )
   select coalesce(jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth,
-           'title', d.name, 'body', 'Open now until ' || to_char(d.closes, 'HH24:MI') || ' · ' || d.points || ' point' || case when d.points = 1 then '' else 's' end || ' · ' || d.gname,
+           'title', d.name, 'body', 'Open now until ' || to_char(d.closes, 'HH24:MI') || case when d.gpoints then ' · ' || d.points || ' point' || case when d.points = 1 then '' else 's' end else '' end || ' · ' || d.gname,
            'tag', d.task_id)), '[]'::jsonb) into out
   from fresh f join due d using (task_id, player_id) join push_subs s on s.player_id = f.player_id;
   return out;

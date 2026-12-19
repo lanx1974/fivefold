@@ -20,6 +20,17 @@
 <div class="prog" id="fProg"></div>
 <main class="fam"><div class="fwrap" id="fam"><p class="note">Loading…</p></div></main>
 <div class="ffoot" id="fFoot" hidden></div>
+<button class="fab" id="bAdd" aria-label="Add" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<dialog id="dAdd" class="full" aria-labelledby="adH"><div class="dc">
+ <div class="dh"><h2 id="adH">Add</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div id="ad" class="steps2 edit"></div>
+</div></dialog>
+
+<dialog id="dOwn" class="full" aria-labelledby="owH"><div class="dc">
+ <div class="dh"><h2 id="owH"></h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div id="ow"></div>
+</div></dialog>
 
 <dialog id="dManage" class="full" aria-labelledby="mgH"><div class="dc">
  <div class="dh"><h2 id="mgH">Manage groups</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
