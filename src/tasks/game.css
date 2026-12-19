@@ -281,7 +281,10 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 .tlr[data-sec=off] .chore .tm{display:none}
 .tlr[data-sec=off] .chore .bx{margin-left:0}
 /* v64: the + button, running late, fresh start, suggestions */
-main.fam{padding-bottom:96px}
+/* the list runs to the bottom edge, under the home bar: no empty strip below it. Its own padding lets the last
+   row scroll up clear of the + button and the home bar. */
+body:has(main.fam){padding-bottom:0}
+main.fam{padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
 .fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,calc(env(safe-area-inset-bottom) + 8px));z-index:5;width:56px;height:56px;border-radius:50%;
  background:var(--a-tasks);display:grid;place-items:center;box-shadow:0 6px 18px rgb(0 0 0/.18)}
 .fab[hidden]{display:none}

@@ -253,7 +253,7 @@ function tRow(t, o) {
       : mem ? `<button class="go bx" data-see="${esc(t.id)}" aria-label="Open ${esc(t.name)}"></button>` : '<span class="bx"></span>';
   }
   if (n) meta.push(`<span class="nn" aria-label="${n} note${n > 1 ? 's' : ''}">${NOTE}${n > 1 ? n : ''}</span>`);
-  return `<li class="chore${cls}" data-t="${esc(t.id)}" tabindex="0" aria-label="${esc(t.name)}: open"><span class="tm">${tm}</span>${box}<span class="ct"><b>${esc(t.name)}</b><small>${meta.join('')}</small></span>`
+  return `<li class="chore${cls}" data-t="${esc(t.id)}" tabindex="0" aria-label="${esc(t.name)}: open"><span class="tm">${tm}</span>${box}<span class="ct"><b>${esc(t.name)}</b><small>${meta.map(x => `<span>${x}</span>`).join('')}</small></span>`
     + (d && d.player_id === me() ? `<button class="undo" data-undo="${esc(t.id)}">Undo</button>` : '')
     + (o.grip ? `<span class="grip" aria-label="Drag to reorder">${GRIP}</span>` : '') + '</li>';
 }
@@ -929,5 +929,11 @@ setInterval(() => {
   if (now !== phases) { const was = phases; phases = now; if (was && !busy) return paint(); }
   if (D && view !== 'join' && !busy && $('fam').querySelector('.nowl .tm')?.textContent !== ukNow()) paint();   // the now line and the countdowns
 }, 15000);
-C.start({ paintSub, render: () => paint(), boot() { lastDay = ukDay(); gid = fst().g || null; const m = location.hash.match(/^#g=([0-9a-f-]{36})$/i); if (m) { view = 'group'; gid = m[1]; } if (/^#join/i.test(location.hash)) return route(); paint(); setTimeout(load, 300); setTimeout(() => D && paint(), 2600); setTimeout(checkPush, 1200); } });   // 2.6s: after Core has checked for admin
+function sizeReport() {
+  const e = document.createElement('div'); e.style.cssText = 'position:fixed;left:0;top:0;width:1px;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);visibility:hidden';
+  document.body.append(e); const cs = getComputedStyle(e), b = document.body.getBoundingClientRect();
+  const txt = `screen ${screen.width}×${screen.height} · window ${innerWidth}×${innerHeight} · visual ${Math.round(visualViewport?.height || 0)} · safe top ${cs.paddingTop} bottom ${cs.paddingBottom} · body to ${Math.round(b.bottom)} · ${navigator.standalone ? 'home screen app' : 'browser'}`;
+  e.remove(); C.toast(txt, 15000); console.log(txt);
+}
+C.start({ paintSub, render: () => paint(), boot() { lastDay = ukDay(); gid = fst().g || null; const m = location.hash.match(/^#g=([0-9a-f-]{36})$/i); if (m) { view = 'group'; gid = m[1]; } if (location.hash === '#size') { history.replaceState(null, '', location.pathname); setTimeout(sizeReport, 1500); } if (/^#join/i.test(location.hash)) return route(); paint(); setTimeout(load, 300); setTimeout(() => D && paint(), 2600); setTimeout(checkPush, 1200); } });   // 2.6s: after Core has checked for admin
 }
