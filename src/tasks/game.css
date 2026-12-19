@@ -224,3 +224,7 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 .remind>span{flex:1;min-width:0;font-weight:600;font-size:15px}
 .remind small{display:block;font-weight:400;font-size:13px;color:var(--soft);margin-top:2px;line-height:1.4}
 .remind .btn.sm{min-height:40px;border-radius:20px;flex:none}
+.winhint{margin:6px 4px 0;font-size:13px;color:var(--soft);min-height:0}
+.winhint:empty{display:none}
+.winhint.warn{color:var(--near)}
+.winhint.loud{font-weight:600}

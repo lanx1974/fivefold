@@ -496,14 +496,30 @@ function steps(t) {   // the chore's details and standing instructions: everyone
 }
 // "Can be done between [time] and [time]", for the add form and the edit form; both empty means any time
 function winFields(id, t) {
-  return `<span class="fld">Points only between (optional, UK time)</span><div class="win2"><input class="inp" type="time" id="${id}Opens" value="${hm(t?.opens)}" aria-label="From"><span>and</span><input class="inp" type="time" id="${id}Closes" value="${hm(t?.closes)}" aria-label="Until"></div>`;
+  setTimeout(() => winHint(id));
+  return `<span class="fld">Points only between (optional, UK time)</span><div class="win2"><input class="inp" type="time" id="${id}Opens" value="${hm(t?.opens)}" aria-label="From"><span>and</span><input class="inp" type="time" id="${id}Closes" value="${hm(t?.closes)}" aria-label="Until"></div><p class="winhint" id="${id}Hint" role="status"></p>`;   // the hint fills in once it's on the page
 }
-function readWin(id) {   // {opens, closes}, or null if half filled or the same
-  const o = $(id + 'Opens').value, c = $(id + 'Closes').value;
+function readWin(id) {   // {opens, closes}, or null if half filled, the same, or overnight and not yet confirmed
+  const o = $(id + 'Opens').value, c = $(id + 'Closes').value, h = $(id + 'Hint');
   if (!o && !c) return { opens: null, closes: null };
-  if (!o || !c || o === c) { C.toast(!o || !c ? 'Give both times, or neither.' : 'The times can’t be the same.', 2400); $(id + (o ? 'Closes' : 'Opens')).focus(); return null; }
+  if (!o || !c || o === c) { C.toast(!o || !c ? 'Give both times, or neither.' : 'The times can’t be the same.', 2400); $(id + (o ? 'Closes' : 'Opens')).focus(); winHint(id); return null; }
+  // ends before it starts: that's a window past midnight. Fine on purpose (17:00 to 07:00), a slip otherwise: ask once
+  if (c < o && h && h.dataset.ok !== o + c) { h.dataset.ok = o + c; winHint(id, true); C.toast('It ends before it starts, so it runs overnight. Save again to keep it.', 3200); return null; }
   return { opens: o, closes: c };
 }
+// the line under the times: says plainly what the window is, and warns about a slip
+function winHint(id, loud) {
+  const h = $(id + 'Hint'); if (!h) return;
+  const o = $(id + 'Opens').value, c = $(id + 'Closes').value;
+  if (h.dataset.ok && h.dataset.ok !== o + c) delete h.dataset.ok;   // changed since it was confirmed
+  const span = (a, b) => { let m = (+b.slice(0, 2) * 60 + +b.slice(3, 5)) - (+a.slice(0, 2) * 60 + +a.slice(3, 5)); if (m <= 0) m += 1440; return m >= 120 ? `${Math.round(m / 60)} hours` : `${m} minutes`; };
+  h.className = 'winhint';
+  if (!o || !c) h.textContent = o || c ? 'Give both times, or neither.' : '';
+  else if (o === c) { h.textContent = 'Start and end can’t be the same.'; h.classList.add('warn'); }
+  else if (c < o) { h.textContent = `Runs overnight: ${o} to ${c} the next morning (${span(o, c)}).`; h.classList.add('warn'); if (loud) h.classList.add('loud'); }
+  else h.textContent = `${o} to ${c} (${span(o, c)}).`;
+}
+document.addEventListener('input', e => { const m = (e.target.id || '').match(/^(.*)(Opens|Closes)$/); if (m) winHint(m[1]); });
 let editing = null;
 function turnHTML(t, d, member) {
   if (solo(t.group_id)) return '';   // on your own, everything's yours
