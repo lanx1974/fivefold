@@ -513,9 +513,18 @@ alter table public.tasks drop constraint if exists tasks_mini;
 alter table public.tasks add constraint tasks_mini check (mini is null or (char_length(mini) between 1 and 60 and mini = btrim(mini)));
 -- v86: something to open straight from the tile: a web page or app link (https://…, e.g. an Audible or Apple Music link)
 -- or a Siri Shortcut (shortcuts://run-shortcut?name=…). Nothing else: no javascript:, no other schemes.
+-- v90: also an app's own link (audible://…, music://…, spotify://…): any lower-case scheme with ://, except the kinds
+-- that run code, read files or reach plain web (Shortcuts has its own rule just above). x-callback-url links
+-- (drafts://x-callback-url/create?text=…) are app links like any other.
 create or replace function private.launch_ok(l text) returns boolean language sql immutable as $$
-  select l is null or (char_length(l) <= 500
-     and l ~ '^(https://[^[:space:]<>"''\\]+|shortcuts://run-shortcut\?name=[^[:space:]<>"''\\&]+)$') $$;
+  select l is null or (char_length(l) <= 500 and (
+     l ~ '^https://[^[:space:]<>"''\\]+$'
+     -- Shortcuts: run or open one by name, plain or x-callback-url, with its extra details (input, text, x-success…);
+     -- not Shortcuts' other actions (importing a shortcut from a web address, the gallery)
+     or l ~ '^shortcuts://(x-callback-url/)?(run-shortcut|open-shortcut)\?name=[^[:space:]<>"''\\]+$'
+     or (l ~ '^[a-z][a-z0-9+.-]{1,29}://[^[:space:]<>"''\\]*$'
+         and split_part(l, ':', 1) not in ('javascript', 'vbscript', 'data', 'file', 'blob', 'about', 'http', 'https', 'ftp', 'ws', 'wss',
+                                           'filesystem', 'view-source', 'chrome', 'intent', 'shortcuts')))) $$;
 grant execute on function private.launch_ok(text) to authenticated;
 alter table public.tasks add column if not exists launch text;
 alter table public.tasks drop constraint if exists tasks_launch;

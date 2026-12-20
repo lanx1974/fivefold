@@ -52,7 +52,12 @@ function avatarHTML(name, img) {
 }
 const fmtTime = ms => { if (ms == null) return '–'; const t = Math.round(ms / 1000), h = t / 3600 | 0, m = (t / 60 | 0) % 60, x = t % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
+// Messages sit in the top open dialog, if any: a modal dialog covers everything outside it, so a message left
+// in the page would never be seen (v90). When a dialog closes, they move back down to whatever is showing.
+function toastHost() { const t = $('toasts'); if (!t) return; const h = [...document.querySelectorAll('dialog[open]')].pop() || document.body; if (t.parentNode !== h) h.appendChild(t); }
+document.addEventListener('close', () => setTimeout(toastHost, 0), true);
 function toast(msg, ms = 1600) {
+  toastHost();
   const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
   d.style.animationDuration = ms + 'ms';
   $('toasts').prepend(d); setTimeout(() => d.remove(), ms);

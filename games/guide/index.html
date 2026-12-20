@@ -529,7 +529,7 @@ button.dyd{cursor:pointer}
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 89,
+  version: 90,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -594,7 +594,12 @@ function avatarHTML(name, img) {
 }
 const fmtTime = ms => { if (ms == null) return '–'; const t = Math.round(ms / 1000), h = t / 3600 | 0, m = (t / 60 | 0) % 60, x = t % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
+// Messages sit in the top open dialog, if any: a modal dialog covers everything outside it, so a message left
+// in the page would never be seen (v90). When a dialog closes, they move back down to whatever is showing.
+function toastHost() { const t = $('toasts'); if (!t) return; const h = [...document.querySelectorAll('dialog[open]')].pop() || document.body; if (t.parentNode !== h) h.appendChild(t); }
+document.addEventListener('close', () => setTimeout(toastHost, 0), true);
 function toast(msg, ms = 1600) {
+  toastHost();
   const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
   d.style.animationDuration = ms + 'ms';
   $('toasts').prepend(d); setTimeout(() => d.remove(), ms);
@@ -1182,7 +1187,9 @@ const CH = [
       <ul class="pts"><li><b>A link</b>: an Audible book, an Apple Music or Spotify playlist, a YouTube video, any web page. If the app is on your phone, iPhone usually opens the app itself.</li>
       <li><b>A Shortcut</b>: type its name exactly, e.g. "Play audiobook". It runs from the Shortcuts app, so it can do almost anything.</li>
       <li>On Today it's a small pill by the habit's name (Audible, Music, Run…); on its page, a button. Tapping it opens the app; it doesn't tick the habit, so tick the box when you're done.</li>
-      <li>Only <b>https://</b> links and Shortcuts work. The little icons are built in, so nothing is looked up about the sites you use.</li></ul>`,
+      <li><b>An app link</b> works too, like <b>audible://</b> or a <b>x-callback-url</b> link from apps such as Drafts or Things. A Shortcut can be given as a full <b>shortcuts://x-callback-url/run-shortcut?name=…</b> link as well.</li>
+      <li>After an app or Shortcut finishes, it can’t jump back into Elevenses on its own: just switch back.</li>
+      <li>Plain <b>http://</b> links, and links that could run code or read files, are refused. The little icons are built in, so nothing is looked up about the sites you use.</li></ul>`,
     demo: el => demoLaunch(el) },
 
   { id: 'steps', t: 'Steps: habit stacking', s: 'A routine, one step at a time',
@@ -1190,6 +1197,7 @@ const CH = [
       <ul class="pts"><li>When adding a habit, or in Edit, tap <b>+ Add a step</b> for each one. Tap a step to change its words, give it a link, or remove it. Press and hold one to move it.</li>
       <li>Whoever runs the group can also tap <b>+ Add a step</b> right on the habit's page; it's saved straight away.</li>
       <li>A step can <b>open</b> something of its own: a playlist, an audiobook, a Siri Shortcut. Its pill sits beside it; opening it is a separate tap from ticking it.</li>
+      <li>Tap a step to change its words or what it opens, then <b>Save</b>. When you’re editing a habit that already exists, each step saves straight away.</li>
       <li>Tick steps one at a time; a part-done day is fine. Ticking the last step ticks the habit, and you can tick the habit without every step.</li>
       <li>On Today the row shows a count, <b>1/3</b>; tap it to open the checklist there, links and all.</li>
       <li>On the habit's page, whoever runs the group can press and hold a step's words to move it. A quick tap still ticks it.</li></ul>`,

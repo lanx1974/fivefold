@@ -178,10 +178,21 @@ const sLink = (t, i) => (t.step_links || [])[i] || null;   // what step i opens,
 // what a tile opens (v86): a web or app link (https only), or a Siri Shortcut by its name. The icons are our own,
 // generic ones, picked by the link's site: nothing is fetched to show them, so no other service learns what people open.
 const SC = 'shortcuts://run-shortcut?name=';
+// v90: app links too (audible://…, music://…, spotify://…), but never the kinds that run code or read files
+const NOAPP = new Set(['javascript', 'vbscript', 'data', 'file', 'blob', 'about', 'http', 'ftp', 'ws', 'wss', 'filesystem', 'view-source', 'chrome', 'intent', 'shortcuts']);
 const readLaunch = v => { v = v.trim(); if (!v) return { v: null };
-  if (/^https:\/\/[^\s<>"'\\]+$/i.test(v)) return v.length <= 500 ? { v } : { bad: 'that link is too long' };
-  if (/^[a-z][\w+.-]*:/i.test(v) && !v.startsWith(SC)) return { bad: v.startsWith('http:') ? 'it needs to start https://' : 'only https:// links or a Shortcut’s name work' };
-  const name = v.startsWith(SC) ? decodeURIComponent(v.slice(SC.length)) : v;
+  if (v.length > 500) return { bad: 'that link is too long' };
+  if (/^https:\/\/[^\s<>"'\\]+$/i.test(v)) return { v };
+  if (/^shortcuts:/i.test(v)) {   // a Shortcuts link as it is: run or open one by name, plain or x-callback-url
+    const u = 'shortcuts' + v.slice(9);
+    return /^shortcuts:\/\/(x-callback-url\/)?(run-shortcut|open-shortcut)\?name=[^\s<>"'\\]+$/.test(u) ? { v: u } : { bad: 'Shortcuts links can run or open a shortcut by its name' }; }
+  const m = /^([a-z][a-z0-9+.-]{1,29}):\/\//i.exec(v);
+  if (m) { const sc = m[1].toLowerCase();
+    if (sc === 'http') return { bad: 'it needs to start https://' };
+    if (NOAPP.has(sc) || /[\s<>"'\\]/.test(v)) return { bad: 'that kind of link can’t be used here' };
+    return { v: sc + v.slice(sc.length) }; }
+  if (/^(javascript|vbscript|data|file|blob|https?|about):/i.test(v)) return { bad: 'that kind of link can’t be used here' };
+  const name = v;
   return name.length > 100 ? { bad: 'that Shortcut name is too long' } : { v: SC + encodeURIComponent(name) }; };
 const LI = {
   music: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
@@ -192,14 +203,22 @@ const LI = {
 };
 function launchOf(t) {
   const u = t.launch; if (!u) return null;
-  if (u.startsWith(SC)) { let n = u.slice(SC.length); try { n = decodeURIComponent(n); } catch {} return { href: u, name: n, label: 'Run', icon: 'run', sc: true }; }
+  if (/^shortcuts:/.test(u)) {   // by name; x-callback-url ones and ones with extra details are shown as the link itself when editing
+    let n = ''; try { n = new URL(u).searchParams.get('name') || ''; } catch {}
+    const plain = u.startsWith(SC) && !u.slice(SC.length).includes('&');
+    return { href: u, name: n, label: /open-shortcut/.test(u) ? 'Open' : 'Run', icon: 'run', sc: true, full: !plain }; }
+  if (!/^https:/i.test(u)) {   // an app's own link: the app opens straight away (no new window)
+    const sc = u.slice(0, u.indexOf(':')).toLowerCase(), k = { audible: ['Audible', 'ear'], music: ['Music', 'music'], spotify: ['Spotify', 'music'], podcasts: ['Podcasts', 'ear'], pcast: ['Podcasts', 'ear'],
+      overcast: ['Overcast', 'ear'], pktc: ['Pocket Casts', 'ear'], youtube: ['YouTube', 'play'], 'vnd.youtube': ['YouTube', 'play'], kindle: ['Kindle', 'out'], headspace: ['Headspace', 'out'], calm: ['Calm', 'out'] }[sc];
+    const nm = k ? k[0] : sc[0].toUpperCase() + sc.slice(1, 14);
+    return { href: u, name: nm, label: nm, icon: k ? k[1] : 'out', sc: true, app: true, full: true }; }
   let h = ''; try { h = new URL(u).hostname.replace(/^www\./, ''); } catch { return null; }
   const k = [[/^music\.apple\.com$/, 'Music', 'music'], [/(^|\.)spotify\.com$/, 'Spotify', 'music'], [/(^|\.)audible\.[a-z.]+$/, 'Audible', 'ear'],
     [/^podcasts\.apple\.com$/, 'Podcasts', 'ear'], [/(^|\.)(youtube\.com|youtu\.be)$/, 'YouTube', 'play'], [/(^|\.)bbc\.co\.uk$/, 'BBC', 'play']].find(x => x[0].test(h));
   return { href: u, name: k ? k[1] : h, label: k ? k[1] : h.split('.').slice(-3).join('.').slice(0, 16), icon: k ? k[2] : 'out' };
 }
 const launchA = (t, cls, text) => { const l = launchOf(t); if (!l) return '';
-  return `<a class="${cls}" href="${esc(l.href)}"${l.sc ? '' : ' target="_blank" rel="noopener noreferrer"'} data-launch="${esc(t.id)}" aria-label="${esc(l.sc ? `Run the Shortcut ${l.name}` : `Open ${l.name}`)} for ${esc(t.name)}"><svg viewBox="0 0 24 24" aria-hidden="true">${LI[l.icon]}</svg>${esc(text ? text(l) : l.label)}</a>`; };
+  return `<a class="${cls}" href="${esc(l.href)}"${l.sc ? '' : ' target="_blank" rel="noopener noreferrer"'} data-launch="${esc(t.id)}" aria-label="${esc(l.sc && !l.app ? `Run the Shortcut ${l.name}` : `Open ${l.name}`)} for ${esc(t.name)}"><svg viewBox="0 0 24 24" aria-hidden="true">${LI[l.icon]}</svg>${esc(text ? text(l) : l.label)}</a>`; };
 const readMini = v => { const x = v.trim().replace(/\s+/g, ' ').slice(0, 60).trim(); return x || null; };
 const readCue = v => { const x = v.trim().replace(/^after\s+/i, '').replace(/\s+/g, ' ').slice(0, 60).trim(); return x || null; };
 // missed yesterday: a daily task that was on yesterday, existed, and wasn't done (unless you took a Fresh start)
@@ -379,6 +398,14 @@ function seList() {
     + (r.length < 12 ? `<button class="sadd" data-seadd="1">${PLUS}Add a step</button>` : '<p class="fine">12 steps is the most.</p>');
 }
 const seDraw = () => { const el = SE && $(SE.id); if (el) el.innerHTML = seList(); };
+// in a habit that already exists, step changes are saved as they're made (the habit's other fields wait for its Save)
+async function seCommit(msg, then) {
+  const t = D.tasks.find(x => x.id === SE.key), body = seRead('chSted'), b = $('stGo');
+  if (b) b.disabled = true;
+  try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) }); }
+  catch { if (b) b.disabled = false; return C.toast('Couldn’t save the step. Check your connection.', 2600); }
+  Object.assign(t, body); C.toast(msg, 1400); then?.(); paint(); saveCopy();
+}
 const seRead = id => { const r = SE && SE.id === id ? SE.rows : [];
   return { subtasks: r.length ? r.map(x => x.t) : null, step_links: r.some(x => x.o) ? r.map(x => x.o || null) : null }; };
 function seClick(b) {
@@ -389,7 +416,8 @@ function seClick(b) {
 const seHold = {
   pick: e => holdPick(e, '.stl li[data-drag]', '.sadd'),
   start: li => ({ ul: li.parentNode, before: [...li.parentNode.children].map(x => x.dataset.se).join(), items: () => [...li.parentNode.children] }),
-  drop: d => { const idx = [...d.ul.children].map(x => +x.dataset.se); if (idx.join() !== d.before) SE.rows = idx.map(i => SE.rows[i]); seDraw(); },
+  drop: d => { const idx = [...d.ul.children].map(x => +x.dataset.se); if (idx.join() === d.before) return seDraw();
+    SE.rows = idx.map(i => SE.rows[i]); seDraw(); if (SE.id === 'chSted' && D.tasks.some(x => x.id === SE.key)) seCommit('Order saved'); },
 };
 // the step's own page: its words and what it opens
 let stCtx = null;   // { editor: id } or { page: taskId }, and i (-1 for a new one)
@@ -400,9 +428,10 @@ function stepOpen(where, i) {
   $('stpH').textContent = i < 0 ? 'New step' : x.t;
   $('stpSub').textContent = i < 0 ? `Step ${rows.length + 1}` : `Step ${i + 1} of ${rows.length}`;
   $('stp').innerHTML = `<label class="fld" for="stName">Step</label><input class="inp" id="stName" maxlength="60" value="${esc(x.t)}" placeholder="e.g. Fill water bottle" autocomplete="off">
-    <label class="fld" for="stOpen">Opens <small>(optional: a link, or the name of a Siri Shortcut)</small></label><input class="inp" id="stOpen" maxlength="500" value="${esc(x.o ? (lo?.sc ? lo.name : x.o) : '')}" placeholder="e.g. a playlist link, or Morning news" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label class="fld" for="stOpen">Opens <small>(optional: a web or app link, or a Siri Shortcut’s name)</small></label><input class="inp" id="stOpen" maxlength="500" value="${esc(x.o ? (lo?.sc && !lo?.full ? lo.name : x.o) : '')}" placeholder="e.g. audible://, a playlist link, or Morning news" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p class="fine err" id="stErr" role="alert" hidden></p>
     <p class="fine">Ticking the step and opening its link are separate taps: the link never ticks it.</p>
-    <div class="acts">${i < 0 ? '' : '<button class="rm" id="stDel">Remove step</button>'}<button class="btn sm" id="stGo">${i < 0 ? 'Add step' : 'Done'}</button></div>`;
+    <div class="acts">${i < 0 ? '' : '<button class="rm" id="stDel">Remove step</button>'}<button class="btn sm" id="stGo">${i < 0 ? 'Add step' : 'Save'}</button></div>`;
   C.show($('dStep')); setTimeout(() => { if (i < 0) $('stName')?.focus(); }, 60);
 }
 async function stepSave(del) {
@@ -411,11 +440,13 @@ async function stepSave(del) {
   const rows = c.editor ? SE.rows : t ? seRows(t) : null; if (!rows) return;
   if (!del) {
     const name = $('stName').value.trim().replace(/\s+/g, ' ').slice(0, 60).trim(); if (!name) return $('stName').focus();
-    if (rows.some((r, j) => j !== c.i && r.t === name)) { C.toast('There’s already a step with those words.', 2200); return $('stName').focus(); }
-    const La = readLaunch($('stOpen').value); if (La.bad) { C.toast(`What it opens: ${La.bad}.`, 3000); return $('stOpen').focus(); }
+    const err = (m, f) => { $('stErr').textContent = m; $('stErr').hidden = false; $(f).focus(); };
+    if (rows.some((r, j) => j !== c.i && r.t === name)) return err('There’s already a step with those words.', 'stName');
+    const La = readLaunch($('stOpen').value); if (La.bad) return err(`That link: ${La.bad}. Use a web link (https://…), an app link (like audible://…) or a Shortcut’s name.`, 'stOpen');
     if (c.i < 0) rows.push({ t: name, o: La.v }); else rows[c.i] = { t: name, o: La.v };
   } else rows.splice(c.i, 1);
-  if (c.editor) { $('dStep').close(); return seDraw(); }
+  if (c.editor) { seDraw(); if (!(c.editor === 'chSted' && SE.key && D.tasks.some(x => x.id === SE.key))) return $('dStep').close();
+    return seCommit(del ? 'Step removed' : c.i < 0 ? 'Step added' : 'Step saved', () => $('dStep').close()); }
   // added from the habit's page: saved straight away
   const body = { subtasks: rows.length ? rows.map(r => r.t) : null, step_links: rows.some(r => r.o) ? rows.map(r => r.o || null) : null };
   $('stGo').disabled = true;
@@ -918,7 +949,7 @@ function drawChore() {
   $('chMore').hidden = !runs(t.group_id) || editing === t.id; chMenu(false);
   const P = showPts(t.group_id);
   $('ch').innerHTML = (editing === t.id ? '' : `<p class="chmeta"><span>${P ? pts(t.points) + ' · ' : ''}${daysText(t.days)}${t.cue ? ', after ' + esc(t.cue) : ''}${t.opens ? ', ' + span(t) + (t.moved ? ` (moved ${dur(t.moved)} later today)` : '') : ''}${t.active ? '' : t.suggested_by ? ' · suggested, waiting for the organiser' : ' · switched off'}</span></p>`) + `
-    ${editing === t.id || !t.launch || t.removed_at ? '' : `<p class="launchp">${launchA(t, 'btn alt sm', l => l.sc ? `Run “${l.name}”` : `Open ${l.name}`)}</p>`}
+    ${editing === t.id || !t.launch || t.removed_at ? '' : `<p class="launchp">${launchA(t, 'btn alt sm', l => l.sc && !l.app ? `Run “${l.name}”` : `Open ${l.name}`)}</p>`}
     ${editing === t.id ? '' : chainHTML(t)}
     ${steps(t)}
     ${subs(t).length && editing !== t.id ? `<h3 class="mgsec">Steps <small>${stepsN(t)} of ${subs(t).length}</small></h3>${stepList(t, 'pg')}` : ''}
@@ -968,9 +999,9 @@ function steps(t) {   // the chore's details and standing instructions: everyone
     <span class="fld">Days</span>${dayGrid(t.days)}
     <label class="fld" for="chSteps">Instructions</label><textarea class="inp" id="chSteps" rows="4" maxlength="1000" placeholder="Steps or tips, e.g. 1 scoop of food with warm water. Check the water bowl.">${esc(txt)}</textarea>
     <label class="fld" for="chCue">After <small>(optional: something you already do)</small></label><input class="inp" id="chCue" maxlength="66" value="${esc(t.cue || '')}" placeholder="e.g. morning coffee" autocomplete="off">
-    <label class="fld" for="chLaunch">Opens <small>(optional: a link, or the name of a Siri Shortcut)</small></label><input class="inp" id="chLaunch" maxlength="500" value="${esc(t.launch ? (launchOf(t)?.sc ? launchOf(t).name : t.launch) : '')}" placeholder="e.g. an Audible link, or Play audiobook" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label class="fld" for="chLaunch">Opens <small>(optional: a web or app link, or a Siri Shortcut’s name)</small></label><input class="inp" id="chLaunch" maxlength="500" value="${esc(t.launch ? (launchOf(t)?.sc && !launchOf(t)?.full ? launchOf(t).name : t.launch) : '')}" placeholder="e.g. an Audible link, or Play audiobook" autocomplete="off" autocapitalize="off" spellcheck="false">
     <label class="fld" for="chMini">Two-minute version <small>(optional: for days you’re short on time)</small></label><input class="inp" id="chMini" maxlength="60" value="${esc(t.mini || '')}" placeholder="e.g. Put on running shoes" autocomplete="off">
-    <span class="fld">Steps <small>(tap one to change it or give it a link; press and hold to move it)</small></span>${seHTML('chSted', seRows(t), t.id)}
+    <span class="fld">Steps <small>(tap one to change it or give it a link; press and hold to move it. Steps save as you change them.)</small></span>${seHTML('chSted', seRows(t), t.id)}
     <p class="fine">Each can be ticked off on its own. The ${w1(t.group_id)} can still be ticked without them all.</p>
     ${winFields('ch', { opens: t.o0, closes: t.c0 })}
     <label class="fld" for="chLinks">Links</label><textarea class="inp" id="chLinks" rows="3" placeholder="One per line: a label, then the web address, e.g. Vet booking https://…">${esc(linksText(t))}</textarea>
@@ -1294,7 +1325,7 @@ function openAdd() {
   $('ad').innerHTML = `<label class="fld" for="adName">What</label><input class="inp" id="adName" maxlength="60" placeholder="e.g. Read 10 pages" autocomplete="off">
     <label class="fld" for="adIn">Where</label><select class="inp" id="adIn">${opts.map(([v, l]) => `<option value="${esc(v)}"${v === pick ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
     <label class="fld" for="adCue">After <small>(optional: something you already do)</small></label><input class="inp" id="adCue" maxlength="66" placeholder="e.g. morning coffee" autocomplete="off">
-    <label class="fld" for="adLaunch">Opens <small>(optional: a link, or the name of a Siri Shortcut)</small></label><input class="inp" id="adLaunch" maxlength="500" placeholder="e.g. an Audible link, or Play audiobook" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label class="fld" for="adLaunch">Opens <small>(optional: a web or app link, or a Siri Shortcut’s name)</small></label><input class="inp" id="adLaunch" maxlength="500" placeholder="e.g. an Audible link, or Play audiobook" autocomplete="off" autocapitalize="off" spellcheck="false">
     <label class="fld" for="adMini">Two-minute version <small>(optional: for days you’re short on time)</small></label><input class="inp" id="adMini" maxlength="60" placeholder="e.g. Put on running shoes" autocomplete="off">
     <span class="fld">Steps <small>(optional: a routine, one step at a time)</small></span>${seHTML('adSted', [], 'add')}
     <span class="fld">Days</span>${dayGrid()}

@@ -423,3 +423,4 @@ dialog.win h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.4px}
 .sadd svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .subs li{display:flex;align-items:center;gap:6px}.subs li .sub{flex:1;min-width:0}
 .subs .launchb.sl{flex:none}
+.fine.err{color:#c9372c;font-weight:500}

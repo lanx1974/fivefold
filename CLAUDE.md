@@ -61,6 +61,14 @@ Where things live:
 - `together`: shared groups, turns, points, claims, notes, invites, group order (press and hold). `end`: All done for today, ticking offline.
 - `menu`: the ••• menu, Settings, reminders, players. `why`: the ideas behind it (the books below).
 
+## Solved: a step's link "didn't save" (v90)
+
+Symptom: typing `audible://` into a step's Opens and pressing Done seemed to do nothing.
+Causes: app links were refused, and the error toast was shown *under* the open sheet (a modal `<dialog>` hides
+everything outside it). Fix: `C.toast` moves `#toasts` into the topmost open dialog; app links are allowed with a
+denylist (app and `private.launch_ok`); the step page says **Save**, shows errors inline, and saves at once for an
+existing habit. Keep any new message UI inside the top dialog too.
+
 ## Retired, don't bring back by accident
 
 - Weekly tasks (v86): every task is daily on its chosen days; the database refuses `every <> 'day'` (`tasks_every`).
