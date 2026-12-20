@@ -286,6 +286,7 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:
 .rbsp{width:44px;height:44px;flex:none}
 .dbcap{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dttl{padding:4px 0 2px}
+dialog:focus,dialog:focus-visible{outline:none}
 /* Four (id "groups"): sixteen words, four groups of four */
 :root{--g0:light-dark(#e8dbf1,#4d3a5e);--g1:light-dark(#cdb2df,#674a85);--g2:light-dark(#a47fc2,#8463ab);--g3:light-dark(#7a4e9c,#a687c8);
  --g0i:var(--ink);--g1i:var(--ink);--g2i:#fff;--g3i:#fff}
@@ -345,7 +346,8 @@ main{flex:1;display:grid;place-items:center;padding:8px 16px;overflow:hidden}
 <div class="gfoot" id="gfoot"><button class="btn alt" id="bShuf">Shuffle</button><button class="btn alt" id="bDesel" disabled>Deselect</button><button class="btn go" id="bSub" disabled>Submit</button></div>
 
 <dialog id="dHelp" class="full" aria-labelledby="hpH"><div class="dc">
- <div class="dh"><h2 id="hpH">How to play</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
+ <div class="ttl dttl"><h2 class="bigt" id="hpH">How to play</h2></div>
  <p>Find the four groups of four. Tap four words that share something, then <b>Submit</b>.</p>
  <div class="ex" id="hpEx"></div>
  <p>A group can be anything: kinds of thing, words that come before another word, hidden words. Some words look as if they fit more than one group, but each puzzle splits only one way.</p>
@@ -384,7 +386,7 @@ main{flex:1;display:grid;place-items:center;padding:8px 16px;overflow:hidden}
 </div></dialog>
 
 <dialog id="dName" class="full" aria-labelledby="nmCur"><div class="dc">
- <div class="dh" id="nmHead"><span></span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="dbar" id="nmHead"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
  <div class="nmtop">
   <div class="pickav"><button class="av big" id="nmAv" aria-label="Choose a picture"></button><span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
   <p class="nmlead">You’ll play as</p>
@@ -413,7 +415,7 @@ main{flex:1;display:grid;place-items:center;padding:8px 16px;overflow:hidden}
 </div></dialog>
 
 <dialog id="dRestore" class="full" aria-labelledby="rsH"><div class="dc">
- <div class="dh"><span></span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
  <div style="flex:1">
   <h2 class="nmcur" id="rsH" style="margin-top:12px">Welcome back</h2>
   <p class="lede" style="margin-top:8px!important;margin-bottom:28px!important">Enter your player name and the five recovery words you saved.</p>
@@ -428,7 +430,8 @@ main{flex:1;display:grid;place-items:center;padding:8px 16px;overflow:hidden}
 </div></dialog>
 
 <dialog id="dBoard" class="full" aria-labelledby="lbH"><div class="dc">
- <div class="dh"><h2 id="lbH">Leaderboard</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
+ <div class="ttl dttl"><h2 class="bigt" id="lbH">Leaderboard</h2></div>
  <div class="tabs" role="group" aria-label="Leaderboard period"><button data-lb="today" aria-pressed="true">Today</button><button data-lb="all" aria-pressed="false">All time</button></div>
  <ol class="lb" id="lbList"></ol>
  <div id="lbMe"></div>
@@ -436,14 +439,16 @@ main{flex:1;display:grid;place-items:center;padding:8px 16px;overflow:hidden}
 </div></dialog>
 
 <dialog id="dAdmin" class="full" aria-labelledby="adH"><div class="dc">
- <div class="dh"><h2 id="adH">Players</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
+ <div class="ttl dttl"><h2 class="bigt" id="adH">Players</h2></div>
  <div class="sumline" id="adSum"></div>
  <ul class="adm" id="adList"></ul>
  <p class="note" id="adNote"></p>
 </div></dialog>
 
 <dialog id="dSet" class="full" aria-labelledby="setH"><div class="dc">
- <div class="dh"><h2 id="setH">Settings</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
+ <div class="ttl dttl"><h2 class="bigt" id="setH">Settings</h2></div>
  <div class="set"><span>Theme<small>Auto follows your phone</small></span><div class="seg" role="group" aria-label="Theme"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
  <div id="setGame"></div>
  <div class="set"><span>Join a group<small>Got an invite code?</small></span><a class="btn alt sm" href="../../games/tasks/#join" style="text-decoration:none">Join</a></div>
@@ -463,7 +468,7 @@ main{flex:1;display:grid;place-items:center;padding:8px 16px;overflow:hidden}
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 82,
+  version: 83,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on

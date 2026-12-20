@@ -241,3 +241,4 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:
 .rbsp{width:44px;height:44px;flex:none}
 .dbcap{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dttl{padding:4px 0 2px}
+dialog:focus,dialog:focus-visible{outline:none}

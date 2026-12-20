@@ -10,7 +10,7 @@
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 82,
+  version: 83,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -307,6 +307,7 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:
 .rbsp{width:44px;height:44px;flex:none}
 .dbcap{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dttl{padding:4px 0 2px}
+dialog:focus,dialog:focus-visible{outline:none}
 /* the hub: today's games, one card each, in each game's colour */
 .prog .bars{display:flex;gap:4px}
 .prog .bars i{width:22px;height:4px;border-radius:2px;background:var(--line)}
@@ -368,9 +369,9 @@ a.card:active{transform:scale(.98)}
 <div class="standb" id="standW" hidden><button class="lbbtn" id="bStand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 14v4M8.5 20h7"/></svg>Leaderboard</button></div>
 
 <dialog id="dStand" class="full" aria-labelledby="stH"><div class="dc">
- <div class="dh"><h2 id="stH">Leaderboard</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
+ <div class="ttl dttl"><h2 class="bigt" id="stH">Leaderboard</h2><p class="ttls" id="stSub"></p></div>
  <div class="tabs" role="group" aria-label="Standings period"><button data-st="today" aria-pressed="true">Today</button><button data-st="week" aria-pressed="false">Week</button><button data-st="trend" aria-pressed="false">Trending</button></div>
- <p class="stsub" id="stSub"></p>
  <ol class="lb stl" id="stList"></ol>
  <p class="note" id="stNote"></p>
 </div></dialog>
@@ -394,7 +395,7 @@ a.card:active{transform:scale(.98)}
 </div></dialog>
 
 <dialog id="dName" class="full" aria-labelledby="nmCur"><div class="dc">
- <div class="dh" id="nmHead"><span></span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="dbar" id="nmHead"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
  <div class="nmtop">
   <div class="pickav"><button class="av big" id="nmAv" aria-label="Choose a picture"></button><span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
   <p class="nmlead">You’ll play as</p>
@@ -423,7 +424,7 @@ a.card:active{transform:scale(.98)}
 </div></dialog>
 
 <dialog id="dRestore" class="full" aria-labelledby="rsH"><div class="dc">
- <div class="dh"><span></span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
  <div style="flex:1">
   <h2 class="nmcur" id="rsH" style="margin-top:12px">Welcome back</h2>
   <p class="lede" style="margin-top:8px!important;margin-bottom:28px!important">Enter your player name and the five recovery words you saved.</p>
@@ -438,7 +439,8 @@ a.card:active{transform:scale(.98)}
 </div></dialog>
 
 <dialog id="dBoard" class="full" aria-labelledby="lbH"><div class="dc">
- <div class="dh"><h2 id="lbH">Leaderboard</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
+ <div class="ttl dttl"><h2 class="bigt" id="lbH">Leaderboard</h2></div>
  <div class="tabs" role="group" aria-label="Leaderboard period"><button data-lb="today" aria-pressed="true">Today</button><button data-lb="all" aria-pressed="false">All time</button></div>
  <ol class="lb" id="lbList"></ol>
  <div id="lbMe"></div>
@@ -446,14 +448,16 @@ a.card:active{transform:scale(.98)}
 </div></dialog>
 
 <dialog id="dAdmin" class="full" aria-labelledby="adH"><div class="dc">
- <div class="dh"><h2 id="adH">Players</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
+ <div class="ttl dttl"><h2 class="bigt" id="adH">Players</h2></div>
  <div class="sumline" id="adSum"></div>
  <ul class="adm" id="adList"></ul>
  <p class="note" id="adNote"></p>
 </div></dialog>
 
 <dialog id="dSet" class="full" aria-labelledby="setH"><div class="dc">
- <div class="dh"><h2 id="setH">Settings</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
+ <div class="ttl dttl"><h2 class="bigt" id="setH">Settings</h2></div>
  <div class="set"><span>Theme<small>Auto follows your phone</small></span><div class="seg" role="group" aria-label="Theme"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
  <div id="setGame"></div>
  <div class="set"><span>Join a group<small>Got an invite code?</small></span><a class="btn alt sm" href="./games/tasks/#join" style="text-decoration:none">Join</a></div>

@@ -30,9 +30,9 @@ try { if (!SUITE.hubLive && !/[?&]hub\b/.test(location.search) && sessionStorage
 <div class="standb" id="standW" hidden><button class="lbbtn" id="bStand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 14v4M8.5 20h7"/></svg>Leaderboard</button></div>
 
 <dialog id="dStand" class="full" aria-labelledby="stH"><div class="dc">
- <div class="dh"><h2 id="stH">Leaderboard</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
+ <div class="ttl dttl"><h2 class="bigt" id="stH">Leaderboard</h2><p class="ttls" id="stSub"></p></div>
  <div class="tabs" role="group" aria-label="Standings period"><button data-st="today" aria-pressed="true">Today</button><button data-st="week" aria-pressed="false">Week</button><button data-st="trend" aria-pressed="false">Trending</button></div>
- <p class="stsub" id="stSub"></p>
  <ol class="lb stl" id="stList"></ol>
  <p class="note" id="stNote"></p>
 </div></dialog>
