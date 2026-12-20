@@ -698,6 +698,21 @@ dialog.win h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.4px}
 .rva{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.rva .link{margin-left:4px;font-size:14px}
 /* paused habits, on their group's page for whoever runs it */
 .tlr.paused .chore{opacity:.55}
+/* v89: steps, one at a time: the list in the editor and the + sheet, and a step's link pill on the checklist */
+.sted{margin:2px 0 6px}
+.stl{list-style:none;margin:0 0 8px;padding:0;border-radius:14px;background:var(--card);overflow:hidden}
+.stl li+li{border-top:1px solid var(--rule)}
+.stl li.lift{border-radius:12px}
+.ste{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 12px;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ste .stn{width:22px;height:22px;flex:none;border-radius:11px;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--a-tasks);background:var(--t-tasks)}
+.ste .stt{flex:1;min-width:0;overflow-wrap:anywhere}
+.ste .sto{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:12px;font-weight:600;color:var(--a-tasks)}
+.ste .sto svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ste>svg:last-child{width:16px;height:16px;flex:none;fill:none;stroke:var(--gone);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sadd{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 4px;border:0;background:none;color:var(--a-tasks);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.sadd svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.subs li{display:flex;align-items:center;gap:6px}.subs li .sub{flex:1;min-width:0}
+.subs .launchb.sl{flex:none}
 </style>
 </head>
 <body>
@@ -715,6 +730,12 @@ dialog.win h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.4px}
  <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
  <div class="ttl dttl"><h2 class="bigt" id="adH">Add</h2></div>
  <div id="ad" class="steps2 edit"></div>
+</div></dialog>
+
+<dialog id="dStep" class="full" aria-labelledby="stpH"><div class="dc">
+ <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
+ <div class="ttl dttl"><h2 class="bigt" id="stpH">Step</h2><p class="ttls" id="stpSub"></p></div>
+ <div id="stp" class="steps2 edit"></div>
 </div></dialog>
 
 <dialog id="dOwn" class="full" aria-labelledby="owH"><div class="dc">
@@ -844,7 +865,7 @@ dialog.win h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.4px}
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 88,
+  version: 89,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -3817,7 +3838,7 @@ async function load() {
     const [groups, members, tasks, done, notes, claims, shifts, stepsDone] = await Promise.all([
       C.api('groups?select=id,name,word,owner,points&order=created_at'),
       C.api('group_members?select=group_id,player_id,nickname'),
-      C.api('tasks?select=id,group_id,name,points,every,days,active,sort,created_at,removed_at,assigned_to,instructions,opens,closes,links,suggested_by,subtasks,cue,mini,launch&order=sort,created_at'),
+      C.api('tasks?select=id,group_id,name,points,every,days,active,sort,created_at,removed_at,assigned_to,instructions,opens,closes,links,suggested_by,subtasks,cue,mini,launch,step_links&order=sort,created_at'),
       C.api(`task_done?select=task_id,period,player_id,points,done_at,outside,mini&period=gte.${since()}`),
       C.api(`task_notes?select=id,task_id,period,player_id,body,created_at&period=gte.${monday()}&order=created_at`),
       C.api(`task_claims?select=task_id,period,player_id,claimed_by,claimed_at&period=gte.${since()}`),
@@ -3910,6 +3931,7 @@ const inGroup = (g, p = me()) => D.members.some(m => m.group_id === g && m.playe
 const doneOf = t => D.done.find(d => d.task_id === t.id && d.period === period(t));
 // steps inside a task (habit stacking): each ticked on its own, a day can be left part-done, and the task is still ticked on its own
 const subs = t => t.subtasks || [];
+const sLink = (t, i) => (t.step_links || [])[i] || null;   // what step i opens, if anything (v89)
 // an "after…" cue: typed with or without the "after", kept without it
 // what a tile opens (v86): a web or app link (https only), or a Siri Shortcut by its name. The icons are our own,
 // generic ones, picked by the link's site: nothing is fetched to show them, so no other service learns what people open.
@@ -3947,9 +3969,8 @@ const canDo = t => { const o = ownerOf(t); return inGroup(t.group_id) && t.activ
 function stepList(t, cls) {   // a checklist; untickable ones (not yours, not today) just show
   const can = canDo(t), sol = solo(t.group_id), grip = cls === 'pg' && runs(t.group_id) && subs(t).length > 1;
   return `<ul class="subs ${cls}">${subs(t).map((s, i) => { const r = stepOf(t, s), by = r && !sol && r.player_id !== me() ? ` <em>${esc(who(r.player_id, t.group_id))}</em>` : '';
-    return `<li data-s="${i}"${grip ? ' data-drag="s"' : ''}>${can ? `<button class="sub" data-sub="${esc(t.id)}" data-si="${i}" aria-pressed="${!!r}">` : `<span class="sub" aria-disabled="true" data-on="${!!r}">`}<i>${TICK}</i><span>${esc(s)}${by}</span>${can ? '</button>' : '</span>'}</li>`; }).join('')}</ul>`;
+    return `<li data-s="${i}"${grip ? ' data-drag="s"' : ''}>${can ? `<button class="sub" data-sub="${esc(t.id)}" data-si="${i}" aria-pressed="${!!r}">` : `<span class="sub" aria-disabled="true" data-on="${!!r}">`}<i>${TICK}</i><span>${esc(s)}${by}</span>${can ? '</button>' : '</span>'}${sLink(t, i) ? launchA({ id: t.id, name: s, launch: sLink(t, i) }, 'launchb sl') : ''}</li>`; }).join('')}</ul>`;
 }
-const readSubs = v => { const out = []; for (const l of v.split('\n')) { const x = l.trim().replace(/^(?:[-•*]|\d{1,2}[.)])\s+/, '').slice(0, 60).trim(); if (x && !out.includes(x) && out.length < 12) out.push(x); } return out.length ? out : null; };
 async function tickStep(t, s, b) {
   if (!navigator.onLine || stale) { C.toast(`Steps need a signal. You can still tick the whole ${w1(t.group_id)}.`, 2800); return; }
   const p = period(t), x = stepOf(t, s);
@@ -4098,6 +4119,73 @@ function paintList(F) {
       <span class="avs">${ms.slice(0, 5).map(p => `<span class="av">${av(p.id, g.id)}</span>`).join('')}${ms.length > 5 ? `<span class="av more">+${ms.length - 5}</span>` : ''}</span>
       <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>`; }).join('')}</ul>`);
 }
+// ---------- steps, one at a time (v89) ----------
+// In a habit's editor and the + sheet, steps are a list rather than a text box: tap one for its own small page (its
+// words and what it opens), + Add a step for a new one, press and hold to move one. Whoever runs a group can also add
+// a step straight from the habit's page. Nothing is saved from the editor until the habit is.
+let SE = null;   // the editor on screen: { id, key, rows: [{ t, o }] }
+const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const seRows = t => subs(t).map((s, i) => ({ t: s, o: sLink(t, i) }));
+const linkTag = o => { const l = launchOf({ launch: o }); return l ? `<small class="sto"><svg viewBox="0 0 24 24" aria-hidden="true">${LI[l.icon]}</svg>${esc(l.label)}</small>` : ''; };
+function seHTML(id, rows, key) {
+  if (!(SE && SE.id === id && SE.key === key)) SE = { id, key, rows: rows.map(r => ({ ...r })) };   // a redraw keeps unsaved changes
+  return `<div class="sted" id="${id}">${seList()}</div>`;
+}
+function seList() {
+  const r = SE.rows;
+  return (r.length ? `<ul class="stl">${r.map((x, i) => `<li data-se="${i}"${r.length > 1 ? ' data-drag="e"' : ''}><button class="ste" data-sei="${i}" aria-label="Step ${i + 1}: ${esc(x.t)}${x.o ? ', opens something' : ''}. Change it"><span class="stn">${i + 1}</span><span class="stt">${esc(x.t)}</span>${x.o ? linkTag(x.o) : ''}${CHEV}</button></li>`).join('')}</ul>` : '')
+    + (r.length < 12 ? `<button class="sadd" data-seadd="1">${PLUS}Add a step</button>` : '<p class="fine">12 steps is the most.</p>');
+}
+const seDraw = () => { const el = SE && $(SE.id); if (el) el.innerHTML = seList(); };
+const seRead = id => { const r = SE && SE.id === id ? SE.rows : [];
+  return { subtasks: r.length ? r.map(x => x.t) : null, step_links: r.some(x => x.o) ? r.map(x => x.o || null) : null }; };
+function seClick(b) {
+  if (b.dataset.sei) { stepOpen({ editor: SE.id }, +b.dataset.sei); return true; }
+  if (b.dataset.seadd) { stepOpen({ editor: SE.id }, -1); return true; }
+  return false;
+}
+const seHold = {
+  pick: e => holdPick(e, '.stl li[data-drag]', '.sadd'),
+  start: li => ({ ul: li.parentNode, before: [...li.parentNode.children].map(x => x.dataset.se).join(), items: () => [...li.parentNode.children] }),
+  drop: d => { const idx = [...d.ul.children].map(x => +x.dataset.se); if (idx.join() !== d.before) SE.rows = idx.map(i => SE.rows[i]); seDraw(); },
+};
+// the step's own page: its words and what it opens
+let stCtx = null;   // { editor: id } or { page: taskId }, and i (-1 for a new one)
+function stepOpen(where, i) {
+  const rows = where.editor ? SE.rows : seRows(D.tasks.find(x => x.id === where.page) || {}), x = rows[i] || { t: '', o: null };
+  stCtx = { ...where, i };
+  const lo = x.o && launchOf({ launch: x.o });
+  $('stpH').textContent = i < 0 ? 'New step' : x.t;
+  $('stpSub').textContent = i < 0 ? `Step ${rows.length + 1}` : `Step ${i + 1} of ${rows.length}`;
+  $('stp').innerHTML = `<label class="fld" for="stName">Step</label><input class="inp" id="stName" maxlength="60" value="${esc(x.t)}" placeholder="e.g. Fill water bottle" autocomplete="off">
+    <label class="fld" for="stOpen">Opens <small>(optional: a link, or the name of a Siri Shortcut)</small></label><input class="inp" id="stOpen" maxlength="500" value="${esc(x.o ? (lo?.sc ? lo.name : x.o) : '')}" placeholder="e.g. a playlist link, or Morning news" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p class="fine">Ticking the step and opening its link are separate taps: the link never ticks it.</p>
+    <div class="acts">${i < 0 ? '' : '<button class="rm" id="stDel">Remove step</button>'}<button class="btn sm" id="stGo">${i < 0 ? 'Add step' : 'Done'}</button></div>`;
+  C.show($('dStep')); setTimeout(() => { if (i < 0) $('stName')?.focus(); }, 60);
+}
+async function stepSave(del) {
+  const c = stCtx; if (!c) return;
+  const t = c.page && D.tasks.find(x => x.id === c.page);
+  const rows = c.editor ? SE.rows : t ? seRows(t) : null; if (!rows) return;
+  if (!del) {
+    const name = $('stName').value.trim().replace(/\s+/g, ' ').slice(0, 60).trim(); if (!name) return $('stName').focus();
+    if (rows.some((r, j) => j !== c.i && r.t === name)) { C.toast('There’s already a step with those words.', 2200); return $('stName').focus(); }
+    const La = readLaunch($('stOpen').value); if (La.bad) { C.toast(`What it opens: ${La.bad}.`, 3000); return $('stOpen').focus(); }
+    if (c.i < 0) rows.push({ t: name, o: La.v }); else rows[c.i] = { t: name, o: La.v };
+  } else rows.splice(c.i, 1);
+  if (c.editor) { $('dStep').close(); return seDraw(); }
+  // added from the habit's page: saved straight away
+  const body = { subtasks: rows.length ? rows.map(r => r.t) : null, step_links: rows.some(r => r.o) ? rows.map(r => r.o || null) : null };
+  $('stGo').disabled = true;
+  try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) }); }
+  catch { $('stGo').disabled = false; return C.toast('Couldn’t save the step. Check your connection.', 2400); }
+  Object.assign(t, body); $('dStep').close(); C.toast('Step added', 1400); drawChore(); paint(); saveCopy();
+}
+$('stp').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'stGo') return stepSave(false);
+  if (b.id === 'stDel') { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap again to remove'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Remove step'; }, 4000); return; } return stepSave(true); } };
+$('stp').onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); stepSave(false); } };
+$('dStep').addEventListener('close', () => { stCtx = null; });
 // ---------- the weekly review (v86): on Sunday and Monday, one quiet card on Today, for the groups you run ----------
 // What slipped most in the last 7 days (change it, pause it or keep it), and a habit you keep doing outside its time
 // (move the window to when you actually do it: real past ticks beat the plan). Each part is put away for the week once answered.
@@ -4592,6 +4680,7 @@ function drawChore() {
     ${editing === t.id ? '' : chainHTML(t)}
     ${steps(t)}
     ${subs(t).length && editing !== t.id ? `<h3 class="mgsec">Steps <small>${stepsN(t)} of ${subs(t).length}</small></h3>${stepList(t, 'pg')}` : ''}
+    ${editing !== t.id && runs(t.group_id) && !t.removed_at && subs(t).length < 12 ? `${subs(t).length ? '' : '<h3 class="mgsec">Steps</h3>'}<button class="sadd" data-seaddp="1">${PLUS}Add a step</button>` : ''}
     <div class="chcard${d ? ' got' : ''}">${d
       ? `<span class="av">${av(d.player_id, t.group_id)}</span><span class="cw"><small>Today · done by</small><b>${esc(who(d.player_id, t.group_id))}</b><small>${esc(whenLong(d.done_at))}${d.mini ? ' · the two-minute version' : ''}${P ? ' · ' + pts(d.points) : ''}${d.outside ? ', outside its time' : ''}</small></span>`
         + (d.player_id === me() || admin() ? `<button class="btn alt sm undo2" data-undo2="${esc(d.period)}" data-label="Undo">Undo</button>` : '')
@@ -4639,7 +4728,7 @@ function steps(t) {   // the chore's details and standing instructions: everyone
     <label class="fld" for="chCue">After <small>(optional: something you already do)</small></label><input class="inp" id="chCue" maxlength="66" value="${esc(t.cue || '')}" placeholder="e.g. morning coffee" autocomplete="off">
     <label class="fld" for="chLaunch">Opens <small>(optional: a link, or the name of a Siri Shortcut)</small></label><input class="inp" id="chLaunch" maxlength="500" value="${esc(t.launch ? (launchOf(t)?.sc ? launchOf(t).name : t.launch) : '')}" placeholder="e.g. an Audible link, or Play audiobook" autocomplete="off" autocapitalize="off" spellcheck="false">
     <label class="fld" for="chMini">Two-minute version <small>(optional: for days you’re short on time)</small></label><input class="inp" id="chMini" maxlength="60" value="${esc(t.mini || '')}" placeholder="e.g. Put on running shoes" autocomplete="off">
-    <label class="fld" for="chSubs">Steps</label><textarea class="inp" id="chSubs" rows="3" placeholder="One per line, in order, e.g.\nSteroids\nFood\nWalk">${esc(subs(t).join('\n'))}</textarea>
+    <span class="fld">Steps <small>(tap one to change it or give it a link; press and hold to move it)</small></span>${seHTML('chSted', seRows(t), t.id)}
     <p class="fine">Each can be ticked off on its own. The ${w1(t.group_id)} can still be ticked without them all.</p>
     ${winFields('ch', { opens: t.o0, closes: t.c0 })}
     <label class="fld" for="chLinks">Links</label><textarea class="inp" id="chLinks" rows="3" placeholder="One per line: a label, then the web address, e.g. Vet booking https://…">${esc(linksText(t))}</textarea>
@@ -4738,6 +4827,7 @@ function chMenu(on) {
 }
 $('chMore').onclick = () => chMenu($('chMenu').hidden);
 $('chMenu').onclick = async e => {
+  if (e.target.closest('[data-chedit]')) SE = null;
   const pb = e.target.closest('[data-chpause]');
   if (pb) { const t = D.tasks.find(x => x.id === cur); if (!t) return; chMenu(false); const on = !t.active;
     try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ active: on }) }); }
@@ -4750,9 +4840,11 @@ $('ch').onclick = async e => {
   const t = D.tasks.find(x => x.id === cur); if (!t) return;
   if (b.dataset.undo2) return undo(t, b, b.dataset.undo2);
   if (b.dataset.sub) return tickStep(t, subs(t)[+b.dataset.si], b);
+  if (seClick(b)) return;
+  if (b.dataset.seaddp) return stepOpen({ page: t.id }, -1);
   if (b.dataset.steps === 'edit') { editing = t.id; drawChore(); $('chName')?.focus(); return; }
   if (b.dataset.day) return toggleDay(b);
-  if (b.dataset.steps === 'cancel') { editing = null; return drawChore(); }
+  if (b.dataset.steps === 'cancel') { editing = null; SE = null; return drawChore(); }
   if (b.dataset.steps === 'remove') {   // your own group's: off the list for good (two taps)
     if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap again to remove'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Remove'; }, 4000); return; }
     b.disabled = true;
@@ -4766,10 +4858,10 @@ $('ch').onclick = async e => {
     const w = readWin('ch'); if (!w) return;
     const L = parseLinks($('chLinks').value); if (L.bad) { C.toast(`That link doesn’t look right: ${L.bad}`, 3000); return $('chLinks').focus(); }
     const La = readLaunch($('chLaunch').value); if (La.bad) { C.toast(`What it opens: ${La.bad}.`, 3000); return $('chLaunch').focus(); }
-    const ch = { name, points, every, days, instructions, ...w, links: L.links, subtasks: readSubs($('chSubs').value), cue: readCue($('chCue').value), mini: readMini($('chMini').value), launch: La.v };
+    const ch = { name, points, every, days, instructions, ...w, links: L.links, ...seRead('chSted'), cue: readCue($('chCue').value), mini: readMini($('chMini').value), launch: La.v };
     b.disabled = true;
     try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(ch) });
-      Object.assign(t, ch); editing = null; C.toast('Saved', 1400); }
+      Object.assign(t, ch); editing = null; SE = null; C.toast('Saved', 1400); }
     catch { C.toast('Couldn’t save them. Check your connection.', 2400); b.disabled = false; return; }
     await load(); return openChore(t.id); }
   if (b.dataset.take) { b.disabled = true;
@@ -4801,20 +4893,21 @@ $('ch').onclick = async e => {
     await load(); return openChore(t.id); }
 };
 // press and hold a step's words to move it (whoever runs the group); its tick square keeps its tap; today's ticks go with their steps
+holdToMove($('ch'), seHold);
 holdToMove($('ch'), {
-  pick: e => holdPick(e, '.subs.pg li[data-drag]', 'i'),
+  pick: e => holdPick(e, '.subs.pg li[data-drag]', 'i, a'),
   start: li => ({ ul: li.parentNode, before: [...li.parentNode.children].map(x => x.dataset.s).join(), items: () => [...li.parentNode.children] }),
   drop: async d => {
     const t = D.tasks.find(x => x.id === cur); if (!t) return;
     const idx = [...d.ul.children].map(x => x.dataset.s); if (idx.join() === d.before) return;
-    const old = subs(t), next = idx.map(i => old[+i]);
-    t.subtasks = next; drawChore(); paint();
-    try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ subtasks: next }) }); C.toast('Order saved', 1200); saveCopy(); }
-    catch { t.subtasks = old; C.toast('Couldn’t save the order. Check your connection.', 2400); drawChore(); paint(); }
+    const old = subs(t), oldL = t.step_links || null, next = idx.map(i => old[+i]), nextL = oldL && idx.map(i => oldL[+i] || null);
+    t.subtasks = next; t.step_links = nextL; drawChore(); paint();
+    try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ subtasks: next, step_links: nextL }) }); C.toast('Order saved', 1200); saveCopy(); }
+    catch { t.subtasks = old; t.step_links = oldL; C.toast('Couldn’t save the order. Check your connection.', 2400); drawChore(); paint(); }
   },
 });
 $('dChore').addEventListener('close', () => { if ($('dManage').open && mg) drawManage(); });
-$('dChore').addEventListener('close', () => { cur = null; hist = null; editing = null; try { if (history.state?.chore) history.back(); } catch {} });
+$('dChore').addEventListener('close', () => { cur = null; hist = null; editing = null; if ($('dStep').open) $('dStep').close(); if (SE?.id === 'chSted') SE = null; try { if (history.state?.chore) history.back(); } catch {} });
 addEventListener('popstate', () => { if ($('dChore').open) $('dChore').close(); });
 
 // ---------- the admin's screen ----------
@@ -4951,6 +5044,7 @@ $('dManage').addEventListener('close', () => route());   // back to whatever the
 // ---------- + : add a task. Into your own group straight away (starting one if you have none), or, in a shared
 // group, as a suggestion the organiser approves. The organiser adds straight into shared groups. ----------
 function openAdd() {
+  SE = null;   // a fresh steps list each time
   if (!C.store().profileSynced || !C.store().auth?.uid) { C.toast('Pick a player name first', 2000); return; }
   const owns = D.groups.filter(g => own(g.id)), shared = D.groups.filter(g => !g.owner && inGroup(g.id));
   const opts = [...owns.map(g => [g.id, g.name]), ...(owns.length ? [] : [['new', 'Just me (a new group of your own)']]), ...shared.map(g => [g.id, g.name + (runs(g.id) ? '' : ' (suggest)')])];
@@ -4960,7 +5054,7 @@ function openAdd() {
     <label class="fld" for="adCue">After <small>(optional: something you already do)</small></label><input class="inp" id="adCue" maxlength="66" placeholder="e.g. morning coffee" autocomplete="off">
     <label class="fld" for="adLaunch">Opens <small>(optional: a link, or the name of a Siri Shortcut)</small></label><input class="inp" id="adLaunch" maxlength="500" placeholder="e.g. an Audible link, or Play audiobook" autocomplete="off" autocapitalize="off" spellcheck="false">
     <label class="fld" for="adMini">Two-minute version <small>(optional: for days you’re short on time)</small></label><input class="inp" id="adMini" maxlength="60" placeholder="e.g. Put on running shoes" autocomplete="off">
-    <label class="fld" for="adSubs">Steps <small>(optional)</small></label><textarea class="inp" id="adSubs" rows="2" placeholder="One per line, e.g.\nFill water bottle\nStretch"></textarea>
+    <span class="fld">Steps <small>(optional: a routine, one step at a time)</small></span>${seHTML('adSted', [], 'add')}
     <span class="fld">Days</span>${dayGrid()}
     ${winFields('ad')}
     <p class="fine" id="adWhy"></p>
@@ -4983,7 +5077,7 @@ async function addGo(b) {
   try {
     if (g === 'new') g = await C.api('rpc/start_own', { method: 'POST', body: JSON.stringify({ p_name: 'Just me' }) });
     const sort = Math.max(-1, ...D.tasks.filter(t => t.group_id === g).map(t => t.sort || 0)) + 1;
-    await C.api('tasks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: g, name, points: 10, days, ...w, subtasks: readSubs($('adSubs').value), cue: readCue($('adCue').value), mini: readMini($('adMini').value), launch: La.v, sort, ...(sug ? { active: false, suggested_by: me() } : {}) }]) });
+    await C.api('tasks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: g, name, points: 10, days, ...w, ...seRead('adSted'), cue: readCue($('adCue').value), mini: readMini($('adMini').value), launch: La.v, sort, ...(sug ? { active: false, suggested_by: me() } : {}) }]) });
     C.toast(sug ? 'Sent to the organiser' : `Added ${name}`, 2000); $('dAdd').close();
   } catch (e) {
     C.toast(e?.status === 400 ? 'You’ve 5 groups of your own already.' : e?.status === 403 && sug ? 'You’ve 5 suggestions waiting already.' : 'Couldn’t save that. Check your connection.', 2600);
@@ -4992,7 +5086,8 @@ async function addGo(b) {
   load();
 }
 $('bAdd').onclick = () => D && openAdd();
-$('ad').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.day) return toggleDay(b); if (b.id === 'adGo') return addGo(b); };
+$('ad').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (seClick(b)) return; if (b.dataset.day) return toggleDay(b); if (b.id === 'adGo') return addGo(b); };
+holdToMove($('ad'), seHold);
 $('ad').onchange = e => { if (e.target.id === 'adIn') addWhy(); };
 $('ad').onkeydown = e => { if (e.target.id === 'adName' && e.key === 'Enter') { e.preventDefault(); $('adGo').click(); } };
 // your own group's settings: its name, what it calls them, or delete it. Its tasks are edited on their own pages.

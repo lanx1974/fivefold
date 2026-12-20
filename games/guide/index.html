@@ -407,6 +407,8 @@ button.dyd{cursor:pointer}
 .dreview .rvp p{margin:0 0 10px;font-size:14px;line-height:1.4}
 .dreview .rva{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .dreview .hint{padding:8px 0}
+
+.dsteps li{display:flex;align-items:center;gap:6px}.dsteps li>button{flex:1;min-width:0}.dsteps .dlaunch{flex:none;text-decoration:none}
 </style>
 </head>
 <body>
@@ -527,7 +529,7 @@ button.dyd{cursor:pointer}
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 88,
+  version: 89,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -1183,12 +1185,14 @@ const CH = [
       <li>Only <b>https://</b> links and Shortcuts work. The little icons are built in, so nothing is looked up about the sites you use.</li></ul>`,
     demo: el => demoLaunch(el) },
 
-  { id: 'steps', t: 'Steps: habit stacking', s: 'A routine as a checklist',
+  { id: 'steps', t: 'Steps: habit stacking', s: 'A routine, one step at a time',
     h: `<p>Give a habit <b>Steps</b> (up to 12) and it becomes a routine: Morning routine › water, stretch, shower.</p>
-      <ul class="pts"><li>Tick steps one at a time; a part-done day is fine.</li>
-      <li>Ticking the last step ticks the habit. You can also tick the habit without every step, for days when one can't be done.</li>
-      <li>On Today the row shows a count, <b>1/3</b>; tap it to open the checklist there.</li>
-      <li>Whoever runs the group can press and hold a step's words on the habit's page, then drag it to a new place. A quick tap still ticks it.</li></ul>`,
+      <ul class="pts"><li>When adding a habit, or in Edit, tap <b>+ Add a step</b> for each one. Tap a step to change its words, give it a link, or remove it. Press and hold one to move it.</li>
+      <li>Whoever runs the group can also tap <b>+ Add a step</b> right on the habit's page; it's saved straight away.</li>
+      <li>A step can <b>open</b> something of its own: a playlist, an audiobook, a Siri Shortcut. Its pill sits beside it; opening it is a separate tap from ticking it.</li>
+      <li>Tick steps one at a time; a part-done day is fine. Ticking the last step ticks the habit, and you can tick the habit without every step.</li>
+      <li>On Today the row shows a count, <b>1/3</b>; tap it to open the checklist there, links and all.</li>
+      <li>On the habit's page, whoever runs the group can press and hold a step's words to move it. A quick tap still ticks it.</li></ul>`,
     demo: el => demoSteps(el) },
 
   { id: 'bad', t: 'Bad days', s: 'The two-minute version, and never missing twice',
@@ -1281,12 +1285,13 @@ function demoMake(el) {
   el.oninput = prev; prev();
 }
 function demoSteps(el) {
-  const S = ['Glass of water', 'Stretch', 'Shower'], on = [false, false, false];
+  const S = ['Glass of water', 'Stretch', 'Shower'], on = [false, false, false]; let opened = false;
+  const PILL = '<a class="dlaunch" href="#" data-open="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Music</a>';
   const draw = () => { const n = on.filter(Boolean).length, all = n === S.length;
     el.innerHTML = `<span class="cap">Try it</span><ul class="drows">${row({ tm: 'open', n: 'Morning routine', sub: [`${n}/${S.length} steps`], done: all }, 0)}</ul>`
-      + `<ul class="dsteps">${S.map((s, i) => `<li><button data-s="${i}" aria-pressed="${on[i]}"><span class="bx">${TICK}</span><span>${esc(s)}</span></button></li>`).join('')}</ul>`
-      + `<p class="hint">${all ? 'The last step ticked the routine itself.' : 'Tick the steps; the last one ticks the routine.'}</p>`; };
-  el.onclick = e => { const b = e.target.closest('[data-s]'); if (b) { on[+b.dataset.s] = !on[+b.dataset.s]; draw(); return; }
+      + `<ul class="dsteps">${S.map((s, i) => `<li><button data-s="${i}" aria-pressed="${on[i]}"><span class="bx">${TICK}</span><span>${esc(s)}</span></button>${i === 1 ? PILL : ''}</li>`).join('')}</ul>`
+      + `<p class="hint">${opened ? 'That would open the stretching playlist. It didn’t tick the step: that’s its own tap.' : all ? 'The last step ticked the routine itself.' : 'Tick the steps; the last one ticks the routine. Stretch has a link of its own.'}</p>`; };
+  el.onclick = e => { if (e.target.closest('[data-open]')) { e.preventDefault(); opened = true; draw(); return; } opened = false; const b = e.target.closest('[data-s]'); if (b) { on[+b.dataset.s] = !on[+b.dataset.s]; draw(); return; }
     if (e.target.closest('[data-r]')) { const v = !on.every(Boolean); on.fill(v); draw(); } };
   draw();
 }

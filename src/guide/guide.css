@@ -117,3 +117,5 @@ button.dyd{cursor:pointer}
 .dreview .rvp p{margin:0 0 10px;font-size:14px;line-height:1.4}
 .dreview .rva{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .dreview .hint{padding:8px 0}
+
+.dsteps li{display:flex;align-items:center;gap:6px}.dsteps li>button{flex:1;min-width:0}.dsteps .dlaunch{flex:none;text-decoration:none}

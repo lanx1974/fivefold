@@ -513,10 +513,22 @@ alter table public.tasks drop constraint if exists tasks_mini;
 alter table public.tasks add constraint tasks_mini check (mini is null or (char_length(mini) between 1 and 60 and mini = btrim(mini)));
 -- v86: something to open straight from the tile: a web page or app link (https://…, e.g. an Audible or Apple Music link)
 -- or a Siri Shortcut (shortcuts://run-shortcut?name=…). Nothing else: no javascript:, no other schemes.
+create or replace function private.launch_ok(l text) returns boolean language sql immutable as $$
+  select l is null or (char_length(l) <= 500
+     and l ~ '^(https://[^[:space:]<>"''\\]+|shortcuts://run-shortcut\?name=[^[:space:]<>"''\\&]+)$') $$;
+grant execute on function private.launch_ok(text) to authenticated;
 alter table public.tasks add column if not exists launch text;
 alter table public.tasks drop constraint if exists tasks_launch;
-alter table public.tasks add constraint tasks_launch check (launch is null or (char_length(launch) <= 500
-  and launch ~ '^(https://[^[:space:]<>"''\\]+|shortcuts://run-shortcut\?name=[^[:space:]<>"''\\&]+)$'));
+alter table public.tasks add constraint tasks_launch check (private.launch_ok(launch));
+-- v89: what each step opens, one entry per step in the same order as subtasks (null for a step with none).
+-- Kept beside subtasks rather than in it, so ticks (kept by a step's words) and everything reading subtasks stay as they were.
+create or replace function private.step_links_ok(l text[], s text[]) returns boolean language sql immutable as $$
+  select s is not null and array_ndims(l) = 1 and cardinality(l) = cardinality(s)
+     and not exists (select 1 from unnest(l) x where not private.launch_ok(x)) $$;
+grant execute on function private.step_links_ok(text[], text[]) to authenticated;
+alter table public.tasks add column if not exists step_links text[];
+alter table public.tasks drop constraint if exists tasks_step_links;
+alter table public.tasks add constraint tasks_step_links check (step_links is null or private.step_links_ok(step_links, subtasks));
 alter table public.task_done add column if not exists mini boolean not null default false;
 grant insert (mini) on public.task_done to authenticated;
 -- one row per step ticked, per day; kept by the step's words, so reordering the steps keeps today's ticks

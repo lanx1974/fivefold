@@ -408,3 +408,18 @@ dialog.win h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.4px}
 .rva{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.rva .link{margin-left:4px;font-size:14px}
 /* paused habits, on their group's page for whoever runs it */
 .tlr.paused .chore{opacity:.55}
+/* v89: steps, one at a time: the list in the editor and the + sheet, and a step's link pill on the checklist */
+.sted{margin:2px 0 6px}
+.stl{list-style:none;margin:0 0 8px;padding:0;border-radius:14px;background:var(--card);overflow:hidden}
+.stl li+li{border-top:1px solid var(--rule)}
+.stl li.lift{border-radius:12px}
+.ste{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 12px;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ste .stn{width:22px;height:22px;flex:none;border-radius:11px;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--a-tasks);background:var(--t-tasks)}
+.ste .stt{flex:1;min-width:0;overflow-wrap:anywhere}
+.ste .sto{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:12px;font-weight:600;color:var(--a-tasks)}
+.ste .sto svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ste>svg:last-child{width:16px;height:16px;flex:none;fill:none;stroke:var(--gone);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sadd{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 4px;border:0;background:none;color:var(--a-tasks);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.sadd svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.subs li{display:flex;align-items:center;gap:6px}.subs li .sub{flex:1;min-width:0}
+.subs .launchb.sl{flex:none}
