@@ -726,9 +726,10 @@ function drawChore() {
   const notes = d ? D.notes.filter(n => n.task_id === t.id && n.period === d.period) : [];
   const noteLi = n => `<li><span class="av">${av(n.player_id, t.group_id)}</span><span class="nb"><span class="nh"><b>${esc(who(n.player_id, t.group_id))}</b> <small>${esc(when(n.created_at))}</small></span>${esc(n.body)}</span>${n.player_id === me() || admin() ? `<button class="rm" data-dn="${esc(n.id)}">Delete</button>` : ''}</li>`;
   const now = period(t), past = (hist || []).filter(h => h.period !== now);
-  $('chH').textContent = t.name;
+  $('chH').textContent = t.name; $('chT').textContent = t.name;
+  $('chMore').hidden = !runs(t.group_id) || editing === t.id; chMenu(false);
   const P = showPts(t.group_id);
-  $('ch').innerHTML = (editing === t.id ? '' : `<p class="chmeta"><span>${P ? pts(t.points) + ' · ' : ''}${t.every === 'week' ? 'once a week, Monday to Sunday' : daysText(t.days)}${t.opens ? ', ' + span(t) + (t.moved ? ` (moved ${dur(t.moved)} later today)` : '') : ''}${t.active ? '' : t.suggested_by ? ' · suggested, waiting for the organiser' : ' · switched off'}</span>${runs(t.group_id) ? `<button class="link" data-steps="edit">Edit ${w1(t.group_id)}</button>` : ''}</p>`) + `
+  $('ch').innerHTML = (editing === t.id ? '' : `<p class="chmeta"><span>${P ? pts(t.points) + ' · ' : ''}${t.every === 'week' ? 'once a week, Monday to Sunday' : daysText(t.days)}${t.opens ? ', ' + span(t) + (t.moved ? ` (moved ${dur(t.moved)} later today)` : '') : ''}${t.active ? '' : t.suggested_by ? ' · suggested, waiting for the organiser' : ' · switched off'}</span></p>`) + `
     ${steps(t)}
     ${subs(t).length && editing !== t.id ? `<h3 class="mgsec">Steps <small>${stepsN(t)} of ${subs(t).length}</small></h3>${stepList(t, 'pg')}` : ''}
     <div class="chcard${d ? ' got' : ''}">${d
@@ -845,6 +846,16 @@ $('ch').onchange = async e => {
   } catch { C.toast('Couldn’t save that. Check your connection.', 2400); }
   await load(); openChore(t.id);
 };
+// the habit page's ••• : what you can do with it (Edit, for whoever runs the group)
+const PEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+function chMenu(on) {
+  const m = $('chMenu'), t = D?.tasks.find(x => x.id === cur);
+  if (on && t) m.innerHTML = `<button class="mi" role="menuitem" data-chedit="1">${PEN}<span>Edit ${esc(w1(t.group_id))}<small>Name, days, time, steps and instructions</small></span></button>`;
+  m.hidden = !on; $('chMore').setAttribute('aria-expanded', !!on);
+}
+$('chMore').onclick = () => chMenu($('chMenu').hidden);
+$('chMenu').onclick = e => { if (!e.target.closest('[data-chedit]')) return; chMenu(false); editing = cur; drawChore(); $('dChore').querySelector('.dc').scrollTop = 0; $('chName')?.focus(); };
+$('dChore').addEventListener('pointerdown', e => { if (!$('chMenu').hidden && !e.target.closest('#chMenu,#chMore')) chMenu(false); });
 $('ch').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
   const t = D.tasks.find(x => x.id === cur); if (!t) return;

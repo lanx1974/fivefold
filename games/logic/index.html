@@ -277,6 +277,15 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:
 .gbar .tbm h1{font-size:19px;line-height:24px}
 .gbar .tbm .sub{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gbar #bk[hidden]~.tbm{margin-left:56px}
+/* a full-page dialog's own top bar: round back to close (where the page's back sits), ••• for its actions */
+.dbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:-6px -8px 0}
+.dbar .rb:focus{outline:none}.dbar .rb:focus-visible{box-shadow:inset 0 0 0 2px var(--ink)}
+.dbar .rb svg{width:20px;height:20px}
+.dbar .dots svg{fill:currentColor;stroke:none}
+.dbar .rb[hidden]{display:grid;visibility:hidden}
+.rbsp{width:44px;height:44px;flex:none}
+.dbcap{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dttl{padding:4px 0 2px}
 /* Logic: number clues, a hidden picture */
 main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;container-type:size}
 .lwrap{display:grid;justify-items:center;gap:12px}
@@ -339,7 +348,7 @@ main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;con
 </div></dialog>
 
 <dialog id="dStats" class="full" aria-label="Results"><div class="dc">
- <div class="dh"><p class="cap" id="stCap"></p><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><p class="cap dbcap" id="stCap"></p><span class="rbsp" aria-hidden="true"></span></div>
  <section class="word logic" id="stWord" hidden aria-live="polite">
   <svg class="thumb" id="wcThumb" aria-hidden="true"></svg>
   <div><h2 class="wn" id="wcWord"></h2><p class="wp"><span id="wcSub"></span><span></span></p></div>
@@ -448,7 +457,7 @@ main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;con
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 80,
+  version: 81,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
