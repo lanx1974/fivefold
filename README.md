@@ -65,7 +65,7 @@ On the Puzzles page a round **trophy** button sits centred under the list. It op
 
 ### Colours (v78)
 
-Dark mode is a blue-black (background `#171a21`, cards `#20242c`) rather than near-black, and its text is a soft grey (`#d8dbe1`, white text on coloured buttons `#e6e8ec`) rather than pure white, to take the contrast down. Groups is a mid blue (`--a-tasks`), not pink.
+Dark mode is a blue-black (background `#171a21`, cards `#20242c`) rather than near-black, and its text is a soft grey (`#d8dbe1`, white text on coloured buttons `#e6e8ec`) rather than pure white, to take the contrast down. Light mode does the same the other way: its text is `#272a30`, about as far from black as the dark text is from white (v79). Groups is a mid blue (`--a-tasks`), not pink.
 
 ## Getting a player back after the app is deleted
 
