@@ -215,7 +215,7 @@ revoke all on function public.move_player(text, text) from public, anon, authent
 -- ── Groups and tasks ─────────────────────────────────────────────────
 -- The admin makes groups (say, "Family" or "Flatmates") and chooses which players belong. Only members see a group, its
 -- tasks and its scores; everyone else, even someone calling the database directly, sees nothing.
--- Members log chores (honour system); the first to do a task each day (or week) gets its points.
+-- Members log chores (honour system); the first to do a task each day gets its points.
 create table if not exists public.groups (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(trim(name)) between 1 and 40),
@@ -238,16 +238,20 @@ create table if not exists public.tasks (
   group_id uuid not null references public.groups(id) on delete cascade,
   name text not null check (char_length(trim(name)) between 1 and 60),
   points int not null check (points between 1 and 1000),
-  every text not null default 'day' check (every in ('day', 'week')),
+  every text not null default 'day',   -- always 'day': weekly tasks were retired in v86 (tasks_every below)
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
 create index if not exists tasks_group on public.tasks (group_id);
+-- every task is daily, on the days it's set for (weekly ones were retired in v86; none were in use)
+alter table public.tasks drop constraint if exists tasks_every_check;
+alter table public.tasks drop constraint if exists tasks_every;
+alter table public.tasks add constraint tasks_every check (every = 'day');
 -- the order the chores show in; the admin drags them into place
 alter table public.tasks add column if not exists sort int not null default 0;
 -- a removed chore is only hidden, never deleted, so the points people earned from it stay in the scores
 alter table public.tasks add column if not exists removed_at timestamptz;
--- a chore can belong to one person every day (or week): only they can log it
+-- a chore can belong to one person every day: only they can log it
 alter table public.tasks add column if not exists assigned_to uuid references public.players(id) on delete set null on update cascade;
 -- standing instructions shown on the chore's page every day ("1 scoop of food with warm water"); notes are per day
 alter table public.tasks add column if not exists instructions text check (char_length(instructions) <= 1000);
@@ -273,7 +277,7 @@ alter table public.tasks add constraint tasks_links check (links is null or priv
 alter table public.tasks add column if not exists days smallint not null default 127;
 alter table public.tasks drop constraint if exists tasks_days;
 alter table public.tasks add constraint tasks_days check (days between 1 and 127);
--- one row per task per day (or per week, dated its Monday): the first to log it gets it
+-- one row per task per day: the first to log it gets it
 create table if not exists public.task_done (
   task_id uuid not null references public.tasks(id) on delete cascade,
   period date not null,
@@ -285,7 +289,7 @@ create table if not exists public.task_done (
 -- logged outside the chore's time window, so it scored no points
 alter table public.task_done add column if not exists outside boolean not null default false;
 create index if not exists task_done_player on public.task_done (player_id);
--- "I'll do it": someone claims today's (or this week's) chore in advance, or the admin hands it to someone.
+-- "I'll do it": someone claims today's chore in advance, or the admin hands it to someone.
 -- While it's claimed, only that person can log it. Tomorrow it's open again (or back to whoever it's assigned to).
 create table if not exists public.task_claims (
   task_id uuid not null references public.tasks(id) on delete cascade,
@@ -335,11 +339,10 @@ create or replace function private.in_group(g uuid) returns boolean
 create or replace function private.task_group(t uuid) returns uuid
   language sql stable security definer set search_path = public
   as $$ select group_id from public.tasks where id = t $$;
--- today, or this week's Monday, in UK time
+-- today, in UK time
 create or replace function private.task_period(t uuid) returns date
   language sql stable security definer set search_path = public
-  as $$ select case when every = 'week' then date_trunc('week', now() at time zone 'Europe/London')::date
-                    else (now() at time zone 'Europe/London')::date end from public.tasks where id = t $$;
+  as $$ select (now() at time zone 'Europe/London')::date from public.tasks where id = t $$;
 -- whose turn it is: today's claim, else the person it's assigned to, as long as they're still in the group
 create or replace function private.task_owner(t uuid, p date) returns uuid
   language sql stable security definer set search_path = public
@@ -349,14 +352,14 @@ create or replace function private.task_owner(t uuid, p date) returns uuid
 create or replace function private.is_member(t uuid, p uuid) returns boolean
   language sql stable security definer set search_path = public
   as $$ select exists (select 1 from public.group_members m join public.tasks k on k.group_id = m.group_id where k.id = t and m.player_id = p) $$;
--- is today (UK time) one of the task's days? Weekly tasks can be done any day of their week.
+-- is today (UK time) one of the task's days?
 create or replace function private.task_today(t uuid) returns boolean
   language sql stable security definer set search_path = public
-  as $$ select exists (select 1 from public.tasks where id = t and (every = 'week'
-           or (days >> (extract(isodow from now() at time zone 'Europe/London')::int - 1)) & 1 = 1)) $$;
+  as $$ select exists (select 1 from public.tasks where id = t
+           and (days >> (extract(isodow from now() at time zone 'Europe/London')::int - 1)) & 1 = 1) $$;
 revoke all on function private.task_today(uuid) from public, anon;
 grant execute on function private.task_today(uuid) to authenticated;
-create or replace function private.task_open(t uuid) returns boolean   -- live, on today, and not yet done this day (or week)
+create or replace function private.task_open(t uuid) returns boolean   -- live, on today, and not yet done today
   language sql stable security definer set search_path = public
   as $$ select exists (select 1 from public.tasks where id = t and active and removed_at is null) and private.task_today(t)
            and not exists (select 1 from public.task_done where task_id = t and period = private.task_period(t)) $$;
@@ -474,7 +477,7 @@ create policy "members see who did what"   on public.task_done for select to aut
 create policy "members log tasks"          on public.task_done for insert to authenticated
   with check (player_id = auth.uid() and points is not null and private.in_group(private.task_group(task_id)) and private.task_today(task_id)
               and coalesce(private.task_owner(task_id, period) = auth.uid(), true));   -- claimed or assigned: only that person
--- tapped Done by mistake: undo your own, until the day (or week) is over
+-- tapped Done by mistake: undo your own, until the day is over
 create policy "undo own task today"        on public.task_done for delete to authenticated
   using (player_id = auth.uid() and period = private.task_period(task_id));
 create policy "admin removes task logs"    on public.task_done for delete to authenticated using (private.is_admin() and private.shared(private.task_group(task_id)));
@@ -508,9 +511,15 @@ alter table public.tasks add constraint tasks_cue check (cue is null or (char_le
 alter table public.tasks add column if not exists mini text;
 alter table public.tasks drop constraint if exists tasks_mini;
 alter table public.tasks add constraint tasks_mini check (mini is null or (char_length(mini) between 1 and 60 and mini = btrim(mini)));
+-- v86: something to open straight from the tile: a web page or app link (https://…, e.g. an Audible or Apple Music link)
+-- or a Siri Shortcut (shortcuts://run-shortcut?name=…). Nothing else: no javascript:, no other schemes.
+alter table public.tasks add column if not exists launch text;
+alter table public.tasks drop constraint if exists tasks_launch;
+alter table public.tasks add constraint tasks_launch check (launch is null or (char_length(launch) <= 500
+  and launch ~ '^(https://[^[:space:]<>"''\\]+|shortcuts://run-shortcut\?name=[^[:space:]<>"''\\&]+)$'));
 alter table public.task_done add column if not exists mini boolean not null default false;
 grant insert (mini) on public.task_done to authenticated;
--- one row per step ticked, per day (or week); kept by the step's words, so reordering the steps keeps today's ticks
+-- one row per step ticked, per day; kept by the step's words, so reordering the steps keeps today's ticks
 create table if not exists public.task_steps (
   task_id uuid not null references public.tasks(id) on delete cascade,
   period date not null,
@@ -623,8 +632,8 @@ begin
   select * into k from tasks where id = p_task and active and removed_at is null and created_at <= at + interval '1 minute';
   if not found or not private.in_group(k.group_id) then return json_build_object('ok', false, 'why', 'gone'); end if;
   d := (at at time zone 'Europe/London')::date;
-  per := case when k.every = 'week' then date_trunc('week', d)::date else d end;
-  if k.every <> 'week' and (k.days >> (extract(isodow from d)::int - 1)) & 1 = 0 then return json_build_object('ok', false, 'why', 'offday'); end if;
+  per := d;
+  if (k.days >> (extract(isodow from d)::int - 1)) & 1 = 0 then return json_build_object('ok', false, 'why', 'offday'); end if;
   if exists (select 1 from task_done where task_id = k.id and period = per) then return json_build_object('ok', false, 'why', 'done'); end if;
   who := coalesce((select player_id from task_claims where task_id = k.id and period = per), k.assigned_to);
   if who is not null and who <> me and exists (select 1 from group_members where group_id = k.group_id and player_id = who) then

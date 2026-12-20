@@ -308,7 +308,9 @@ main.fam{padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
 .latep .acts{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:10px}
 .latep .acts .link{margin-right:auto;font-size:13px;color:var(--soft);min-height:36px}
 .moved{color:var(--soft);font-style:italic}
-.yday .fresh{display:inline;min-height:0;padding:0;margin-top:4px;font-size:13px;font-weight:600;color:var(--a-tasks)}
+button.yday{width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px dashed var(--line);border-radius:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.yday:active .ct{opacity:.6}
+.yday .ct small.fresh{margin-top:3px;font-weight:600;color:var(--a-tasks)}
 .yday .bx{box-shadow:inset 0 0 0 1.5px var(--gone)}
 .sugw{margin:14px 4px 0;font-size:13px;color:var(--soft)}
 /* time fields: hours and minutes wheels, centred in one box, empty until picked */
@@ -361,7 +363,6 @@ html.fit .fab{position:absolute}   /* pinned to the page, which reaches the scre
 /* the habit page's chain: done, missed, not on, and today still open */
 .chain{margin:0 0 18px}
 .cdots{display:grid;grid-template-columns:repeat(15,1fr);gap:5px;max-width:360px}
-.chain.wk .cdots{grid-template-columns:repeat(12,1fr)}
 .cdots i{aspect-ratio:1;border-radius:5px;background:var(--key)}
 .cdots i.on{background:var(--a-tasks)}
 .cdots i.miss{background:transparent;box-shadow:inset 0 0 0 1.5px var(--gone)}
@@ -393,3 +394,17 @@ dialog.win h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.4px}
 .minic{display:block;flex-basis:100%;width:100%;margin-top:12px;padding:12px 0 0;border-top:1px solid var(--rule);text-align:left;font-size:14px;color:var(--soft);line-height:1.4}
 .minic b{color:var(--a-tasks);font-weight:600}
 .chcard:has(.minic){flex-wrap:wrap}
+
+/* v86: what a tile opens: a small pill beside the 2 min one (its own tap, never the tile's), and a button on the habit page */
+.launchb{display:inline-flex;align-items:center;gap:4px;min-height:26px;padding:0 9px 0 7px;margin:-3px 0;border-radius:13px;background:var(--t-tasks);color:var(--a-tasks);font-size:12px;font-weight:600;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.launchb svg,.launchp svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.launchp{margin:0 0 14px}.launchp a{display:inline-flex;align-items:center;gap:6px;text-decoration:none}.launchp svg{width:16px;height:16px}
+/* v86: the weekly review card on Today (Sunday and Monday) */
+.review{margin:4px 0 18px;padding:14px 16px 6px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--t-tasks)}
+.review h2{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 6px;font-size:16px;font-weight:700}
+.review h2 small{font-size:12px;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
+.rvp{padding:8px 0 10px}.rvp+.rvp{border-top:1px solid var(--rule)}
+.rvp p{margin:0 0 10px;font-size:15px;line-height:1.4}
+.rva{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.rva .link{margin-left:4px;font-size:14px}
+/* paused habits, on their group's page for whoever runs it */
+.tlr.paused .chore{opacity:.55}

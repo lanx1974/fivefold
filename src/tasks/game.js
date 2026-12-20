@@ -18,7 +18,7 @@ const admin = () => !!C.store().isAdmin;
 const ukDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 const monday = () => { const d = new Date(ukDay() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
 const since = () => [monday(), dayAdd(ukDay(), -1)].sort()[0];   // this week, and yesterday even on a Monday
-const period = t => t.every === 'week' ? monday() : ukDay();
+const period = () => ukDay();   // every task is daily (weekly ones were retired in v86)
 const clock = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const when = iso => { const d = new Date(iso); return d.toLocaleDateString('en-CA', { timeZone: 'Europe/London' }) === ukDay()
   ? clock(d) : d.toLocaleDateString([], { weekday: 'short' }) + ' ' + clock(d); };
@@ -34,7 +34,7 @@ const ukNow = () => new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/L
 // which days of the week it's on: one bit a day, Monday = 1 … Sunday = 64; 127 is every day
 const DAYN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], DL = ['M', 'Tu', 'W', 'Th', 'F', 'Sa', 'Su'];
 const dow = (d = ukDay()) => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;   // Monday 0
-const onDay = (t, d) => t.every === 'week' || !!(((t.days ?? 127) >> dow(d)) & 1);
+const onDay = (t, d) => !!(((t.days ?? 127) >> dow(d)) & 1);
 const onToday = t => onDay(t, ukDay());
 const daysText = m => (m = m ?? 127) === 127 ? 'every day' : m === 31 ? 'weekdays' : m === 96 ? 'weekends' : [1, 2, 4, 8, 16, 32, 64].includes(127 - m) ? 'every day but ' + DAYN[Math.log2(127 - m)].slice(0, 3) : DAYN.filter((_, i) => m >> i & 1).map(x => x.slice(0, 3)).join(', ');
 const nextOn = t => { for (let k = 1; k <= 7; k++) { const d = dayAdd(ukDay(), k); if (onDay(t, d)) return k === 1 ? 'tomorrow' : DAYN[dow(d)]; } return ''; };
@@ -49,8 +49,7 @@ function phase(t) {
   if (!t.opens || inWin(t)) return 'active';
   const n = ukNow(), o = hm(t.opens), c = hm(t.closes);
   if (o > c || n < o) return 'pending';                       // a window past midnight, or one later today
-  const sunday = new Date().toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short' }) === 'Sun';
-  return t.every === 'week' && !sunday ? 'pending' : 'expired';   // a weekly chore opens again tomorrow
+  return 'expired';
 }
 const inWin = t => { if (!t.opens) return true; const n = ukNow(), o = hm(t.opens), c = hm(t.closes); return o < c ? n >= o && n < c : n >= o || n < c; };
 // links: one per line in the editor, "Label https://…" or just the address
@@ -81,7 +80,7 @@ async function load() {
     const [groups, members, tasks, done, notes, claims, shifts, stepsDone] = await Promise.all([
       C.api('groups?select=id,name,word,owner,points&order=created_at'),
       C.api('group_members?select=group_id,player_id,nickname'),
-      C.api('tasks?select=id,group_id,name,points,every,days,active,sort,created_at,removed_at,assigned_to,instructions,opens,closes,links,suggested_by,subtasks,cue,mini&order=sort,created_at'),
+      C.api('tasks?select=id,group_id,name,points,every,days,active,sort,created_at,removed_at,assigned_to,instructions,opens,closes,links,suggested_by,subtasks,cue,mini,launch&order=sort,created_at'),
       C.api(`task_done?select=task_id,period,player_id,points,done_at,outside,mini&period=gte.${since()}`),
       C.api(`task_notes?select=id,task_id,period,player_id,body,created_at&period=gte.${monday()}&order=created_at`),
       C.api(`task_claims?select=task_id,period,player_id,claimed_by,claimed_at&period=gte.${since()}`),
@@ -117,7 +116,7 @@ function saveCopy() { try { const { hist, ...rest } = D; localStorage.setItem(CK
 const ukDayOf = iso => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 function applyQueue() {   // waiting ticks show as done, marked not sent yet
   for (const x of mineQ()) { const t = D.tasks.find(k => k.id === x.task_id); if (!t) continue;
-    const per = t.every === 'week' ? monday() : ukDayOf(x.at);
+    const per = ukDayOf(x.at);
     if (!D.done.some(d => d.task_id === t.id && d.period === per)) D.done.push({ task_id: t.id, period: per, player_id: me(), points: x.mini ? 0 : t.points, done_at: x.at, outside: false, pending: true, mini: !!x.mini }); }
 }
 function offline() {
@@ -175,10 +174,35 @@ const doneOf = t => D.done.find(d => d.task_id === t.id && d.period === period(t
 // steps inside a task (habit stacking): each ticked on its own, a day can be left part-done, and the task is still ticked on its own
 const subs = t => t.subtasks || [];
 // an "after…" cue: typed with or without the "after", kept without it
+// what a tile opens (v86): a web or app link (https only), or a Siri Shortcut by its name. The icons are our own,
+// generic ones, picked by the link's site: nothing is fetched to show them, so no other service learns what people open.
+const SC = 'shortcuts://run-shortcut?name=';
+const readLaunch = v => { v = v.trim(); if (!v) return { v: null };
+  if (/^https:\/\/[^\s<>"'\\]+$/i.test(v)) return v.length <= 500 ? { v } : { bad: 'that link is too long' };
+  if (/^[a-z][\w+.-]*:/i.test(v) && !v.startsWith(SC)) return { bad: v.startsWith('http:') ? 'it needs to start https://' : 'only https:// links or a Shortcut’s name work' };
+  const name = v.startsWith(SC) ? decodeURIComponent(v.slice(SC.length)) : v;
+  return name.length > 100 ? { bad: 'that Shortcut name is too long' } : { v: SC + encodeURIComponent(name) }; };
+const LI = {
+  music: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  ear: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
+  play: '<rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10.5 9.5 4 2.5-4 2.5z"/>',
+  run: '<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>',
+  out: '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
+};
+function launchOf(t) {
+  const u = t.launch; if (!u) return null;
+  if (u.startsWith(SC)) { let n = u.slice(SC.length); try { n = decodeURIComponent(n); } catch {} return { href: u, name: n, label: 'Run', icon: 'run', sc: true }; }
+  let h = ''; try { h = new URL(u).hostname.replace(/^www\./, ''); } catch { return null; }
+  const k = [[/^music\.apple\.com$/, 'Music', 'music'], [/(^|\.)spotify\.com$/, 'Spotify', 'music'], [/(^|\.)audible\.[a-z.]+$/, 'Audible', 'ear'],
+    [/^podcasts\.apple\.com$/, 'Podcasts', 'ear'], [/(^|\.)(youtube\.com|youtu\.be)$/, 'YouTube', 'play'], [/(^|\.)bbc\.co\.uk$/, 'BBC', 'play']].find(x => x[0].test(h));
+  return { href: u, name: k ? k[1] : h, label: k ? k[1] : h.split('.').slice(-3).join('.').slice(0, 16), icon: k ? k[2] : 'out' };
+}
+const launchA = (t, cls, text) => { const l = launchOf(t); if (!l) return '';
+  return `<a class="${cls}" href="${esc(l.href)}"${l.sc ? '' : ' target="_blank" rel="noopener noreferrer"'} data-launch="${esc(t.id)}" aria-label="${esc(l.sc ? `Run the Shortcut ${l.name}` : `Open ${l.name}`)} for ${esc(t.name)}"><svg viewBox="0 0 24 24" aria-hidden="true">${LI[l.icon]}</svg>${esc(text ? text(l) : l.label)}</a>`; };
 const readMini = v => { const x = v.trim().replace(/\s+/g, ' ').slice(0, 60).trim(); return x || null; };
 const readCue = v => { const x = v.trim().replace(/^after\s+/i, '').replace(/\s+/g, ' ').slice(0, 60).trim(); return x || null; };
 // missed yesterday: a daily task that was on yesterday, existed, and wasn't done (unless you took a Fresh start)
-const missedY = t => { if (t.every === 'week' || fst().fresh === ukDay()) return false; const y = dayAdd(ukDay(), -1);
+const missedY = t => { if (fst().fresh === ukDay()) return false; const y = dayAdd(ukDay(), -1);
   return onDay(t, y) && (t.created_at || '').slice(0, 10) < y && !D.done.some(d => d.task_id === t.id && d.period === y); };
 const stepOf = (t, s) => (D.steps || []).find(r => r.task_id === t.id && r.period === period(t) && r.step === s);
 const stepsN = t => subs(t).filter(s => stepOf(t, s)).length;
@@ -213,8 +237,8 @@ function ownerOf(t) {
   const id = c ? c.player_id : t.assigned_to;
   return id && inGroup(t.group_id, id) ? { id, claim: c || null } : null;
 }
-const often = t => t.every === 'week' ? 'every week' : (t.days ?? 127) === 127 ? 'every day' : 'on ' + daysText(t.days);
-const turn = t => t.every === 'week' ? 'this week' : 'today';
+const often = t => (t.days ?? 127) === 127 ? 'every day' : 'on ' + daysText(t.days);
+const turn = () => 'today';
 
 // ---------- press and hold to move: tiles, group sections and steps ----------
 // Hold a tile still for a moment and it lifts; drag it to its new place and let go. Only the tile's body takes the
@@ -271,7 +295,7 @@ function allDone(left, ts) {
   if (left || !was || !ts.length || fst().allDone === ukDay()) return;
   if (!D.done.some(d => d.player_id === me() && Date.now() - new Date(d.done_at) < 90e3)) return;
   fst().allDone = ukDay(); C.save();
-  const tmr = dayAdd(ukDay(), 1), next = D.tasks.filter(t => t.active && !t.removed_at && inGroup(t.group_id) && t.every !== 'week' && onDay(t, tmr) && mineOrFree(t))
+  const tmr = dayAdd(ukDay(), 1), next = D.tasks.filter(t => t.active && !t.removed_at && inGroup(t.group_id) && onDay(t, tmr) && mineOrFree(t))
     .sort((a, b) => (a.opens ? mins(hm(a.opens)) : 1e4) - (b.opens ? mins(hm(b.opens)) : 1e4))[0];
   const n = ts.filter(doneOf).length;
   $('winP').innerHTML = `${n} of ${ts.length} done. Every one is a vote for who you’re becoming.`
@@ -307,6 +331,7 @@ function paint(msg) {
   const visible = t => { if (all) return true; const d = doneOf(t); if (d) return d.player_id === me(); const o = ownerOf(t); return !o || o.id === me(); };
   const shown = tasks.filter(visible), hidden = tasks.length - shown.length;
   const today = shown.filter(t => phase(t) !== 'off'), offs = shown.filter(t => phase(t) === 'off');
+  const paused = runs(gid) ? D.tasks.filter(t => t.group_id === gid && !t.active && !t.removed_at && !t.suggested_by) : [];
   F.innerHTML = offl
     + (member && tasks.length && !one ? `<div class="tabs view" role="group" aria-label="Show"><button data-v="mine" aria-pressed="${!all}">Mine</button><button data-v="all" aria-pressed="${all}">Everyone</button></div>` : '')
     + (!member ? `<p class="note" style="text-align:left">You’re not in this group, so you can see it but not log ${wN()}. ${admin() ? 'Add yourself under Manage.' : ''}</p>` : '')
@@ -315,6 +340,7 @@ function paint(msg) {
       // one line down the day: what's done and missed since the morning, now, then what's left by its deadline
       : timeline(today, { yd: yday(tasks, !all), grip: runs(gid), late: true })
         + (offs.length ? `<h2 class="fh" data-sec="off">Not today<span>Other days</span></h2><ul class="chores tlr" data-sec="off">${offs.map(t => tRow(t, {})).join('')}</ul>` : ''))
+    + (paused.length ? `<h2 class="fh" data-sec="paused">Paused<span>Open one to switch it back on</span></h2><ul class="chores tlr paused" data-sec="paused">${paused.map(t => tRow(t, {})).join('')}</ul>` : '')
     + (sugs.length ? `<p class="sugw">Waiting for the organiser: ${sugs.map(t => esc(t.name)).join(', ')}</p>` : '')
     + (one ? streaks() : (showPts(gid) ? scores() : '') + (member ? nickRow(g) : ''))
     + (g.owner && own(gid) ? `<p class="nick"><button class="link" id="bOwn">${esc(g.name)} settings</button></p>` : '');
@@ -327,13 +353,72 @@ function paintList(F) {
   if (!gs.length) { F.innerHTML = `<div class="fempty"><b>Nothing here yet</b>Tap + to add your first habit, just for you. Or join a group with the invite code you were sent.</div>` + jl; return; }
   // By group already has a section for each of your groups, with Open: the list keeps only any others (the admin's)
   const rest = nowHTML && byGroupOn() ? gs.filter(g => !inGroup(g.id)) : gs;
-  F.innerHTML = nowHTML + (nowHTML && rest.length ? `<h2 class="fh">${rest.length < gs.length ? 'Other groups' : 'Your groups'}</h2>` : '') + (!rest.length ? '' : `<ul class="glist">${rest.map(g => {
+  F.innerHTML = reviewHTML() + nowHTML + (nowHTML && rest.length ? `<h2 class="fh">${rest.length < gs.length ? 'Other groups' : 'Your groups'}</h2>` : '') + (!rest.length ? '' : `<ul class="glist">${rest.map(g => {
     const ts = D.tasks.filter(t => t.group_id === g.id && t.active && !t.removed_at && (onToday(t) || doneOf(t))), left = ts.filter(t => !doneOf(t)), mine = left.filter(t => ownerOf(t)?.id === me()).length;
     const ms = D.members.filter(m => m.group_id === g.id).map(m => D.players[m.player_id]).filter(Boolean);
     const st = (g.owner ? 'Just you · ' : '') + (!ts.length ? `No ${wN(g.id)} yet` : left.length ? `${left.length} of ${nW(ts.length, g.id)} left` : `All ${wN(g.id)} done`);
     return `<li><a class="gcard" href="#g=${esc(g.id)}"><span class="gt"><b>${esc(g.name)}</b><small>${st}${mine ? ` · <span class="mine">${mine} yours</span>` : ''}${inGroup(g.id) ? '' : ' · you’re not in it'}</small></span>
       <span class="avs">${ms.slice(0, 5).map(p => `<span class="av">${av(p.id, g.id)}</span>`).join('')}${ms.length > 5 ? `<span class="av more">+${ms.length - 5}</span>` : ''}</span>
       <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>`; }).join('')}</ul>`);
+}
+// ---------- the weekly review (v86): on Sunday and Monday, one quiet card on Today, for the groups you run ----------
+// What slipped most in the last 7 days (change it, pause it or keep it), and a habit you keep doing outside its time
+// (move the window to when you actually do it: real past ticks beat the plan). Each part is put away for the week once answered.
+let rev = null, revFor = '';   // rev: the last 14 days' ticks, fetched once on a review day
+const revWeek = () => { const t = ukDay(), d = dow(t); return d === 6 ? t : d === 0 ? dayAdd(t, -1) : null; };   // the Sunday it's about
+const revSt = () => { const w = revWeek(), r = fst().rev; return r && r.w === w ? r : (fst().rev = { w }); };
+async function revLoad() {
+  const w = revWeek(); if (!w || revFor === w || stale) return; revFor = w;
+  try { rev = (await C.api(`task_done?select=task_id,period,done_at&period=gte.${dayAdd(ukDay(), -14)}&limit=2000`)) || []; paint(); } catch { revFor = ''; }
+}
+const fmt = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+function revFind() {
+  const today = ukDay(), mineT = D.tasks.filter(t => t.active && !t.removed_at && !t.suggested_by && inGroup(t.group_id) && runs(t.group_id));
+  const did = new Set(rev.map(r => r.task_id + r.period));
+  let slip = null;
+  for (const t of mineT) {
+    const days = [1, 2, 3, 4, 5, 6, 7].map(i => dayAdd(today, -i)).filter(d => onDay(t, d) && (t.created_at || '').slice(0, 10) < d);
+    const miss = days.filter(d => !did.has(t.id + d)).length;
+    if (days.length >= 3 && miss >= 2 && (!slip || miss / days.length > slip.miss / slip.of || (miss / days.length === slip.miss / slip.of && miss > slip.miss))) slip = { t, miss, of: days.length };
+  }
+  let move = null;
+  for (const t of mineT) {
+    if (!t.o0 || !(hm(t.o0) < hm(t.c0))) continue;   // timed, and not overnight
+    const o = mins(hm(t.o0)), c = mins(hm(t.c0)), w = c - o;
+    const at = rev.filter(r => r.task_id === t.id).map(r => mins(new Date(r.done_at).toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hour12: false }))).sort((a, b) => a - b);
+    const out = at.filter(m => m < o || m > c).length;
+    if (at.length < 4 || out * 2 < at.length) continue;   // only when it's mostly done outside its time
+    const med = at[at.length >> 1], no = Math.max(0, Math.min(1440 - w - 1, Math.round((med - w / 2) / 15) * 15));
+    if (no !== o && (!move || out > move.out)) move = { t, med, o: fmt(no), c: fmt(no + w), out, n: at.length };
+  }
+  return { slip, move };
+}
+function reviewHTML() {
+  const w = revWeek(); if (!w || !D) return '';
+  if (!rev || revFor !== w) { revLoad(); return ''; }
+  const st = revSt(), { slip, move } = revFind();
+  const a = slip && !st.slip && slip.t, b = move && !st.move && move.t;
+  if (!a && !b) return '';
+  return `<section class="review" aria-label="Your week"><h2>Your week<small>${dow(ukDay()) === 6 ? 'Sunday' : 'Monday'} review</small></h2>`
+    + (a ? `<div class="rvp"><p><b>${esc(a.name)}</b> slipped most: missed ${slip.miss} of ${slip.of} days. Make it easier, or put it down for now?</p>
+      <div class="rva"><button class="btn sm" data-rv="edit" data-rt="${esc(a.id)}">Change it</button><button class="btn alt sm" data-rv="pause" data-rt="${esc(a.id)}">Pause it</button><button class="link" data-rv="keep">Keep it</button></div></div>` : '')
+    + (b ? `<div class="rvp"><p>You usually do <b>${esc(b.name)}</b> around ${fmt(move.med)}, outside its ${span({ opens: b.o0, closes: b.c0 })}. Move it to when you actually do it?</p>
+      <div class="rva"><button class="btn sm" data-rv="move" data-rt="${esc(b.id)}" data-ro="${move.o}" data-rc="${move.c}">Move to ${move.o}–${move.c}</button><button class="link" data-rv="nomove">Not now</button></div></div>` : '')
+    + '</section>';
+}
+async function revAct(b) {
+  const k = b.dataset.rv, t = D.tasks.find(x => x.id === b.dataset.rt), st = revSt();
+  if (k === 'keep') { st.slip = 1; C.save(); C.toast('Kept. Never miss twice.', 1800); return paint(); }
+  if (k === 'nomove') { st.move = 1; C.save(); return paint(); }
+  if (!t) return;
+  if (k === 'edit') { st.slip = 1; C.save(); paint(); await openChore(t.id); editing = t.id; drawChore(); $('chName')?.focus(); return; }
+  b.disabled = true;
+  const body = k === 'pause' ? { active: false } : { opens: b.dataset.ro, closes: b.dataset.rc };
+  try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) }); }
+  catch { b.disabled = false; return C.toast('Couldn’t change it. Check your connection.', 2400); }
+  if (k === 'pause') st.slip = 1; else st.move = 1; C.save();
+  C.toast(k === 'pause' ? `Paused ${t.name}. Switch it back on from its group’s page.` : `Moved: ${t.name} is now ${b.dataset.ro}–${b.dataset.rc}`, 2800);
+  load();
 }
 // ---------- joining with a code: #join=ABC234 from a shared link or QR, or typed in ----------
 let joinCode = '', joinMsg = '', joining = false;
@@ -388,7 +473,7 @@ function tRow(t, o) {
     if (showPts(g)) meta.push(pts(t.points));
     if (t.moved && ph !== 'off') meta.push(`<span class="moved">moved ${dur(t.moved)} later</span>`);
     if (ph === 'off') { cls = ' later'; meta.push(`back ${nextOn(t)}`); }
-    else if (ph === 'expired') { tm = hm(t.opens); cls = ' miss'; meta.push(`<span class="late">missed</span>closed at ${hm(t.closes)}`); }
+    else if (ph === 'expired') { tm = hm(t.opens); cls = ' miss'; meta.push(`<span class="late">missed</span> · closed at ${hm(t.closes)}`); }
     else {
       // the left column is when it opens; under the name, when it closes
       const m = minsLeft(t), closes = t.closes && `closes at ${hm(t.closes)}${m > 1440 - mins(ukNow()) ? ' tomorrow' : ''}`;
@@ -408,6 +493,7 @@ function tRow(t, o) {
       : mem ? `<button class="go bx" data-see="${esc(t.id)}" aria-label="Open ${esc(t.name)}"></button>` : '<span class="bx"></span>';
   }
   const sn = subs(t).length, sd = sn && stepsN(t), can = sn && !d && mem && !theirs && ph === 'active', inl = can && !!(fst().stepsOpen || {})[t.id];
+  if (t.launch && !d && mem && ph !== 'off' && t.active) meta.push(launchA(t, 'launchb'));
   if (t.mini && !d && mem && !theirs && ph === 'active' && t.active) meta.push(`<button class="minib" data-mini="${esc(t.id)}" aria-label="Do the two-minute version: ${esc(t.mini)}">2 min</button>`);
   if (can) meta.push(`<button class="stepsb" data-tfold="${esc(t.id)}" aria-expanded="${inl}" aria-label="${sd} of ${sn} steps done: ${inl ? 'hide' : 'show'} them">${LIST}${sd}/${sn}${CHEV}</button>`);
   else if (sn) meta.push(`<span class="stepsn${sd === sn ? ' all' : ''}" aria-label="${sd} of ${sn} steps done">${LIST}${sd}/${sn}</span>`);
@@ -443,7 +529,7 @@ function timeline(ts, o = {}) {
 // running late: move your own timed tasks later, for today only. The database decides what moves (run_late);
 // this mirrors it for the preview: yours, timed, not done, not closed yet, never past midnight.
 let late = 0;   // 0 closed · -1 open · 30, 60 or 120: the move chosen
-const lateCan = ts => ts.filter(t => t.active && !t.removed_at && t.every !== 'week' && t.o0 && hm(t.o0) < hm(t.c0) && onToday(t) && inGroup(t.group_id) && !doneOf(t)
+const lateCan = ts => ts.filter(t => t.active && !t.removed_at && t.o0 && hm(t.o0) < hm(t.c0) && onToday(t) && inGroup(t.group_id) && !doneOf(t)
   && (own(t.group_id) || ownerOf(t)?.id === me()) && mins(hm(t.closes)) > mins(ukNow()) && 1439 - mins(hm(t.c0)) > (t.moved || 0));
 function latePanel(ts) {
   const can = lateCan(ts), by = late > 0 ? late : 0, moved = ts.some(t => t.moved);
@@ -461,20 +547,21 @@ async function runLate(b, m) {
   catch { C.toast('Couldn’t move them. Check your connection.', 2400); b.disabled = false; return; }
   load();
 }
-// yesterday, closed: what was missed, plainly. Nothing can be done about it now: Fresh start puts it behind you.
+// yesterday, closed: what was missed, plainly. Nothing can be done about it now: tapping the line puts it behind you (a fresh start).
 function yday(ts, mineOnly) {
   const y = dayAdd(ukDay(), -1);
   const doneY = t => D.done.find(x => x.task_id === t.id && x.period === y);
   const ownY = t => { const c = D.claims.find(x => x.task_id === t.id && x.period === y), id = c ? c.player_id : t.assigned_to; return id && inGroup(t.group_id, id) ? id : null; };
-  const on = ts.filter(t => t.active && t.every !== 'week' && onDay(t, y) && (t.created_at || '').slice(0, 10) <= y && (!t.removed_at || t.removed_at.slice(0, 10) > y))
+  const on = ts.filter(t => t.active && onDay(t, y) && (t.created_at || '').slice(0, 10) <= y && (!t.removed_at || t.removed_at.slice(0, 10) > y))
     .filter(t => { if (!mineOnly) return true; const d = doneY(t); if (d) return d.player_id === me() || !ownY(t); const o = ownY(t); return !o || o === me(); });
   if (!on.length) return '';
   const miss = on.filter(t => !doneY(t)), day = new Date(y + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
   const names = miss.slice(0, 3).map(t => esc(t.name)).join(', ') + (miss.length > 3 ? ` and ${miss.length - 3} more` : '');
   const fresh = miss.length && fst().fresh === ukDay();
-  return `<div class="yday${miss.length && !fresh ? ' bad' : ''}"><span class="tm">${day}</span>`
+  if (miss.length && !fresh) return `<button class="yday bad" data-fresh="1" aria-label="Yesterday: ${miss.length} missed. Tap to put ${miss.length === 1 ? 'it' : 'them'} behind you"><span class="tm">${day}</span>`
+    + `<span class="bx x" aria-hidden="true">${CROSS}</span><span class="ct"><b>Yesterday: <span class="late">${miss.length} missed</span></b><small>${names} · ${on.length - miss.length} of ${on.length} done</small><small class="fresh">Tap to put ${miss.length === 1 ? 'it' : 'them'} behind you</small></span></button>`;
+  return `<div class="yday"><span class="tm">${day}</span>`
     + (fresh ? `<span class="bx" aria-hidden="true"></span><span class="ct"><b>Fresh start</b><small>Yesterday’s ${miss.length} missed ${miss.length === 1 ? 'is' : 'are'} behind you. Today counts.</small></span>`
-      : miss.length ? `<span class="bx x" aria-hidden="true">${CROSS}</span><span class="ct"><b>Yesterday: <span class="late">${miss.length} missed</span></b><small>${names} · ${on.length - miss.length} of ${on.length} done</small><button class="link fresh" data-fresh="1">Fresh start</button></span>`
       : `<span class="tick me" aria-hidden="true">${TICK}</span><span class="ct"><b>Yesterday: all ${on.length} done</b><small>Nothing missed</small></span>`) + '</div>';
 }
 // the Groups homepage: today across every group you're in, mine and anyone's
@@ -598,7 +685,7 @@ addEventListener('hashchange', () => { if (/^#g=/.test(location.hash)) fromList 
 const dayAdd = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 // a group of one: your streak (days in a row with every daily one done) and this week, a square a day
 function streaks() {
-  const ts = D.tasks.filter(t => t.group_id === gid && t.active && !t.removed_at), daily = ts.filter(t => t.every !== 'week'), weekly = ts.filter(t => t.every === 'week');
+  const daily = D.tasks.filter(t => t.group_id === gid && t.active && !t.removed_at);
   const hist = [...(D.hist || []), ...D.done.filter(d => d.player_id === me())];
   const did = d => new Set(hist.filter(h => h.period === d && daily.some(t => t.id === h.task_id)).map(h => h.task_id)).size;
   const need = d => daily.filter(t => (t.created_at || '').slice(0, 10) <= d && onDay(t, d)).length;   // only what existed that day
@@ -606,13 +693,12 @@ function streaks() {
   const today = ukDay();
   let n = 0, d = full(today) ? today : dayAdd(today, -1);
   for (let k = 0; k < 120; k++, d = dayAdd(d, -1)) { if (!need(d)) continue; if (!full(d)) break; n++; }   // a day with nothing set doesn't break it
-  const mon = monday(), wkPts = D.done.filter(x => x.player_id === me() && tG(x.task_id) === gid && x.period >= mon).reduce((a, x) => a + x.points, 0);
+  const mon = monday();
   const cells = [...'MTWTFSS'].map((l, i) => { const day = dayAdd(mon, i), q = need(day), f = day > today || !q ? 0 : Math.min(1, did(day) / q);
     return `<span class="wd${day === today ? ' now' : ''}${day > today || !q ? ' later' : ''}" aria-label="${new Date(day + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'long', timeZone: 'UTC' })}: ${day > today ? 'to come' : q ? `${Math.min(did(day), q)} of ${q}` : 'nothing set'}"><i style="height:${Math.round(f * 100)}%"></i>${f === 1 ? TICK : ''}</span><small>${l}</small>`; });
-  const wd2 = weekly.filter(t => D.done.some(x => x.task_id === t.id && x.period === mon)).length;
   return `<h2 class="fh">Your streak<span>Every daily ${w1()} done</span></h2>
     <div class="streak"><b>${n}</b><span>day${n === 1 ? '' : 's'} in a row${n ? '' : ' so far'}</span></div>
-    <h2 class="fh">This week<span>${grp(gid)?.points === false ? '' : `${wkPts} point${wkPts === 1 ? '' : 's'}`}${weekly.length ? ` · weekly ${wd2} of ${weekly.length}` : ''}</span></h2>
+    <h2 class="fh">This week<span>${(k => k ? `${k} full day${k === 1 ? '' : 's'}` : '')([0, 1, 2, 3, 4, 5, 6].map(i => dayAdd(mon, i)).filter(d => d <= today && full(d)).length)}</span></h2>
     <div class="wk">${cells.map(c => `<div>${c}</div>`).join('')}</div>`;
 }
 const tG = id => D.tasks.find(t => t.id === id)?.group_id;
@@ -634,7 +720,7 @@ const manageLink = g => !admin() ? '' : `<p class="nick"><button class="link" id
 
 const famClick = async e => {
   const b = e.target.closest('button');
-  if (!b) { const li = e.target.closest('.chore'); if (li) openChore(li.dataset.t); return; }
+  if (!b) { if (e.target.closest('a[href]')) return; const li = e.target.closest('.chore'); if (li) openChore(li.dataset.t); return; }
   if (b.dataset.b) { board = b.dataset.b; return paint(); }
   if (b.dataset.v) { fst().all = b.dataset.v === 'all' ? 1 : 0; C.save(); return paint(); }
   if (b.dataset.gfold) { const m = shut(); if (m[b.dataset.gfold]) delete m[b.dataset.gfold]; else m[b.dataset.gfold] = 1; C.save(); return paint(); }
@@ -656,6 +742,7 @@ const famClick = async e => {
   if (b.dataset.late) { late = +b.dataset.late || 0; return paint(); }
   if (b.id === 'lateGo') return runLate(b, late);
   if (b.id === 'lateBack') return runLate(b, 0);
+  if (b.dataset.rv) return revAct(b);
   if (b.dataset.fresh) { fst().fresh = ukDay(); C.save(); C.toast('Fresh start. Today counts.', 1800); return paint(); }
   // Chores are marked done only on their own page, where the instructions are, so Open goes there.
   if (b.dataset.see) return openChore(b.dataset.see);
@@ -763,12 +850,13 @@ function drawChore() {
   $('chH').textContent = t.name; $('chT').textContent = t.name;
   $('chMore').hidden = !runs(t.group_id) || editing === t.id; chMenu(false);
   const P = showPts(t.group_id);
-  $('ch').innerHTML = (editing === t.id ? '' : `<p class="chmeta"><span>${P ? pts(t.points) + ' · ' : ''}${t.every === 'week' ? 'once a week, Monday to Sunday' : daysText(t.days)}${t.cue ? ', after ' + esc(t.cue) : ''}${t.opens ? ', ' + span(t) + (t.moved ? ` (moved ${dur(t.moved)} later today)` : '') : ''}${t.active ? '' : t.suggested_by ? ' · suggested, waiting for the organiser' : ' · switched off'}</span></p>`) + `
+  $('ch').innerHTML = (editing === t.id ? '' : `<p class="chmeta"><span>${P ? pts(t.points) + ' · ' : ''}${daysText(t.days)}${t.cue ? ', after ' + esc(t.cue) : ''}${t.opens ? ', ' + span(t) + (t.moved ? ` (moved ${dur(t.moved)} later today)` : '') : ''}${t.active ? '' : t.suggested_by ? ' · suggested, waiting for the organiser' : ' · switched off'}</span></p>`) + `
+    ${editing === t.id || !t.launch || t.removed_at ? '' : `<p class="launchp">${launchA(t, 'btn alt sm', l => l.sc ? `Run “${l.name}”` : `Open ${l.name}`)}</p>`}
     ${editing === t.id ? '' : chainHTML(t)}
     ${steps(t)}
     ${subs(t).length && editing !== t.id ? `<h3 class="mgsec">Steps <small>${stepsN(t)} of ${subs(t).length}</small></h3>${stepList(t, 'pg')}` : ''}
     <div class="chcard${d ? ' got' : ''}">${d
-      ? `<span class="av">${av(d.player_id, t.group_id)}</span><span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'} · done by</small><b>${esc(who(d.player_id, t.group_id))}</b><small>${esc(whenLong(d.done_at))}${d.mini ? ' · the two-minute version' : ''}${P ? ' · ' + pts(d.points) : ''}${d.outside ? ', outside its time' : ''}</small></span>`
+      ? `<span class="av">${av(d.player_id, t.group_id)}</span><span class="cw"><small>Today · done by</small><b>${esc(who(d.player_id, t.group_id))}</b><small>${esc(whenLong(d.done_at))}${d.mini ? ' · the two-minute version' : ''}${P ? ' · ' + pts(d.points) : ''}${d.outside ? ', outside its time' : ''}</small></span>`
         + (d.player_id === me() || admin() ? `<button class="btn alt sm undo2" data-undo2="${esc(d.period)}" data-label="Undo">Undo</button>` : '')
       : (() => { const o = ownerOf(t), mine = o?.id === me(), can = member && t.active && (!o || mine) && onToday(t);
           const win = t.opens ? ` between ${hm(t.opens)} and ${hm(t.closes)}` : '';
@@ -776,7 +864,7 @@ function drawChore() {
             : solo(t.group_id) ? (t.opens ? `Open${win}.` : 'Any time today.')
             : !o ? (P ? `First to do it${win} gets ${pts(t.points)}.` : `Anyone can do it${win}.`)
             : mine ? (P ? `It’s yours: ${pts(t.points)} when it’s done${win}.` : `It’s yours${win ? ' to do' + win : ''}.`) : `It’s ${esc(nameIn(o.id, t.group_id))}’s to do.`;
-          return `<span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'}</small><b>${onToday(t) ? 'Not done yet' : 'Not today'}</b><small>${sub}</small></span>` + (can ? `<button class="claim" data-claim2="1">Done</button>` : '')
+          return `<span class="cw"><small>Today</small><b>${onToday(t) ? 'Not done yet' : 'Not today'}</b><small>${sub}</small></span>` + (can ? `<button class="claim" data-claim2="1">Done</button>` : '')
             + (can && t.mini ? `<button class="minic" data-mini2="1"><b>Short on time?</b> Just the two-minute version: ${esc(t.mini)}</button>` : ''); })()}</div>
     ${turnHTML(t, d, member)}
     <h3 class="mgsec">Notes</h3>
@@ -784,23 +872,23 @@ function drawChore() {
     ${d && member ? `<div class="addnote"><textarea class="inp" id="chNote" rows="2" maxlength="280" placeholder="Add a note for the group, e.g. the dog didn’t eat straight away"></textarea><button class="btn sm" id="chAdd">Add note</button></div>` : ''}
     <h3 class="mgsec">Recently</h3>
     ${!hist ? '<p class="chnone">Loading…</p>' : !past.length ? '<p class="chnone">Nothing before this.</p>'
-      : `<ul class="hist">${past.map(h => { return `<li><span class="av">${av(h.player_id, t.group_id)}</span><span class="hw"><b>${esc(who(h.player_id, t.group_id))}</b><small>${esc(t.every === 'week' ? 'Week of ' + dayName(h.period) : dayName(h.period))} · ${esc(clock(new Date(h.done_at)))}${h.mini ? ' · two-minute version' : ''} · ${pts(h.points)}${h.outside ? ', outside its time' : ''}</small>${h.notes.length ? `<ul class="notes sm">${h.notes.map(noteLi).join('')}</ul>` : ''}</span></li>`; }).join('')}</ul>`}`;
+      : `<ul class="hist">${past.map(h => { return `<li><span class="av">${av(h.player_id, t.group_id)}</span><span class="hw"><b>${esc(who(h.player_id, t.group_id))}</b><small>${esc(dayName(h.period))} · ${esc(clock(new Date(h.done_at)))}${h.mini ? ' · two-minute version' : ''}${P ? ' · ' + pts(h.points) : ''}${h.outside ? ', outside its time' : ''}</small>${h.notes.length ? `<ul class="notes sm">${h.notes.map(noteLi).join('')}</ul>` : ''}</span></li>`; }).join('')}</ul>`}`;
 }
 // the chain: the last 30 days (or 12 weeks) as dots, and how many in a row; today's own tick counts as soon as it's made
 function chainHTML(t) {
   if (!chainP) return '';
-  const wk = t.every === 'week', today = ukDay(), born = (t.created_at || '').slice(0, 10), done = new Map(chainP);
+  const today = ukDay(), born = (t.created_at || '').slice(0, 10), done = new Map(chainP);
   D.done.filter(d => d.task_id === t.id).forEach(d => done.set(d.period, !!d.mini));
-  const n = wk ? 12 : 30, per = i => wk ? dayAdd(monday(), -7 * i) : dayAdd(today, -i), cells = [];
+  const n = 30, cells = [];
   for (let i = n - 1; i >= 0; i--) {
-    const p = per(i), on = wk || onDay(t, p), past = wk ? p > born : p > born;   // the day (week) it was made in can't be missed
+    const p = dayAdd(today, -i), on = onDay(t, p), past = p > born;   // the day it was made in can't be missed
     cells.push({ p, k: !on ? 'off' : done.has(p) ? 'on' : i === 0 ? 'now' : past ? 'miss' : 'off', mini: done.get(p) });
   }
   let run = 0;   // counts back from today (or from yesterday while today's still open); days it isn't on don't break it
   for (let i = cells.length - 1; i >= 0; i--) { const c = cells[i]; if (c.k === 'on') run++; else if (c.k === 'off' || c.k === 'now') continue; else break; }
-  const got = cells.filter(c => c.k === 'on').length, of = cells.filter(c => c.k !== 'off').length, unit = wk ? 'week' : 'day';
-  const lab = c => `${wk ? 'Week of ' + dayName(c.p) : dayName(c.p)}: ${{ on: 'done', miss: 'missed', now: 'not done yet', off: 'not on' }[c.k]}`;
-  return `<div class="chain${wk ? ' wk' : ''}"><div class="cdots" role="img" aria-label="${got} of ${of} ${unit}s done in the last ${n} ${unit}s">${cells.map(c => `<i class="${c.k}${c.mini ? ' mini' : ''}" title="${esc(lab(c))}${c.mini ? ' (two-minute version)' : ''}"></i>`).join('')}</div>`
+  const got = cells.filter(c => c.k === 'on').length, of = cells.filter(c => c.k !== 'off').length, unit = 'day';
+  const lab = c => `${dayName(c.p)}: ${{ on: 'done', miss: 'missed', now: 'not done yet', off: 'not on' }[c.k]}`;
+  return `<div class="chain"><div class="cdots" role="img" aria-label="${got} of ${of} ${unit}s done in the last ${n} ${unit}s">${cells.map(c => `<i class="${c.k}${c.mini ? ' mini' : ''}" title="${esc(lab(c))}${c.mini ? ' (two-minute version)' : ''}"></i>`).join('')}</div>`
     + `<p><b>${run ? `${run} ${unit}${run > 1 ? 's' : ''} in a row` : 'Start a chain today'}</b><span>${got} of ${of} in the last ${n} ${unit}s</span></p></div>`;
 }
 function steps(t) {   // the chore's details and standing instructions: everyone reads them; the admin edits them all here
@@ -809,9 +897,10 @@ function steps(t) {   // the chore's details and standing instructions: everyone
     <label class="fld" for="chName">Name</label><input class="inp" id="chName" maxlength="60" value="${esc(t.name)}" autocomplete="off">
     ${showPts(t.group_id) ? `<div class="erow"><span><label class="fld" for="chPts">Points</label><input class="pts" id="chPts" type="number" inputmode="numeric" min="1" max="1000" value="${t.points}"></span>
       </div>` : ''}
-    <span class="fld">Days</span>${dayGrid(t.every === 'week' ? 127 : t.days)}
+    <span class="fld">Days</span>${dayGrid(t.days)}
     <label class="fld" for="chSteps">Instructions</label><textarea class="inp" id="chSteps" rows="4" maxlength="1000" placeholder="Steps or tips, e.g. 1 scoop of food with warm water. Check the water bowl.">${esc(txt)}</textarea>
     <label class="fld" for="chCue">After <small>(optional: something you already do)</small></label><input class="inp" id="chCue" maxlength="66" value="${esc(t.cue || '')}" placeholder="e.g. morning coffee" autocomplete="off">
+    <label class="fld" for="chLaunch">Opens <small>(optional: a link, or the name of a Siri Shortcut)</small></label><input class="inp" id="chLaunch" maxlength="500" value="${esc(t.launch ? (launchOf(t)?.sc ? launchOf(t).name : t.launch) : '')}" placeholder="e.g. an Audible link, or Play audiobook" autocomplete="off" autocapitalize="off" spellcheck="false">
     <label class="fld" for="chMini">Two-minute version <small>(optional: for days you’re short on time)</small></label><input class="inp" id="chMini" maxlength="60" value="${esc(t.mini || '')}" placeholder="e.g. Put on running shoes" autocomplete="off">
     <label class="fld" for="chSubs">Steps</label><textarea class="inp" id="chSubs" rows="3" placeholder="One per line, in order, e.g.\nSteroids\nFood\nWalk">${esc(subs(t).join('\n'))}</textarea>
     <p class="fine">Each can be ticked off on its own. The ${w1(t.group_id)} can still be ticked without them all.</p>
@@ -902,14 +991,22 @@ $('ch').onchange = async e => {
   await load(); openChore(t.id);
 };
 // the habit page's ••• : what you can do with it (Edit, for whoever runs the group)
+const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.5" height="14" rx="1"/><rect x="14" y="5" width="3.5" height="14" rx="1"/></svg>';
 const PEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
 function chMenu(on) {
   const m = $('chMenu'), t = D?.tasks.find(x => x.id === cur);
-  if (on && t) m.innerHTML = `<button class="mi" role="menuitem" data-chedit="1">${PEN}<span>Edit ${esc(w1(t.group_id))}<small>Name, days, time, steps and instructions</small></span></button>`;
+  if (on && t) m.innerHTML = `<button class="mi" role="menuitem" data-chedit="1">${PEN}<span>Edit ${esc(w1(t.group_id))}<small>Name, days, time, steps and instructions</small></span></button>`
+    + (t.suggested_by && !t.active ? '' : `<button class="mi" role="menuitem" data-chpause="1">${PAUSE}<span>${t.active ? `Pause ${esc(w1(t.group_id))}<small>Off Today until you switch it back on</small>` : 'Switch back on<small>Back on Today from now</small>'}</span></button>`);
   m.hidden = !on; $('chMore').setAttribute('aria-expanded', !!on);
 }
 $('chMore').onclick = () => chMenu($('chMenu').hidden);
-$('chMenu').onclick = e => { if (!e.target.closest('[data-chedit]')) return; chMenu(false); editing = cur; drawChore(); $('dChore').querySelector('.dc').scrollTop = 0; $('chName')?.focus(); };
+$('chMenu').onclick = async e => {
+  const pb = e.target.closest('[data-chpause]');
+  if (pb) { const t = D.tasks.find(x => x.id === cur); if (!t) return; chMenu(false); const on = !t.active;
+    try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ active: on }) }); }
+    catch { return C.toast('Couldn’t change it. Check your connection.', 2400); }
+    t.active = on; C.toast(on ? `${t.name} is back on` : `Paused ${t.name}`, 1800); drawChore(); return load(); }
+  if (!e.target.closest('[data-chedit]')) return; chMenu(false); editing = cur; drawChore(); $('dChore').querySelector('.dc').scrollTop = 0; $('chName')?.focus(); };
 $('dChore').addEventListener('pointerdown', e => { if (!$('chMenu').hidden && !e.target.closest('#chMenu,#chMore')) chMenu(false); });
 $('ch').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -931,7 +1028,8 @@ $('ch').onclick = async e => {
     if (!name) return $('chName').focus(); if (!(points >= 1 && points <= 1000)) return $('chPts').focus();
     const w = readWin('ch'); if (!w) return;
     const L = parseLinks($('chLinks').value); if (L.bad) { C.toast(`That link doesn’t look right: ${L.bad}`, 3000); return $('chLinks').focus(); }
-    const ch = { name, points, every, days, instructions, ...w, links: L.links, subtasks: readSubs($('chSubs').value), cue: readCue($('chCue').value), mini: readMini($('chMini').value) };
+    const La = readLaunch($('chLaunch').value); if (La.bad) { C.toast(`What it opens: ${La.bad}.`, 3000); return $('chLaunch').focus(); }
+    const ch = { name, points, every, days, instructions, ...w, links: L.links, subtasks: readSubs($('chSubs').value), cue: readCue($('chCue').value), mini: readMini($('chMini').value), launch: La.v };
     b.disabled = true;
     try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(ch) });
       Object.assign(t, ch); editing = null; C.toast('Saved', 1400); }
@@ -995,7 +1093,7 @@ async function openManage() {
 }
 function drawManage() {
   const g = D.groups.find(x => x.id === gid && !x.owner), sugs = D.tasks.filter(t => t.group_id === gid && t.suggested_by && !t.active && !t.removed_at);
-  const tasks = D.tasks.filter(t => t.group_id === gid && !t.removed_at && !(t.suggested_by && !t.active)).sort((a, b) => (a.every > b.every) - (a.every < b.every) || byOrder(a, b));
+  const tasks = D.tasks.filter(t => t.group_id === gid && !t.removed_at && !(t.suggested_by && !t.active)).sort(byOrder);
   const sw = (attr, on, label) => `<input type="checkbox" class="sw" ${attr} ${on ? 'checked' : ''} aria-label="${esc(label)}">`;
   $('mg').innerHTML = (D.groups.some(x => !x.owner) ? `<div class="tabs" role="group" aria-label="Group">${D.groups.filter(x => !x.owner).map(x => `<button data-mg="${esc(x.id)}" aria-pressed="${x.id === gid}">${esc(x.name)}</button>`).join('')}</div>` : '')
     + `<div class="addrow"><input class="inp" id="mgGName" maxlength="40" placeholder="New group, e.g. Family or Flatmates" autocomplete="off"><button class="btn sm" id="mgGAdd">Add group</button></div>`
@@ -1006,7 +1104,7 @@ function drawManage() {
     <div class="seg" role="group" aria-label="Points"><button data-gpts="1" aria-pressed="${g.points !== false}">Keep score</button><button data-gpts="0" aria-pressed="${g.points === false}">No points</button></div>
     ${sugs.length ? `<h3 class="mgsec">Suggested by members</h3><ul class="mgl">${sugs.map(t => `<li><span class="nm">${esc(t.name)}<small>From ${esc(nameIn(t.suggested_by))} · ${cap(daysText(t.days))}${t.opens ? ' · ' + span({ opens: t.o0, closes: t.c0 }) : ''}</small></span><button class="rm" data-sno="${esc(t.id)}">Decline</button><button class="btn sm" data-sok="${esc(t.id)}">Add it</button></li>`).join('')}</ul>` : ''}
     <h3 class="mgsec">${cap(wN())} in ${esc(g.name)}</h3>
-    <ul class="mgl">${tasks.map(t => `<li class="${t.active ? '' : 'off'}"><span class="nm" data-open="${esc(t.id)}" role="button" tabindex="0">${esc(t.name)}<small>${t.every === 'week' ? 'Once a week' : cap(daysText(t.days))}${t.assigned_to && D.players[t.assigned_to] && inGroup(gid, t.assigned_to) ? ' · ' + esc(D.players[t.assigned_to].name) + '’s' : ''}${t.opens ? ' · ' + span({ opens: t.o0, closes: t.c0 }) : ''}${t.instructions ? ' · has instructions' : ''}${t.links?.length ? ' · links' : ''}${t.active ? '' : ' · switched off'}</small></span>
+    <ul class="mgl">${tasks.map(t => `<li class="${t.active ? '' : 'off'}"><span class="nm" data-open="${esc(t.id)}" role="button" tabindex="0">${esc(t.name)}<small>${cap(daysText(t.days))}${t.assigned_to && D.players[t.assigned_to] && inGroup(gid, t.assigned_to) ? ' · ' + esc(D.players[t.assigned_to].name) + '’s' : ''}${t.opens ? ' · ' + span({ opens: t.o0, closes: t.c0 }) : ''}${t.instructions ? ' · has instructions' : ''}${t.links?.length ? ' · links' : ''}${t.active ? '' : ' · switched off'}</small></span>
       <input class="pts" type="number" inputmode="numeric" min="1" max="1000" value="${t.points}" data-pts="${esc(t.id)}" aria-label="Points for ${esc(t.name)}">
       ${sw(`data-act="${esc(t.id)}"`, t.active, 'Switched on')}<button class="rm" data-del="${esc(t.id)}" data-nm="${esc(t.name)}">Remove</button><p class="why" hidden></p></li>`).join('') || `<li class="note">No ${wN()} yet.</li>`}</ul>
     <div class="addrow"><input class="inp" id="mgTName" maxlength="60" placeholder="New ${w1()}, ${wd()[2]}" autocomplete="off">
@@ -1123,6 +1221,7 @@ function openAdd() {
   $('ad').innerHTML = `<label class="fld" for="adName">What</label><input class="inp" id="adName" maxlength="60" placeholder="e.g. Read 10 pages" autocomplete="off">
     <label class="fld" for="adIn">Where</label><select class="inp" id="adIn">${opts.map(([v, l]) => `<option value="${esc(v)}"${v === pick ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
     <label class="fld" for="adCue">After <small>(optional: something you already do)</small></label><input class="inp" id="adCue" maxlength="66" placeholder="e.g. morning coffee" autocomplete="off">
+    <label class="fld" for="adLaunch">Opens <small>(optional: a link, or the name of a Siri Shortcut)</small></label><input class="inp" id="adLaunch" maxlength="500" placeholder="e.g. an Audible link, or Play audiobook" autocomplete="off" autocapitalize="off" spellcheck="false">
     <label class="fld" for="adMini">Two-minute version <small>(optional: for days you’re short on time)</small></label><input class="inp" id="adMini" maxlength="60" placeholder="e.g. Put on running shoes" autocomplete="off">
     <label class="fld" for="adSubs">Steps <small>(optional)</small></label><textarea class="inp" id="adSubs" rows="2" placeholder="One per line, e.g.\nFill water bottle\nStretch"></textarea>
     <span class="fld">Days</span>${dayGrid()}
@@ -1141,12 +1240,13 @@ async function addGo(b) {
   const name = $('adName').value.trim(); if (!name) return $('adName').focus();
   const w = readWin('ad'); if (!w) return;
   const days = readDays($('ad').querySelector('.dgrid'));
+  const La = readLaunch($('adLaunch').value); if (La.bad) { C.toast(`What it opens: ${La.bad}.`, 3000); return $('adLaunch').focus(); }
   let g = $('adIn').value; const sug = g !== 'new' && !runs(g);
   b.disabled = true;
   try {
     if (g === 'new') g = await C.api('rpc/start_own', { method: 'POST', body: JSON.stringify({ p_name: 'Just me' }) });
     const sort = Math.max(-1, ...D.tasks.filter(t => t.group_id === g).map(t => t.sort || 0)) + 1;
-    await C.api('tasks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: g, name, points: 10, days, ...w, subtasks: readSubs($('adSubs').value), cue: readCue($('adCue').value), mini: readMini($('adMini').value), sort, ...(sug ? { active: false, suggested_by: me() } : {}) }]) });
+    await C.api('tasks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: g, name, points: 10, days, ...w, subtasks: readSubs($('adSubs').value), cue: readCue($('adCue').value), mini: readMini($('adMini').value), launch: La.v, sort, ...(sug ? { active: false, suggested_by: me() } : {}) }]) });
     C.toast(sug ? 'Sent to the organiser' : `Added ${name}`, 2000); $('dAdd').close();
   } catch (e) {
     C.toast(e?.status === 400 ? 'You’ve 5 groups of your own already.' : e?.status === 403 && sug ? 'You’ve 5 suggestions waiting already.' : 'Couldn’t save that. Check your connection.', 2600);

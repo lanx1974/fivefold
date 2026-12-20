@@ -67,8 +67,8 @@ On the Puzzles page, under the list and below "New puzzles in…", a rounded **�
 
 From the principles in `CLAUDE.md` (Atomic Habits, Thinking, Fast and Slow):
 - **After… cues.** A habit can hang off something you already do: "After (optional)" in the Add sheet and in Edit (`tasks.cue`, 1–60 characters, stored without the word "after"). With no clock time the row's left column says **after** and the cue sits under the name; with a time it adds "after …". The habit page's schedule line says it too.
-- **Missed yesterday · today counts.** A daily habit that was on yesterday, existed then and wasn't done gets a quiet grey line on today's row, never red. Fresh start hides it.
-- **The chain.** The habit page shows the last 30 days (12 weeks for weekly ones) as dots: done, missed (an outline), not on that day (small), today still open (a blue outline), plus "N days in a row" and "x of y in the last 30 days". Days it isn't on don't break a run, today counts as soon as it's ticked, and the day it was made can't be missed. In a shared group it's the group's chain.
+- **Missed yesterday · today counts.** A daily habit that was on yesterday, existed then and wasn't done gets a quiet grey line on today's row, never red. Tapping yesterday's line (a fresh start) hides it.
+- **The chain.** The habit page shows the last 30 days as dots: done, missed (an outline), not on that day (small), today still open (a blue outline), plus "N days in a row" and "x of y in the last 30 days". Days it isn't on don't break a run, today counts as soon as it's ticked, and the day it was made can't be missed. In a shared group it's the group's chain.
 - **All done for today.** The moment your own tick clears the last thing on Today, a sheet: a tick, "All done for today", how many, and what's first tomorrow (its time or cue). Once a day (`allDone` on the phone).
 
 ### The two-minute version (v84)
@@ -83,9 +83,28 @@ From Atomic Habits' two-minute rule: a habit can have a scaled-down version for 
 
 Nothing shows a drag grip. Anything that can be reordered (a group's untimed habits on its own page, for whoever runs it; steps on the habit page, likewise; and your own order of the sections in By group) is moved by pressing and holding it for a moment (about 0.4 s, `LD.HOLD` in `src/tasks/game.js`). It settles slightly while held, then lifts with a shadow and a short buzz; drag it and let go. Moving the finger more than a few pixels before then is a scroll, a quick tap keeps its usual job, and the click that follows letting go is swallowed. Only the tile's body takes the hold, never its tick box, its buttons (2 min, steps, Undo), the › link or a step's tick square, so ticking and opening never clash with moving. One engine, `holdToMove(root, {pick, start, drop})`, drives all three; draggable items carry `data-drag` (`t` tile, `s` step, `g` group section).
 
+### Your week (v86)
+
+On Sunday, and on Monday for anyone who missed it, Today can open with a **Your week** card for the groups you run (your own, or the shared ones if you're the admin). It looks at the last 14 days of ticks (`reviewHTML`, `revFind` in `src/tasks/game.js`) and shows up to two things, only when there's something worth saying:
+- **Slipped most**: the habit missed on the largest share of its days in the last 7 (at least 2 misses out of at least 3 days, made before those days). **Change it** opens its editor, **Pause it** switches it off, **Keep it** puts the question away.
+- **When you actually do it**: a timed habit (not overnight) ticked at least 4 times in 14 days, mostly outside its window, gets an offer to move the window, same length, centred on the middle tick time and rounded to 15 minutes. **Move to 07:30–08:30** saves it; **Not now** puts it away.
+Each part, once answered, stays away until next Sunday (`gstate.rev`, on this phone). The card fetches the ticks once a review day; nothing is computed on the server.
+
+### Pause (v86)
+
+A habit's ••• menu (for whoever runs the group) has **Pause** (switch it off: it leaves Today and the reminders) and, on a paused one, **Switch back on**. Paused habits wait under **Paused**, faded, at the foot of their group's page for whoever runs it, so a group of one's owner can always get them back. (Admins can still switch them in Manage too.)
+
+### Open an app or page from a tile (v86)
+
+A habit can carry one thing to open (`tasks.launch`), set in **Opens** when adding or editing it: an `https://` link (an Audible book, an Apple Music or Spotify playlist, a YouTube video, any page; iOS opens the app itself through its universal link when it's installed) or the name of a Siri Shortcut, saved as `shortcuts://run-shortcut?name=…`. Nothing else is accepted, here or in the database (`tasks_launch`): no `http:`, `javascript:` or other app schemes.
+- On Today it's a small pill in the row's meta line, beside **2 min** (`.launchb`), shown while the habit is on today and not done. It's a link with its own tap: it never opens the habit page, ticks it or starts a press-and-hold. On the habit page it's a button under the schedule ("Open Audible", "Run "Play audiobook"").
+- Icons are our own generic ones picked by the link's site (music for Apple Music and Spotify, headphones for Audible and Podcasts, play for YouTube and the BBC, a bolt for a Shortcut, an arrow for anything else). Nothing is fetched to draw them, so no outside service learns which sites people use. No brand logos.
+- Opening it doesn't tick the habit, and doesn't ask to afterwards: the tick box is right there.
+- Not done (on purpose, for now): app schemes like `music://` (iOS handles them unevenly from a Home Screen web app; the https link does the same job), fetched favicons.
+
 ### The guide (v85)
 
-`games/guide/` (source `src/guide/`) is a step-by-step tutorial with a small, working, pretend-data demo in each topic: try a tick, fold a group, see a chain. It opens from **Guide** in every page's ••• menu, remembers which topics you've seen (`gstate('guide').seen`), and takes deep links such as `games/guide/#steps`. Topics, in order (`CH` in `src/guide/game.js`): `start`, `puzzles`, `board`, `today`, `make`, `steps`, `bad`, `chain`, `together`, `end`, `menu`, `why`. **Keep it current:** when a feature is added, changed or removed, change its topic in the same commit (see "The guide" in `CLAUDE.md`), and its test in `t88`.
+`games/guide/` (source `src/guide/`) is a step-by-step tutorial with a small, working, pretend-data demo in each topic: try a tick, fold a group, see a chain. It opens from **Guide** in every page's ••• menu, remembers which topics you've seen (`gstate('guide').seen`), and takes deep links such as `games/guide/#steps`. Topics, in order (`CH` in `src/guide/game.js`): `start`, `puzzles`, `board`, `today`, `make`, `launch`, `steps`, `bad`, `chain`, `week`, `together`, `end`, `menu`, `why`. **Keep it current:** when a feature is added, changed or removed, change its topic in the same commit (see "The guide" in `CLAUDE.md`), and its test in `t88`.
 
 ### Page bars inside full pages (v81)
 
@@ -120,7 +139,7 @@ For a player in a group, the app opens on a front page with two tiles: **Puzzles
 
 **Running late.** On the now line, **Running late?** moves your own timed tasks later (+30 min, +1 hour or +2 hours) for today only, with a preview first. Yours means in your own group, or claimed by or assigned to you. Only ones not done and not yet closed move, so a miss stays a miss; a window never runs past midnight and overnight ones don't move. **Put today's times back** undoes it. The database does the moving (`run_late`, `task_shift`), scores by the moved window, and reminds at the moved time. Moved rows say "moved 1 h later".
 
-**Fresh start.** Under yesterday's misses, **Fresh start** puts them behind you for the rest of today ("Today counts"), on this phone. Nothing is deleted.
+**Fresh start.** Tap yesterday's line ("Yesterday: 2 missed … Tap to put them behind you") and the misses are behind you for the rest of today ("Fresh start … Today counts"), on this phone. Nothing is deleted. Until v86 this was a separate Fresh start button under the line; the line itself is the button now.
 
 **Points on or off.** In Manage, **Keep score** or **No points** per shared group. With no points, rows, the task page, toasts, the scoreboard and reminders don't mention them. Groups of one never show points. Reminders only show once you have a timed task.
 
@@ -134,11 +153,11 @@ For a player in a group, the app opens on a front page with two tiles: **Puzzles
 
 **Reminders.** In **Settings** (from **•••** on Groups), **Turn on** asks the phone for permission and sends a notification when a timed task opens, to each member who could do it and hasn't, once per task per day. Tasks with no time window don't remind. **Send a test** (once reminders are on) sends one to each of your phones now, at most every 30 seconds (`push_test`); the function reports each push service's answer, kept in `net._http_response`, for checking delivery. On iPhone this needs iOS 16.4 or later and the app added to the Home Screen and opened from there; in Safari it says so. How it works: the phone's push address is saved with `push_on` (only for real push services: Apple, Google, Mozilla, Microsoft). Every 5 minutes the database (pg_cron) runs `private.push_run`, which finds what's just opened (`private.push_due`) and posts those messages to the `push` function (`supabase/functions/push/`), which encrypts each one for its phone (RFC 8291) and signs the request (VAPID, RFC 8292) with no libraries, and reports push addresses that have gone so the next run forgets them. The function only accepts calls carrying the shared secret, kept in the database vault (`push_cron`) and the function's secrets (`PUSH_CRON`); its signing key is the `VAPID_JWK` secret, and the matching public key is in `src/tasks/game.js`. Deploy the function with `supabase functions deploy push --no-verify-jwt`.
 
-**Days.** Each task has a 7-day grid (M Tu W Th F Sa Su), all on unless you switch some off: weekdays, weekends, or just bin day. It replaces Daily and Weekly. On its other days a task sits under **Not today** at the foot of the list, greyed, saying when it's back; it can't be done or claimed, the database refuses it (`days`, one bit a day, and `task_today`), and it isn't counted in "x of n done". A streak only counts the days each task is on. Set the days when adding a task, or with its Edit button. Old weekly tasks still work, but new ones can't be made.
+**Days.** Each task has a 7-day grid (M Tu W Th F Sa Su), all on unless you switch some off: weekdays, weekends, or just bin day. It replaces Daily and Weekly. On its other days a task sits under **Not today** at the foot of the list, greyed, saying when it's back; it can't be done or claimed, the database refuses it (`days`, one bit a day, and `task_today`), and it isn't counted in "x of n done". A streak only counts the days each task is on. Set the days when adding a task, or with its Edit button. Weekly tasks were retired in v86 (none were in use): every task is daily on its chosen days, and the database only accepts `every = 'day'` (`tasks_every`).
 
 **What a group calls them.** Each group picks its word in Manage: **Tasks** (the default), Chores, Jobs, Habits or Routines. The whole group's pages follow ("Add a habit", "3 of 4 habits left"); pages that cover every group say "to do".
 
-**A group of one.** Someone on their own (a group with just them in it, for accountability) doesn't get Mine/Everyone, whose turn, the scoreboard or a name in the group. Instead: **Your streak** (days in a row with every daily one done; a day with nothing set doesn't break it, and today only counts once it's finished) and **This week**, a square a day that fills as you go, with the week's points. Add someone and it turns back into a shared group.
+**A group of one.** Someone on their own (a group with just them in it, for accountability) doesn't get Mine/Everyone, whose turn, the scoreboard or a name in the group. Instead: **Your streak** (days in a row with every daily one done; a day with nothing set doesn't break it, and today only counts once it's finished) and **This week**, a square a day that fills as you go, with how many full days so far (no points: on your own they mean nothing, v86). Add someone and it turns back into a shared group.
 
 **Joining.** In Manage, each group has an invite: a 6-character code (no I, O, 0 or 1) that lasts 14 days, a QR code to scan with the phone camera, and **Share invite**, which sends a link (`games/tasks/#join=CODE`). Opening the link on a phone asks for a player name if it hasn't one, then joins the group. The code can also be typed in at Settings → Join a group, or **Join a group** in the **•••** menu on Today. **New code** stops the old one working. The database checks the code (`join_group`) and stops a phone after 10 wrong codes in an hour. The admin can still add people with the switches.
 
@@ -151,10 +170,9 @@ Nobody outside a group sees the page, the chores or the scores. The database enf
 
 ## Planned features
 Not built yet; agreed ideas to come back to.
-- **Launch an app or page from a habit's tile.** A habit can carry a link that opens something when you tap the tile's
-  launch target: a web page (shown with that site's favicon), an app through its link (e.g. `music://` for Apple Music,
-  an Audible link for an audiobook), or a Siri Shortcut (`shortcuts://run-shortcut?name=…`). Example: "Play audiobook"
-  opens Audible straight from Today. To decide when it's built: where the launch target sits on the tile so it doesn't
-  clash with ticking, opening the habit or long-press to drag; which app links iOS allows from a Home Screen web app;
-  favicons fetched without leaking which sites people use (e.g. a cached icon service, or a small set of known apps
-  with bundled icons); and whether opening the link should offer to tick the habit afterwards.
+- **"What you're becoming"** (on hold): an optional identity line per group ("Someone who looks after their health · 42 days").
+- **One-off tasks and an inbox** (decided against for now): it would turn Groups into a general to-do app.
+- **Shared groups anyone can make, more than one organiser** (parked until people outside the first circle use it).
+- **Leaderboard anti-abuse** (parked while the players know each other). **Paywall** (parked).
+- **Puzzles past 9 March 2027** (not urgent yet): Four, Search and Logic start again from the top after that.
+- Launching from a tile is built (v86, above); later, maybe app schemes such as `music://` once tested on a phone.

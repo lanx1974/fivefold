@@ -38,16 +38,26 @@ const CH = [
       <ul class="pts"><li>The red line is <b>now</b>. Above it is what's done or missed; below it is what's left.</li>
       <li>The left column is when each one opens; under its name, when it closes. In its last hour that turns red.</li>
       <li>Faded with a dashed box: not open yet. <b>By bed</b>: any time before midnight.</li>
-      <li>Tap the box to tick it off. Tap the name for its page: instructions, notes, history. Made a mistake? <b>Undo</b>.</li></ul>`,
+      <li>Tap the box to tick it off. Tap the name for its page: instructions, notes, history. Made a mistake? <b>Undo</b>.</li>
+      <li>At the top, <b>yesterday</b>: what was missed. Tap that line to put it behind you and start today fresh.</li></ul>`,
     demo: el => demoToday(el) },
 
   { id: 'make', t: 'Making a habit', s: 'The + button, cues and times',
     h: `<p>Tap the blue <b>+</b>. Your first one starts a group just for you (<b>Just me</b>): nobody else sees it. In a shared group, + suggests one to whoever runs it.</p>
       <ul class="pts"><li><b>After</b>: tie it to something you already do, "after morning coffee". A cue beats a vague intention.</li>
       <li><b>Days</b> and an optional <b>time window</b>, when it opens and closes.</li>
-      <li><b>Two-minute version</b> and <b>Steps</b>: see the next topics.</li></ul>
-      <p>Change any of it later from the habit's page: <b>•••</b> › Edit. On a group's own page, whoever runs it can press and hold a habit with no set time, then drag it into a new order. A quick tap still opens it, and its tick box is never part of the hold.</p>`,
+      <li><b>Opens</b>: a link, or a Siri Shortcut, to open straight from the habit. See the next topic.</li>
+      <li><b>Two-minute version</b> and <b>Steps</b>: see the topics after that.</li></ul>
+      <p>Change any of it later from the habit's page: <b>•••</b> › Edit. Not the right time for one? <b>•••</b> › <b>Pause</b> takes it off Today; it waits under <b>Paused</b> on its group's page until you switch it back on. On a group's own page, whoever runs it can press and hold a habit with no set time, then drag it into a new order. A quick tap still opens it, and its tick box is never part of the hold.</p>`,
     demo: el => demoMake(el) },
+
+  { id: 'launch', t: 'Open an app from a habit', s: 'Audiobook, music or a Shortcut in one tap',
+    h: `<p>A habit can open the thing you do it with. In <b>Opens</b> (when adding it, or Edit), paste a link or type the name of a Siri Shortcut.</p>
+      <ul class="pts"><li><b>A link</b>: an Audible book, an Apple Music or Spotify playlist, a YouTube video, any web page. If the app is on your phone, iPhone usually opens the app itself.</li>
+      <li><b>A Shortcut</b>: type its name exactly, e.g. "Play audiobook". It runs from the Shortcuts app, so it can do almost anything.</li>
+      <li>On Today it's a small pill by the habit's name (Audible, Music, Run…); on its page, a button. Tapping it opens the app; it doesn't tick the habit, so tick the box when you're done.</li>
+      <li>Only <b>https://</b> links and Shortcuts work. The little icons are built in, so nothing is looked up about the sites you use.</li></ul>`,
+    demo: el => demoLaunch(el) },
 
   { id: 'steps', t: 'Steps: habit stacking', s: 'A routine as a checklist',
     h: `<p>Give a habit <b>Steps</b> (up to 12) and it becomes a routine: Morning routine › water, stretch, shower.</p>
@@ -61,14 +71,20 @@ const CH = [
     h: `<p>Habits stick because you keep showing up, not because every day is a big one.</p>
       <ul class="pts"><li><b>2 min</b>: if a habit has a two-minute version ("put on running shoes"), tap it on a short day. It counts as done and keeps your chain, marked as the small version, with no points.</li>
       <li><b>Missed yesterday · today counts</b>: a quiet reminder that one miss is fine, two starts a new habit.</li>
-      <li><b>Fresh start</b> (on yesterday's line) puts yesterday's misses behind you.</li>
+      <li><b>Yesterday's line</b>: tap it to put yesterday's misses behind you. Today counts.</li>
       <li><b>Running late?</b> (on the now line) moves today's timed ones later, for today only.</li></ul>`,
     demo: el => demoBad(el) },
 
   { id: 'chain', t: 'The chain', s: 'See your streak build',
-    h: `<p>Each habit's page shows the last 30 days as dots (12 weeks for weekly ones): <b>filled</b> done, <b>lighter</b> the two-minute version, <b>outlined</b> missed, <b>small</b> not one of its days, and today with a blue outline until it's done.</p>
+    h: `<p>Each habit's page shows the last 30 days as dots: <b>filled</b> done, <b>lighter</b> the two-minute version, <b>outlined</b> missed, <b>small</b> not one of its days, and today with a blue outline until it's done.</p>
       <p>Above them: how many in a row. Days it isn't on don't break a run, and today counts the moment you tick it.</p>`,
     demo: el => demoChain(el) },
+
+  { id: 'week', t: 'Your week', s: 'A short review on Sunday',
+    h: `<p>On Sunday (and Monday, if you missed it) a <b>Your week</b> card can appear at the top of Today, for the groups you run. It only shows when there's something worth a look, and each part goes away for the week once you answer it.</p>
+      <ul class="pts"><li><b>Slipped most</b>: the habit you missed most in the last 7 days. <b>Change it</b> (make it smaller, fewer days, a different time), <b>Pause it</b>, or <b>Keep it</b>.</li>
+      <li><b>When you actually do it</b>: if you keep ticking a habit outside its time, it offers to move the window to when you really do it. Plans are guesses; your ticks are the facts.</li></ul>`,
+    demo: el => demoWeek(el) },
 
   { id: 'together', t: 'Groups with others', s: 'Chores, turns and points together',
     h: `<ul class="pts"><li>Join with an invite code: <b>•••</b> › Join a group.</li>
@@ -97,7 +113,8 @@ const CH = [
     h: `<ul class="pts"><li><b>Make it obvious</b>: a time window or an "after…" cue tells you when.</li>
       <li><b>Make it easy</b>: the two-minute version means a bad day doesn't break you.</li>
       <li><b>Make it satisfying</b>: ticks, the chain and All done for today reward you now, not someday.</li>
-      <li><b>Never miss twice</b>: one miss is forgiven; Fresh start lets you begin again.</li>
+      <li><b>Never miss twice</b>: one miss is forgiven; tap yesterday's line and begin again.</li>
+      <li><b>Plan from what you really do</b>: the Sunday review moves times to when you actually do things, and lets go of what isn't working.</li>
       <li><b>Every tick is a vote</b> for the person you're becoming.</li></ul>
       <p class="lede">That's the tour. You can come back any time from <b>•••</b> › Guide.</p>` },
 ];
@@ -156,9 +173,35 @@ function demoBad(el) {
     el.innerHTML = `<span class="cap">Try it</span><ul class="drows">${row({ tm: 'by bed', n: 'Run', sub, done: state !== 'open', mini: state === 'mini', act: state === 'open' ? '<button class="act" data-mini="1">2 min</button>' : '' }, 0)}</ul>`
       + `<div class="dchain" style="grid-template-columns:repeat(7,1fr);max-width:220px;margin-top:8px">${['on', 'on', 'on', 'miss', 'on', 'on'].map(k => `<button class="${k}" tabindex="-1" aria-hidden="true"></button>`).join('')}<button class="${state === 'open' ? 'miss' : state === 'mini' ? 'on mini' : 'on'}" tabindex="-1" aria-hidden="true"></button></div>`
       + `<p class="hint">${state === 'mini' ? 'Done the small way: the chain holds, no points.' : state === 'done' ? 'Done in full.' : 'Short on time? Tap 2 min. Or tick the box for the full run.'}</p>`
-      + (state === 'open' && !fresh ? `<button class="link" data-fresh="1">Fresh start</button>` : '');
+      + (fresh ? '<p class="dyd"><b>Fresh start</b><small>Yesterday’s miss is behind you. Today counts.</small></p>'
+        : `<button class="dyd bad" data-fresh="1"><b>Yesterday: <span class="late">1 missed</span></b><small>Run · 2 of 3 done</small><small class="fresh">Tap to put it behind you</small></button>`);
   };
   el.onclick = e => { if (e.target.closest('[data-mini]')) state = 'mini'; else if (e.target.closest('[data-r]')) state = state === 'open' ? 'done' : 'open'; else if (e.target.closest('[data-fresh]')) fresh = true; else return; draw(); };
+  draw();
+}
+function demoLaunch(el) {
+  let tapped = '';
+  const L = [['Music', '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>', 'Evening music', 'Apple Music'],
+    ['Audible', '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>', 'Listen to my book', 'Audible'],
+    ['Run', '<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>', 'Wind down', 'the Shortcut “Bedtime”']];
+  const draw = () => {
+    el.innerHTML = `<span class="cap">Try it</span><ul class="drows">${L.map((x, i) => row({ tm: 'by bed', n: x[2], sub: [`<button class="dlaunch" data-l="${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${x[1]}</svg>${x[0]}</button>`] }, i)).join('')}</ul>`
+      + `<p class="hint">${tapped ? `This would open ${tapped}. Come back and tick the box when you’re done.` : 'Tap a pill. (Pretend: nothing opens here.)'}</p>`;
+  };
+  el.onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; e.stopPropagation(); tapped = L[+b.dataset.l][3]; draw(); };
+  draw();
+}
+function demoWeek(el) {
+  let slip = 'ask', move = 'ask';
+  const draw = () => {
+    const parts = [slip === 'ask' ? `<div class="rvp"><p><b>Evening run</b> slipped most: missed 4 of 6 days. Make it easier, or put it down for now?</p><div class="rva"><button class="btn sm" data-w="change">Change it</button><button class="btn alt sm" data-w="pause">Pause it</button><button class="link" data-w="keep">Keep it</button></div></div>`
+        : `<p class="hint">${{ change: 'Its edit page would open: try fewer days, a two-minute version or another time.', pause: 'Paused: off Today, waiting under Paused on its group’s page.', keep: 'Kept. Never miss twice.' }[slip]}</p>`,
+      move === 'ask' ? `<div class="rvp"><p>You usually do <b>Stretch</b> around 07:50, outside its 06:30–07:30. Move it to when you actually do it?</p><div class="rva"><button class="btn sm" data-w="move">Move to 07:30–08:30</button><button class="link" data-w="no">Not now</button></div></div>`
+        : `<p class="hint">${move === 'move' ? 'Moved: Stretch is now 07:30–08:30.' : 'Left as it is.'}</p>`];
+    el.innerHTML = `<span class="cap">Try it</span><section class="dreview"><h4>Your week<small>Sunday review</small></h4>${parts.join('')}</section>`;
+  };
+  el.onclick = e => { const b = e.target.closest('[data-w]'); if (!b) return; const k = b.dataset.w;
+    if (['change', 'pause', 'keep'].includes(k)) slip = k; else move = k; draw(); };
   draw();
 }
 function demoChain(el) {
