@@ -5,7 +5,7 @@
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 68,
+  version: 69,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
