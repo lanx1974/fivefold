@@ -1,7 +1,7 @@
 // Offline support for the whole suite: the hub and every game.
 // Pages are fetched fresh from the network first (so updates arrive on the next launch) and fall back to the
-// saved copy when offline. build.js sets VERSION from src/shared/suite.js; a new version clears the old cache.
-const VERSION = 'fivefold-v86';
+// saved copy when offline, when the server errors or when it's too slow. build.js sets VERSION from src/shared/suite.js; a new version clears the old cache.
+const VERSION = 'fivefold-v87';
 const PAGES = ['./', 'games/fivefold/', 'games/groups/', 'games/search/', 'games/logic/', 'games/path/', 'games/tasks/', 'games/guide/'];
 const FILES = [...PAGES, 'games/fivefold/defs.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'fonts/inter-normal.woff2', 'fonts/newsreader-normal.woff2', 'fonts/newsreader-italic.woff2'];
@@ -18,11 +18,21 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;   // leaderboard and sign-in requests go straight to the network, never cached
   const page = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
   if (page) {
-    const key = pageKey(url);
-    e.respondWith(fetch(req, { cache: 'no-store' }).then(res => {
+    // The saved copy is used when the network fails, when the server answers with an error (GitHub Pages has bad days:
+    // its 5xx page must never replace the app), or when no answer comes within 6 seconds. A late answer is still saved
+    // for next time. With no saved copy, whatever the network gives is shown.
+    const key = pageKey(url), saved = () => caches.match(key).then(hit => hit || caches.match(new URL('./', self.registration.scope).href));
+    const net = fetch(req, { cache: 'no-store' }).then(res => {
       if (res.ok && !res.redirected) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(key, copy)); }
       return res;
-    }).catch(() => caches.match(key).then(hit => hit || caches.match(new URL('./', self.registration.scope).href))));
+    });
+    e.respondWith(new Promise(done => {
+      let sent = false; const give = r => { if (!sent && r) { sent = true; done(r); } };
+      const slow = setTimeout(() => saved().then(give), 6000);
+      net.then(res => res.status >= 500 ? saved().then(hit => give(hit || res)) : give(res))
+        .catch(() => saved().then(hit => give(hit || Response.error())))
+        .finally(() => clearTimeout(slow));
+    }));
     return;
   }
   e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {

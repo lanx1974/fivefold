@@ -31,6 +31,16 @@ What works (v72), `fitScreen()` in `src/shared/core.js`:
 Rule from this: on iOS 26 Home Screen apps, don't trust `innerHeight` at launch and don't rely on
 `position: fixed` reaching the screen's edges.
 
+## Solved: GitHub's "We're having a really bad day" page inside the app (v87)
+
+Symptom: the Home Screen app showed GitHub's unicorn error page instead of the app.
+Cause: GitHub Pages briefly answered with a 5xx error page. The service worker fetched pages network-first and
+only fell back to its saved copy when the network threw, so an error *answer* went straight to the screen.
+Fix (`sw.js`): pages fall back to the saved copy on a network failure, on any 5xx answer, or when no answer comes
+within 6 s (a late answer is still saved for next time). Only a phone with nothing saved yet can see GitHub's page.
+Test: t91 with `badserver.py` in the scratchpad (a local server switched to 503 or a 15 s hang); it fails on v86.
+Rule: never let a server error replace a page we already have saved.
+
 ## The guide: keep it current with every feature change
 
 `src/guide/game.js` (served at `games/guide/`, linked from Guide in the ••• menu) teaches the whole app, one topic per
