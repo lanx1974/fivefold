@@ -30,3 +30,32 @@ What works (v72), `fitScreen()` in `src/shared/core.js`:
 
 Rule from this: on iOS 26 Home Screen apps, don't trust `innerHeight` at launch and don't rely on
 `position: fixed` reaching the screen's edges.
+
+## Product principles for Groups (the habit and task side)
+
+Summarised in our own words from three books the user pointed to, to guide design choices. Not quotes.
+
+**Atomic Habits (James Clear)**
+- Four laws: make it obvious (cue), attractive (craving), easy (response), satisfying (reward). Inverse to break a habit.
+- Implementation intentions: "I will [habit] at [time] in [place]". Habit stacking: "After [current habit], I will [new habit]".
+  Our time windows and Steps already follow this.
+- Two-minute rule: scale a habit down to a version that takes two minutes; showing up matters more than the size.
+- Never miss twice: one miss is an accident, two starts a new pattern. Our Fresh start fits; avoid guilt and red overload.
+- Habit tracking ("don't break the chain") is itself satisfying; immediate reward beats delayed reward.
+- Identity: each repetition is a vote for the kind of person you want to be. Systems over goals.
+- Reduce friction for good habits, add it for bad ones; environment design beats willpower.
+
+**Getting Things Done (David Allen)**
+- Capture everything into a trusted inbox so the mind is free; then clarify: is it actionable? What's the next action?
+- Two-minute rule (GTD's): if it takes under two minutes, do it now.
+- Organise by context (where or with what you can do it), plus projects, waiting-for, someday/maybe.
+- Weekly review keeps the system trusted: empty inboxes, look at every list, decide next actions.
+- Next actions are concrete physical steps, not vague outcomes.
+
+**Thinking, Fast and Slow (Daniel Kahneman)**
+- System 1 (fast, automatic) runs most of life; System 2 (slow, effortful) is lazy and tires. Design for System 1:
+  defaults, cognitive ease, few choices, clear single next thing.
+- Planning fallacy: people underestimate how long things take; use real past data (the outside view).
+- Loss aversion: losses loom about twice as large as gains (streaks use this; handle a broken streak kindly).
+- Peak-end rule: an experience is remembered by its peak and its end; make finishing the day feel good.
+- Anchoring, framing and defaults strongly steer choices; what's shown first matters.
