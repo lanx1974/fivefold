@@ -520,20 +520,22 @@ function boot(data) {
   else if (G.id && !gstate(G.id).seenHelp && G.help) { gstate(G.id).seenHelp = 1; save(); later(G.help, 250); }
   else if (G.resume) later(G.resume, 350);
 }
-// On an iPhone Home Screen app, iOS can hand the page a window one status bar shorter than the screen,
-// leaving an empty band at the bottom. The app owns the whole screen there, so stretch the page to it.
+// On an iPhone Home Screen app, iOS 26 can hand the page a window one status bar shorter than the screen
+// (WebKit bug 301994), leaving an empty band at the bottom. Anything position:fixed is clipped to that short
+// window, so stretching the pinned page doesn't help: instead the page stops being pinned and is laid out at
+// the screen's full height as ordinary content, which iOS does draw there.
 function fitScreen() {
   if (!isStandalone() || !/iPhone|iPad|iPod/.test(navigator.userAgent)) return;
   const tall = innerHeight > innerWidth ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-  const gap = Math.round(tall - innerHeight);
+  const gap = Math.round(tall - innerHeight), h = document.documentElement;
   const fit = gap > 0 && gap < 120;   // under 120: never stretch under a keyboard
-  document.body.style.bottom = fit ? -gap + 'px' : '';
-  document.documentElement.style.setProperty('--fit', fit ? gap + 'px' : '0px');   // for things pinned to the screen's bottom
+  h.classList.toggle('fit', fit); h.style.setProperty('--appH', fit ? tall + 'px' : '100%');
+  if (fit && scrollY) scrollTo(0, 0);
 }
 
 function start(game) {
   G = game;
-  fitScreen(); addEventListener('resize', fitScreen); addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
+  fitScreen(); addEventListener('resize', fitScreen); addEventListener('scroll', () => { if (scrollY && document.documentElement.classList.contains('fit')) scrollTo(0, 0); }); addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
   buildMenu();
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => store);

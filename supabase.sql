@@ -487,6 +487,59 @@ create policy "claim a chore"              on public.task_claims for insert to a
               and (private.is_admin() or (player_id = auth.uid() and private.task_owner(task_id, period) is null)));
 create policy "hand back a claim"          on public.task_claims for delete to authenticated using (player_id = auth.uid() or (private.is_admin() and private.shared(private.task_group(task_id))));
 
+-- steps inside a task ("Morning routine": steroids, food, walk), for habit stacking. Each can be ticked on its own
+-- and a day can be left part-done; the task itself is still ticked on its own, with or without every step.
+create or replace function private.subtasks_ok(a text[]) returns boolean language sql immutable as $$
+  select cardinality(a) between 1 and 12 and array_ndims(a) = 1
+     and not exists (select 1 from unnest(a) s where s is null or char_length(trim(s)) not between 1 and 60 or s <> trim(s))
+     and (select count(distinct s) from unnest(a) s) = cardinality(a) $$;
+grant execute on function private.subtasks_ok(text[]) to authenticated;
+alter table public.tasks add column if not exists subtasks text[];
+alter table public.tasks drop constraint if exists tasks_subtasks;
+alter table public.tasks add constraint tasks_subtasks check (subtasks is null or private.subtasks_ok(subtasks));
+-- one row per step ticked, per day (or week); kept by the step's words, so reordering the steps keeps today's ticks
+create table if not exists public.task_steps (
+  task_id uuid not null references public.tasks(id) on delete cascade,
+  period date not null,
+  step text not null,
+  player_id uuid not null references public.players(id) on delete cascade on update cascade,
+  done_at timestamptz not null default now(),
+  primary key (task_id, period, step)
+);
+create index if not exists task_steps_player on public.task_steps (player_id);
+-- a live task with this step, on today
+create or replace function private.step_ok(t uuid, s text) returns boolean
+  language sql stable security definer set search_path = public
+  as $$ select exists (select 1 from public.tasks where id = t and active and removed_at is null and s = any(subtasks)) and private.task_today(t) $$;
+revoke all on function private.step_ok(uuid, text) from public, anon;
+grant execute on function private.step_ok(uuid, text) to authenticated;
+create or replace function private.task_step_fill() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  new.player_id := auth.uid();
+  new.period := private.task_period(new.task_id);
+  new.done_at := now();
+  return new;
+end $$;
+revoke all on function private.task_step_fill() from public, anon, authenticated;
+drop trigger if exists task_step_fill on public.task_steps;
+create trigger task_step_fill before insert on public.task_steps for each row execute function private.task_step_fill();
+revoke all on public.task_steps from anon, authenticated;
+grant select, delete on public.task_steps to authenticated;
+grant insert (task_id, step) on public.task_steps to authenticated;
+alter table public.task_steps enable row level security;
+drop policy if exists "members see steps" on public.task_steps;
+drop policy if exists "members tick steps" on public.task_steps;
+drop policy if exists "untick steps today" on public.task_steps;
+create policy "members see steps"  on public.task_steps for select to authenticated using (private.in_group(private.task_group(task_id)) or (private.is_admin() and private.shared(private.task_group(task_id))));
+-- the same people who can tick the task: a member, as themselves, today, and only its owner while it's claimed or assigned
+create policy "members tick steps" on public.task_steps for insert to authenticated
+  with check (player_id = auth.uid() and private.in_group(private.task_group(task_id)) and private.step_ok(task_id, step)
+              and coalesce(private.task_owner(task_id, period) = auth.uid(), true));
+create policy "untick steps today" on public.task_steps for delete to authenticated
+  using (period = private.task_period(task_id) and private.in_group(private.task_group(task_id))
+         and coalesce(private.task_owner(task_id, period) = auth.uid(), true));
+
 -- the scoreboard: each member's points this week (since Monday, UK time) and of all time. Runs as the
 -- player asking, so it only ever counts what they're allowed to see.
 create or replace function public.task_totals(g uuid)
