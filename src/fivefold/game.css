@@ -39,3 +39,4 @@ html.app .k{height:56px}
  #kb,html.app #kb{grid-column:2;grid-row:2;align-self:center;max-width:470px;margin:0;padding:0 16px 10px 0}
  .k,html.app .k{height:min(54px,calc((100dvh - 150px)/3))}
  #board,.row{gap:6px}}
+html.fit body{position:relative;inset:auto;height:var(--appH)}   /* iPhone Home Screen app: full screen height, not pinned (fitScreen in core.js) */

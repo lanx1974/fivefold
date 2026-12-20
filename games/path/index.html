@@ -390,7 +390,7 @@ main{flex:1;display:grid;place-items:center;padding:8px 20px;overflow:hidden;con
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 71,
+  version: 72,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -876,7 +876,7 @@ function buildMenu() {
     { go: 'share', label: `Share ${BRAND}` }, { go: 'rec', label: 'Recovery words' }, { go: 'settings', label: 'Settings' }];
   $('menuList').innerHTML = items.map(i => `<li><button data-go="${i.go}"${i.id ? ` id="${i.id}"` : ''}><svg viewBox="0 0 24 24">${ICON[i.icon || i.go]}</svg>${i.label}</button></li>`).join('');
   $('setGame').innerHTML = G.settingsHTML || '';
-  $('setFine').textContent = `${G.credits ? G.credits + ' ' : ''}Type: Inter and Newsreader (SIL Open Font License). Your stats are saved on this device. Daily results, your player name and picture go to the shared leaderboard; your real name and who referred you are visible only to the organiser. Version ${SUITE.version}.`;
+  $('setFine').textContent = `${G.credits ? G.credits + ' ' : ''}Type: Inter and Newsreader (SIL Open Font License). Your stats are saved on this device. Daily results, your player name and picture go to the shared leaderboard; your real name and who referred you are visible only to the organiser. Version ${SUITE.version}.${iosApp() ? sizeLine() : ''}`;
   const bk = $('bk'); if (bk && hubOn()) { bk.hidden = false; bk.closest('header')?.classList.add('withbk'); if (!onGroupsPage()) bk.href = ROOT + '#puzzles'; }   // a game's back arrow: the puzzles list
 }
 // Groups: a menu item only for members of a group (and nobody else sees a sign of it), never on the hub
@@ -923,21 +923,27 @@ function boot(data) {
   else if (G.resume) later(G.resume, 350);
 }
 // On an iPhone Home Screen app, iOS 26 can hand the page a window one status bar shorter than the screen
-// (WebKit bug 301994), leaving an empty band at the bottom. Anything position:fixed is clipped to that short
-// window, so stretching the pinned page doesn't help: instead the page stops being pinned and is laid out at
-// the screen's full height as ordinary content, which iOS does draw there.
+// (WebKit bug 301994), leaving an empty band at the bottom, and anything position:fixed is clipped to it.
+// It can also misreport the window's height while the app is starting, so nothing here is measured: on an
+// iPhone Home Screen app the page is always laid out at the screen's full height as ordinary content (not
+// pinned), which iOS does draw. Where the window really is the whole screen, that changes nothing.
+const typing = () => !!document.activeElement?.matches?.('input,textarea,select,[contenteditable]');   // iOS may scroll a field into view above the keyboard: leave it
+const iosApp = () => isStandalone() && /iPhone|iPod/.test(navigator.userAgent);
 function fitScreen() {
-  if (!isStandalone() || !/iPhone|iPad|iPod/.test(navigator.userAgent)) return;
-  const tall = innerHeight > innerWidth ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-  const gap = Math.round(tall - innerHeight), h = document.documentElement;
-  const fit = gap > 0 && gap < 120;   // under 120: never stretch under a keyboard
-  h.classList.toggle('fit', fit); h.style.setProperty('--appH', fit ? tall + 'px' : '100%');
-  if (fit && scrollY) scrollTo(0, 0);
+  if (!iosApp()) return;
+  const tall = matchMedia('(orientation: portrait)').matches ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), h = document.documentElement;
+  h.classList.add('fit'); h.style.setProperty('--appH', tall + 'px');
+  if (scrollY && !typing()) scrollTo(0, 0);
+}
+function sizeLine() {   // shown in Settings on an iPhone Home Screen app, to see what iOS reports
+  const e = document.createElement('div'); e.style.cssText = 'position:absolute;top:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);visibility:hidden';
+  document.body.append(e); const cs = getComputedStyle(e), r = document.body.getBoundingClientRect(), st = parseInt(cs.paddingTop), sb = parseInt(cs.paddingBottom); e.remove();
+  return ` Display: screen ${screen.width}×${screen.height}, window ${innerWidth}×${innerHeight}, visible ${Math.round(visualViewport?.height || 0)}, page ${Math.round(r.height)}, safe ${st}/${sb}${document.documentElement.classList.contains('fit') ? ', fitted' : ''}.`;
 }
 
 function start(game) {
   G = game;
-  fitScreen(); addEventListener('resize', fitScreen); addEventListener('scroll', () => { if (scrollY && document.documentElement.classList.contains('fit')) scrollTo(0, 0); }); addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
+  fitScreen(); addEventListener('resize', fitScreen); visualViewport?.addEventListener('resize', fitScreen); addEventListener('pageshow', fitScreen); addEventListener('scroll', () => { if (scrollY && document.documentElement.classList.contains('fit') && !typing()) scrollTo(0, 0); }); addEventListener('focusout', () => setTimeout(() => { if (scrollY && !typing() && document.documentElement.classList.contains('fit')) scrollTo(0, 0); }, 150)); addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
   buildMenu();
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => store);
