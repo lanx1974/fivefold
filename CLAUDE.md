@@ -25,7 +25,8 @@ What works (v72), `fitScreen()` in `src/shared/core.js`:
 - Pages with their own pinned body need the same override (Fivefold: `src/fivefold/game.css`).
 - Keep the document at scrollY 0, but not while a field is focused (iOS scrolls fields above the keyboard).
 - Re-run on resize, visualViewport resize, pageshow and orientation change.
-- Settings shows what iOS reports ("Display: screen …, window …, page …, fitted") on the iPhone app, for checking.
+- To check on a device, a temporary line in Settings showing screen, innerWidth/innerHeight, visualViewport
+  height, body height and whether `fit` is on helped (v72; removed in v73 once confirmed).
 
 Rule from this: on iOS 26 Home Screen apps, don't trust `innerHeight` at launch and don't rely on
 `position: fixed` reaching the screen's edges.

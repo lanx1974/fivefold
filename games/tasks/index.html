@@ -712,7 +712,7 @@ html.fit .fab{position:absolute}   /* pinned to the page, which reaches the scre
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 72,
+  version: 73,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -1198,7 +1198,7 @@ function buildMenu() {
     { go: 'share', label: `Share ${BRAND}` }, { go: 'rec', label: 'Recovery words' }, { go: 'settings', label: 'Settings' }];
   $('menuList').innerHTML = items.map(i => `<li><button data-go="${i.go}"${i.id ? ` id="${i.id}"` : ''}><svg viewBox="0 0 24 24">${ICON[i.icon || i.go]}</svg>${i.label}</button></li>`).join('');
   $('setGame').innerHTML = G.settingsHTML || '';
-  $('setFine').textContent = `${G.credits ? G.credits + ' ' : ''}Type: Inter and Newsreader (SIL Open Font License). Your stats are saved on this device. Daily results, your player name and picture go to the shared leaderboard; your real name and who referred you are visible only to the organiser. Version ${SUITE.version}.${iosApp() ? sizeLine() : ''}`;
+  $('setFine').textContent = `${G.credits ? G.credits + ' ' : ''}Type: Inter and Newsreader (SIL Open Font License). Your stats are saved on this device. Daily results, your player name and picture go to the shared leaderboard; your real name and who referred you are visible only to the organiser. Version ${SUITE.version}.`;
   const bk = $('bk'); if (bk && hubOn()) { bk.hidden = false; bk.closest('header')?.classList.add('withbk'); if (!onGroupsPage()) bk.href = ROOT + '#puzzles'; }   // a game's back arrow: the puzzles list
 }
 // Groups: a menu item only for members of a group (and nobody else sees a sign of it), never on the hub
@@ -1256,11 +1256,6 @@ function fitScreen() {
   const tall = matchMedia('(orientation: portrait)').matches ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), h = document.documentElement;
   h.classList.add('fit'); h.style.setProperty('--appH', tall + 'px');
   if (scrollY && !typing()) scrollTo(0, 0);
-}
-function sizeLine() {   // shown in Settings on an iPhone Home Screen app, to see what iOS reports
-  const e = document.createElement('div'); e.style.cssText = 'position:absolute;top:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);visibility:hidden';
-  document.body.append(e); const cs = getComputedStyle(e), r = document.body.getBoundingClientRect(), st = parseInt(cs.paddingTop), sb = parseInt(cs.paddingBottom); e.remove();
-  return ` Display: screen ${screen.width}×${screen.height}, window ${innerWidth}×${innerHeight}, visible ${Math.round(visualViewport?.height || 0)}, page ${Math.round(r.height)}, safe ${st}/${sb}${document.documentElement.classList.contains('fit') ? ', fitted' : ''}.`;
 }
 
 function start(game) {
