@@ -311,3 +311,6 @@ main.fam{padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
  width:2.6em;height:44px;text-align:center;text-align-last:center;padding:0;cursor:pointer}
 .tpick b{font-weight:500;color:var(--soft)}
 .tpick .tval{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none}
+/* no signal: a calm line at the top while the page shows its saved copy */
+.offl{margin:6px 0 4px;padding:10px 14px;border-radius:14px;background:var(--key);font-size:13px;line-height:1.45;color:var(--soft)}
+.offl b{color:var(--ink)}

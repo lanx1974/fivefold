@@ -382,10 +382,14 @@ create or replace function private.shift_min(t uuid) returns int
   as $$ select coalesce((select minutes from public.task_shift where task_id = t and day = (now() at time zone 'Europe/London')::date), 0) $$;
 revoke all on function private.shift_min(uuid) from public, anon;
 grant execute on function private.shift_min(uuid) to authenticated;
+-- a tick saved on the phone with no signal and sent later is marked, so its history says so
+alter table public.task_done add column if not exists sent_late boolean not null default false;
 -- the database, not the app, says who did it, when and for how many points
 create or replace function private.task_done_fill() returns trigger
   language plpgsql security definer set search_path = public as $$
 begin
+  -- log_done (a tick saved offline and sent later) has already worked all this out for the moment it was ticked
+  if coalesce(current_setting('ff.sync', true), '') = 'on' then return new; end if;
   new.player_id := auth.uid();
   new.period := private.task_period(new.task_id);
   select k.points, k.opens is not null and not private.in_window(k.opens + make_interval(mins => private.shift_min(k.id)), k.closes + make_interval(mins => private.shift_min(k.id)), now())
@@ -539,6 +543,35 @@ begin
 end $$;
 revoke all on function public.join_group(text) from public, anon;
 grant execute on function public.join_group(text) to authenticated;
+-- a tick made with no signal, sent when the phone's back online: counted for the moment it was ticked (at most
+-- 24 hours ago, never in the future), on that day, by the same rules as ticking it then: a member, the task live and
+-- on that day, not someone else's turn, not done already, points only inside its window (moved, if it was moved).
+create or replace function public.log_done(p_task uuid, p_at timestamptz) returns json
+  language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); k public.tasks; at timestamptz := least(coalesce(p_at, now()), now());
+        d date; per date; who uuid; sh int; outs boolean;
+begin
+  if me is null then raise exception 'not signed in' using errcode = '42501'; end if;
+  if at < now() - interval '24 hours' then return json_build_object('ok', false, 'why', 'old'); end if;
+  select * into k from tasks where id = p_task and active and removed_at is null and created_at <= at + interval '1 minute';
+  if not found or not private.in_group(k.group_id) then return json_build_object('ok', false, 'why', 'gone'); end if;
+  d := (at at time zone 'Europe/London')::date;
+  per := case when k.every = 'week' then date_trunc('week', d)::date else d end;
+  if k.every <> 'week' and (k.days >> (extract(isodow from d)::int - 1)) & 1 = 0 then return json_build_object('ok', false, 'why', 'offday'); end if;
+  if exists (select 1 from task_done where task_id = k.id and period = per) then return json_build_object('ok', false, 'why', 'done'); end if;
+  who := coalesce((select player_id from task_claims where task_id = k.id and period = per), k.assigned_to);
+  if who is not null and who <> me and exists (select 1 from group_members where group_id = k.group_id and player_id = who) then
+    return json_build_object('ok', false, 'why', 'theirs'); end if;
+  sh := coalesce((select minutes from task_shift where task_id = k.id and day = d), 0);
+  outs := k.opens is not null and not private.in_window(k.opens + make_interval(mins => sh), k.closes + make_interval(mins => sh), at);
+  perform set_config('ff.sync', 'on', true);
+  insert into task_done (task_id, period, player_id, points, done_at, outside, sent_late)
+    values (k.id, per, me, case when outs then 0 else k.points end, at, outs, at < now() - interval '2 minutes');
+  perform set_config('ff.sync', '', true);
+  return json_build_object('ok', true, 'points', case when outs then 0 else k.points end, 'outside', outs);
+end $$;
+revoke all on function public.log_done(uuid, timestamptz) from public, anon;
+grant execute on function public.log_done(uuid, timestamptz) to authenticated;
 -- your own group: anyone with a player name can start one (up to 5), for themselves alone, with no points to begin with
 create or replace function public.start_own(p_name text) returns uuid
   language plpgsql security definer set search_path = public as $$

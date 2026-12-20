@@ -544,6 +544,9 @@ main.fam{padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
  width:2.6em;height:44px;text-align:center;text-align-last:center;padding:0;cursor:pointer}
 .tpick b{font-weight:500;color:var(--soft)}
 .tpick .tval{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none}
+/* no signal: a calm line at the top while the page shows its saved copy */
+.offl{margin:6px 0 4px;padding:10px 14px;border-radius:14px;background:var(--key);font-size:13px;line-height:1.45;color:var(--soft)}
+.offl b{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -674,7 +677,7 @@ main.fam{padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 67,
+  version: 68,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -3593,6 +3596,8 @@ const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"
 // ---------- loading ----------
 async function load() {
   if (!C.online()) { D = null; return paint('Groups needs the internet.'); }
+  if (!navigator.onLine) return offline();
+  await flush();   // ticks saved with no signal go first, so what comes back includes them
   try {
     const [groups, members, tasks, done, notes, claims, shifts] = await Promise.all([
       C.api('groups?select=id,name,word,owner,points&order=created_at'),
@@ -3613,10 +3618,55 @@ async function load() {
     // on your own, the last few months of what you did, for the streak
     if (view === 'group' && gid && solo()) D.hist = (await C.api(`task_done?select=task_id,period&player_id=eq.${me()}&period=gte.${dayAdd(ukDay(), -120)}`)) || [];
     await needPlayers([...D.members, ...D.done, ...D.notes, ...D.claims, ...D.totals].map(x => x.player_id));
+    stale = null; lastLoad = Date.now(); applyQueue(); saveCopy();
     paint();
     if ($('dChore').open && !editing) drawChore();   // never redraw over the edit form
-  } catch { paint(D ? '' : 'Couldn’t load your group. Check your connection.'); }
+  } catch (e) { if (netErr(e)) return offline(); paint(D ? '' : 'Couldn’t load your group. Check your connection.'); }
 }
+// ---------- no signal: the page keeps working from its last copy on this phone, and ticks wait to be sent ----------
+// The copy is kept per player; ticks wait in a queue with the moment they were made, and log_done counts them for
+// that moment (at most a day late) once the phone's back online.
+const CK = () => 'ff.groups.copy.' + (me() || ''), QK = 'ff.groups.queue';
+const queue = () => { try { return JSON.parse(localStorage.getItem(QK)) || []; } catch { return []; } };
+const setQueue = q => { try { localStorage.setItem(QK, JSON.stringify(q)); } catch {} };
+const mineQ = () => queue().filter(x => x.uid === me());
+const netErr = e => !e?.status;   // no answer at all, not a refusal: no signal
+let stale = null, lastLoad = 0;   // stale: showing the copy, saved at this time
+function saveCopy() { try { const { hist, ...rest } = D; localStorage.setItem(CK(), JSON.stringify({ at: Date.now(), D: rest })); } catch {} }
+const ukDayOf = iso => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+function applyQueue() {   // waiting ticks show as done, marked not sent yet
+  for (const x of mineQ()) { const t = D.tasks.find(k => k.id === x.task_id); if (!t) continue;
+    const per = t.every === 'week' ? monday() : ukDayOf(x.at);
+    if (!D.done.some(d => d.task_id === t.id && d.period === per)) D.done.push({ task_id: t.id, period: per, player_id: me(), points: t.points, done_at: x.at, outside: false, pending: true }); }
+}
+function offline() {
+  if (!D) { try { const c = JSON.parse(localStorage.getItem(CK())); if (c?.D) { D = c.D; lastLoad = c.at; } } catch {} }
+  if (!D) return paint('No signal, and nothing saved on this phone yet. Open Groups once with a connection.');
+  stale = lastLoad || Date.now(); applyQueue(); paint();
+}
+function saveTick(t, b) {
+  setQueue([...queue(), { task_id: t.id, at: new Date().toISOString(), uid: me(), name: t.name }]);
+  applyQueue(); saveCopy(); stale ||= lastLoad || Date.now();
+  C.toast('Saved on this phone. It’ll send when you’re back online.', 2600); navigator.vibrate?.(12);
+  paint(); document.querySelector(`[data-t="${t.id}"]`)?.classList.add('pop');
+  if ($('dChore').open) drawChore();
+}
+const WHY = { done: 'someone had already done it', theirs: 'it was someone else’s turn', offday: 'it wasn’t on that day', old: 'it was more than a day late', gone: 'it isn’t there any more' };
+let flushing = false;
+async function flush() {
+  const q = mineQ(); if (flushing || !q.length || !navigator.onLine) return;
+  flushing = true; const sent = [], msgs = [];
+  for (const x of q) {
+    try { const r = await C.api('rpc/log_done', { method: 'POST', body: JSON.stringify({ p_task: x.task_id, p_at: x.at }) });
+      sent.push(x); if (!r?.ok) msgs.push(`${x.name} wasn’t counted: ${WHY[r?.why] || 'the database said no'}`); }
+    catch (e) { if (netErr(e)) break; sent.push(x); msgs.push(`${x.name} couldn’t be sent`); }
+  }
+  setQueue(queue().filter(x => !sent.some(y => y.task_id === x.task_id && y.at === x.at && y.uid === x.uid)));
+  flushing = false;
+  if (sent.length) C.toast(msgs.length ? msgs.join('. ') + '.' : `Sent ${sent.length === 1 ? 'the tick' : sent.length + ' ticks'} saved with no signal`, msgs.length ? 4200 : 2400);
+}
+addEventListener('online', () => load());
+addEventListener('offline', () => { if (D) { stale = lastLoad || Date.now(); paint(); } });
 async function needPlayers(list) {
   const ids = [...new Set(list)].filter(id => id && !D.players[id]);
   if (ids.length) for (const p of (await C.api(`players?select=id,name,avatar&id=in.(${ids.join(',')})`)) || []) D.players[p.id] = p;
@@ -3668,7 +3718,8 @@ function paint(msg) {
   $('fProg').textContent = g ? (gt.length ? `${gt.filter(doneOf).length} of ${gt.length} done` : '')
     : mineG.length ? (left ? `${left} to do` : 'All done') : '';
   backTo(g ? 'list' : 'front');
-  if (!g) return paintList(F);
+  const n = mineQ().length, offl = stale ? `<p class="offl" role="status"><b>No signal.</b> Showing what was here at ${clock(new Date(stale))}. Ticks are saved on this phone and sent when you’re back online${n ? ` (${n} waiting)` : ''}.</p>` : '';
+  if (!g) { paintList(F); if (offl) F.insertAdjacentHTML('afterbegin', offl); return; }
   const sugs = D.tasks.filter(t => t.group_id === gid && t.suggested_by === me() && !t.active && !t.removed_at);
   const member = inGroup(gid), tasks = D.tasks.filter(t => t.group_id === gid && t.active), todays = tasks.filter(t => onToday(t) || doneOf(t));
   // Mine (the default): chores that are yours or anyone's, and what you've done. Everyone: the whole group.
@@ -3676,7 +3727,7 @@ function paint(msg) {
   const visible = t => { if (all) return true; const d = doneOf(t); if (d) return d.player_id === me(); const o = ownerOf(t); return !o || o.id === me(); };
   const shown = tasks.filter(visible), hidden = tasks.length - shown.length;
   const today = shown.filter(t => phase(t) !== 'off'), offs = shown.filter(t => phase(t) === 'off');
-  F.innerHTML = ''
+  F.innerHTML = offl
     + (!member ? `<p class="note" style="text-align:left">You’re not in this group, so you can see it but not log ${wN()}. ${admin() ? 'Add yourself under Manage.' : ''}</p>` : '')
     + (member && tasks.length && !one ? `<div class="tabs view" role="group" aria-label="Show"><button data-v="mine" aria-pressed="${!all}">Mine</button><button data-v="all" aria-pressed="${all}">Everyone</button></div>` : '')
     + (!tasks.length ? `<div class="fempty"><b>No ${wN()} yet</b>${runs(gid) ? 'Tap + to add one.' : 'Tap + to suggest one to the organiser.'}</div>`
@@ -3748,7 +3799,8 @@ function tRow(t, o) {
     tm = hhmm(d.done_at); cls = ' got';
     box = `<span class="tick${d.player_id === me() ? ' me' : ''}" role="img" aria-label="Done by ${esc(who(d.player_id, g))}">${TICK}</span>`;
     meta.push(esc(who(d.player_id, g)));
-    if (showPts(g)) meta.push(pts(d.points));
+    if (d.pending) meta.push('<span class="moved">not sent yet</span>');
+    else if (showPts(g)) meta.push(pts(d.points));
   } else {
     if (showPts(g)) meta.push(pts(t.points));
     if (t.moved && ph !== 'off') meta.push(`<span class="moved">moved ${dur(t.moved)} later</span>`);
@@ -3984,13 +4036,14 @@ $('fam').onkeydown = e => { const li = e.target.closest?.('.chore'); if (li && e
 
 // done in one tap: the circle fills straight away, the database decides the rest
 async function quickDone(t, b) {
+  if (!navigator.onLine || stale) return saveTick(t, b);
   b.disabled = true; b.classList.add('ing'); navigator.vibrate?.(12);
   try {
     await C.api('task_done', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id }]) });
     C.toast(showPts(t.group_id) ? `+${pts(t.points)}` : 'Done', 1600);
     D.done.push({ task_id: t.id, period: period(t), player_id: me(), points: t.points, done_at: new Date().toISOString(), outside: false });
     paint(); document.querySelector(`[data-t="${t.id}"]`)?.classList.add('pop');
-  } catch (err) { C.toast(doneErr(err, t), 2400); b.disabled = false; b.classList.remove('ing'); }
+  } catch (err) { if (netErr(err)) return saveTick(t, b); C.toast(doneErr(err, t), 2400); b.disabled = false; b.classList.remove('ing'); }
   load();
 }
 // your name in this group: "Dad" in Dog care, still Fearless Raccoon in the puzzles
@@ -4015,6 +4068,8 @@ function doneErr(err, t) {
 // Undo takes two presses: the first says what will happen, the second does it.
 async function undo(t, b, p = period(t)) {
   const d = D.done.find(x => x.task_id === t.id && x.period === p) || hist?.find(x => x.period === p); if (!d) return;
+  if (d.pending) { setQueue(queue().filter(x => !(x.task_id === t.id && x.uid === me() && ukDayOf(x.at) === d.period)));
+    D.done = D.done.filter(x => x !== d); saveCopy(); C.toast(`Undone: ${t.name}`, 1600); paint(); if ($('dChore').open) drawChore(); return; }
   if (!b.classList.contains('sure')) {
     const n = p === period(t) ? D.notes.filter(x => x.task_id === t.id && x.period === p).length : hist?.find(x => x.period === p)?.notes.length || 0;
     b.classList.add('sure'); b.textContent = 'Tap again to undo';
@@ -4239,10 +4294,10 @@ $('ch').onclick = async e => {
     try { await C.api(`task_claims?task_id=eq.${t.id}&period=eq.${period(t)}`, { method: 'DELETE' }); C.toast('It’s open to anyone again', 2000); }
     catch { C.toast('Couldn’t reach the database. Try again.', 2400); }
     await load(); return openChore(t.id); }
-  if (b.dataset.claim2) { b.disabled = true;
+  if (b.dataset.claim2) { if (!navigator.onLine || stale) return saveTick(t, b); b.disabled = true;
     try { await C.api('task_done', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id }]) });
       C.toast(!showPts(t.group_id) ? 'Done' : inWin(t) ? `+${pts(t.points)}` : `Done. Outside its time (${span(t)}), so no points.`, inWin(t) ? 1800 : 3000); }
-    catch (err) { C.toast(doneErr(err, t), 2400); }
+    catch (err) { if (netErr(err)) return saveTick(t, b); C.toast(doneErr(err, t), 2400); }
     await load(); return openChore(t.id); }
   if (b.id === 'chAdd') { const body = $('chNote').value.trim(), d = doneOf(t); if (!body) return $('chNote').focus(); if (!d) return;
     b.disabled = true;
