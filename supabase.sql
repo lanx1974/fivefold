@@ -396,6 +396,8 @@ begin
     into new.points, new.outside from public.tasks k where k.id = new.task_id and k.active;
   new.outside := coalesce(new.outside, false);
   if new.outside then new.points := 0; end if;   -- done, but outside its time: no points
+  new.mini := coalesce(new.mini, false) and exists (select 1 from public.tasks k where k.id = new.task_id and k.mini is not null);
+  if new.mini then new.points := 0; end if;      -- the two-minute version keeps the chain, not the score
   new.done_at := now();
   return new;
 end $$;
@@ -501,6 +503,13 @@ alter table public.tasks add constraint tasks_subtasks check (subtasks is null o
 alter table public.tasks add column if not exists cue text;
 alter table public.tasks drop constraint if exists tasks_cue;
 alter table public.tasks add constraint tasks_cue check (cue is null or (char_length(cue) between 1 and 60 and cue = btrim(cue)));
+-- the two-minute version: a habit scaled right down ("put on running shoes"); doing it counts as done and keeps the
+-- chain, marked as the small version, and scores no points
+alter table public.tasks add column if not exists mini text;
+alter table public.tasks drop constraint if exists tasks_mini;
+alter table public.tasks add constraint tasks_mini check (mini is null or (char_length(mini) between 1 and 60 and mini = btrim(mini)));
+alter table public.task_done add column if not exists mini boolean not null default false;
+grant insert (mini) on public.task_done to authenticated;
 -- one row per step ticked, per day (or week); kept by the step's words, so reordering the steps keeps today's ticks
 create table if not exists public.task_steps (
   task_id uuid not null references public.tasks(id) on delete cascade,
@@ -603,10 +612,11 @@ grant execute on function public.join_group(text) to authenticated;
 -- a tick made with no signal, sent when the phone's back online: counted for the moment it was ticked (at most
 -- 24 hours ago, never in the future), on that day, by the same rules as ticking it then: a member, the task live and
 -- on that day, not someone else's turn, not done already, points only inside its window (moved, if it was moved).
-create or replace function public.log_done(p_task uuid, p_at timestamptz) returns json
+drop function if exists public.log_done(uuid, timestamptz);
+create or replace function public.log_done(p_task uuid, p_at timestamptz, p_mini boolean default false) returns json
   language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid(); k public.tasks; at timestamptz := least(coalesce(p_at, now()), now());
-        d date; per date; who uuid; sh int; outs boolean;
+        d date; per date; who uuid; sh int; outs boolean; mi boolean;
 begin
   if me is null then raise exception 'not signed in' using errcode = '42501'; end if;
   if at < now() - interval '24 hours' then return json_build_object('ok', false, 'why', 'old'); end if;
@@ -621,14 +631,15 @@ begin
     return json_build_object('ok', false, 'why', 'theirs'); end if;
   sh := coalesce((select minutes from task_shift where task_id = k.id and day = d), 0);
   outs := k.opens is not null and not private.in_window(k.opens + make_interval(mins => sh), k.closes + make_interval(mins => sh), at);
+  mi := coalesce(p_mini, false) and k.mini is not null;
   perform set_config('ff.sync', 'on', true);
-  insert into task_done (task_id, period, player_id, points, done_at, outside, sent_late)
-    values (k.id, per, me, case when outs then 0 else k.points end, at, outs, at < now() - interval '2 minutes');
+  insert into task_done (task_id, period, player_id, points, done_at, outside, sent_late, mini)
+    values (k.id, per, me, case when outs or mi then 0 else k.points end, at, outs, at < now() - interval '2 minutes', mi);
   perform set_config('ff.sync', '', true);
-  return json_build_object('ok', true, 'points', case when outs then 0 else k.points end, 'outside', outs);
+  return json_build_object('ok', true, 'points', case when outs or mi then 0 else k.points end, 'outside', outs, 'mini', mi);
 end $$;
-revoke all on function public.log_done(uuid, timestamptz) from public, anon;
-grant execute on function public.log_done(uuid, timestamptz) to authenticated;
+revoke all on function public.log_done(uuid, timestamptz, boolean) from public, anon;
+grant execute on function public.log_done(uuid, timestamptz, boolean) to authenticated;
 -- your own group: anyone with a player name can start one (up to 5), for themselves alone, with no points to begin with
 create or replace function public.start_own(p_name text) returns uuid
   language plpgsql security definer set search_path = public as $$

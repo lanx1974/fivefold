@@ -71,6 +71,14 @@ From the principles in `CLAUDE.md` (Atomic Habits, Thinking, Fast and Slow):
 - **The chain.** The habit page shows the last 30 days (12 weeks for weekly ones) as dots: done, missed (an outline), not on that day (small), today still open (a blue outline), plus "N days in a row" and "x of y in the last 30 days". Days it isn't on don't break a run, today counts as soon as it's ticked, and the day it was made can't be missed. In a shared group it's the group's chain.
 - **All done for today.** The moment your own tick clears the last thing on Today, a sheet: a tick, "All done for today", how many, and what's first tomorrow (its time or cue). Once a day (`allDone` on the phone).
 
+### The two-minute version (v84)
+
+From Atomic Habits' two-minute rule: a habit can have a scaled-down version for bad days ("Put on running shoes" for Run, "One page" for Read), set in the Add sheet or in Edit (`tasks.mini`, 1–60 characters). Doing it counts as done for the day and keeps the chain, marked as the small version, and scores no points (the database sets this, `task_done.mini`; a task with no two-minute version can't be ticked as one).
+- On Today a small **2 min** button sits on the row while the habit is open; the full tick still works as before.
+- On the habit page, under Done: "Short on time? Just the two-minute version: …".
+- Once done: an outlined tick and "two-minute version" on the row, the same on the habit page's card and in Recently, and a lighter dot in the chain.
+- With no signal it's saved on the phone like any tick and sent as the two-minute version (`log_done` takes `p_mini`; the older two-argument call still works).
+
 ### Page bars inside full pages (v81)
 
 The habit page and each puzzle's solved/results page open with the same bar as the pages behind them: a round **back** button top left (it closes the page, in the same place as the page's own back) instead of a ✕. The habit page puts its title below the bar as a big title, with its schedule under it, and a round **•••** top right (for whoever runs the group) whose menu holds **Edit habit** (or the group's own word); the Edit link beside the schedule is gone. The results page puts its caption (e.g. "Solved · Sunday 20 December") in the middle of the bar. These back buttons show no focus ring when the page opens (v82), so they look exactly like the page's own. From v83 every full-screen page does the same (Leaderboard, the puzzle leaderboards, Settings, How to play, Players, Add, Manage groups, your own group's settings, the name and restore pages): round back top left, the title below it as a big title, any line about it under that (the overall Leaderboard's "Today · 5 puzzles…"), then tabs. No ✕ is left on a full page. Shared styles: `.dbar`, `.dbcap`, `.rbsp` in `base.css`.

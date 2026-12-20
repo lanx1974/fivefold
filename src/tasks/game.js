@@ -82,8 +82,8 @@ async function load() {
     const [groups, members, tasks, done, notes, claims, shifts, stepsDone] = await Promise.all([
       C.api('groups?select=id,name,word,owner,points&order=created_at'),
       C.api('group_members?select=group_id,player_id,nickname'),
-      C.api('tasks?select=id,group_id,name,points,every,days,active,sort,created_at,removed_at,assigned_to,instructions,opens,closes,links,suggested_by,subtasks,cue&order=sort,created_at'),
-      C.api(`task_done?select=task_id,period,player_id,points,done_at,outside&period=gte.${since()}`),
+      C.api('tasks?select=id,group_id,name,points,every,days,active,sort,created_at,removed_at,assigned_to,instructions,opens,closes,links,suggested_by,subtasks,cue,mini&order=sort,created_at'),
+      C.api(`task_done?select=task_id,period,player_id,points,done_at,outside,mini&period=gte.${since()}`),
       C.api(`task_notes?select=id,task_id,period,player_id,body,created_at&period=gte.${monday()}&order=created_at`),
       C.api(`task_claims?select=task_id,period,player_id,claimed_by,claimed_at&period=gte.${since()}`),
       C.api(`task_shift?select=task_id,minutes&day=eq.${ukDay()}`).catch(() => []),
@@ -119,15 +119,15 @@ const ukDayOf = iso => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Eu
 function applyQueue() {   // waiting ticks show as done, marked not sent yet
   for (const x of mineQ()) { const t = D.tasks.find(k => k.id === x.task_id); if (!t) continue;
     const per = t.every === 'week' ? monday() : ukDayOf(x.at);
-    if (!D.done.some(d => d.task_id === t.id && d.period === per)) D.done.push({ task_id: t.id, period: per, player_id: me(), points: t.points, done_at: x.at, outside: false, pending: true }); }
+    if (!D.done.some(d => d.task_id === t.id && d.period === per)) D.done.push({ task_id: t.id, period: per, player_id: me(), points: x.mini ? 0 : t.points, done_at: x.at, outside: false, pending: true, mini: !!x.mini }); }
 }
 function offline() {
   if (!D) { try { const c = JSON.parse(localStorage.getItem(CK())); if (c?.D) { D = c.D; lastLoad = c.at; } } catch {} }
   if (!D) return paint('No signal, and nothing saved on this phone yet. Open Groups once with a connection.');
   stale = lastLoad || Date.now(); applyQueue(); paint();
 }
-function saveTick(t, b) {
-  setQueue([...queue(), { task_id: t.id, at: new Date().toISOString(), uid: me(), name: t.name }]);
+function saveTick(t, b, mini) {
+  setQueue([...queue(), { task_id: t.id, at: new Date().toISOString(), uid: me(), name: t.name, ...(mini ? { mini: true } : {}) }]);
   applyQueue(); saveCopy(); stale ||= lastLoad || Date.now();
   C.toast('Saved on this phone. It’ll send when you’re back online.', 2600); navigator.vibrate?.(12);
   paint(); document.querySelector(`[data-t="${t.id}"]`)?.classList.add('pop');
@@ -139,7 +139,7 @@ async function flush() {
   const q = mineQ(); if (flushing || !q.length || !navigator.onLine) return;
   flushing = true; const sent = [], msgs = [];
   for (const x of q) {
-    try { const r = await C.api('rpc/log_done', { method: 'POST', body: JSON.stringify({ p_task: x.task_id, p_at: x.at }) });
+    try { const r = await C.api('rpc/log_done', { method: 'POST', body: JSON.stringify({ p_task: x.task_id, p_at: x.at, ...(x.mini ? { p_mini: true } : {}) }) });
       sent.push(x); if (!r?.ok) msgs.push(`${x.name} wasn’t counted: ${WHY[r?.why] || 'the database said no'}`); }
     catch (e) { if (netErr(e)) break; sent.push(x); msgs.push(`${x.name} couldn’t be sent`); }
   }
@@ -176,6 +176,7 @@ const doneOf = t => D.done.find(d => d.task_id === t.id && d.period === period(t
 // steps inside a task (habit stacking): each ticked on its own, a day can be left part-done, and the task is still ticked on its own
 const subs = t => t.subtasks || [];
 // an "after…" cue: typed with or without the "after", kept without it
+const readMini = v => { const x = v.trim().replace(/\s+/g, ' ').slice(0, 60).trim(); return x || null; };
 const readCue = v => { const x = v.trim().replace(/^after\s+/i, '').replace(/\s+/g, ' ').slice(0, 60).trim(); return x || null; };
 // missed yesterday: a daily task that was on yesterday, existed, and wasn't done (unless you took a Fresh start)
 const missedY = t => { if (t.every === 'week' || fst().fresh === ukDay()) return false; const y = dayAdd(ukDay(), -1);
@@ -331,8 +332,9 @@ function tRow(t, o) {
   let tm = '', box, cls = '';
   if (d) {
     tm = hhmm(d.done_at); cls = ' got';
-    box = `<span class="tick${d.player_id === me() ? ' me' : ''}" role="img" aria-label="Done by ${esc(who(d.player_id, g))}">${TICK}</span>`;
+    box = `<span class="tick${d.player_id === me() ? ' me' : ''}${d.mini ? ' mini' : ''}" role="img" aria-label="Done by ${esc(who(d.player_id, g))}${d.mini ? ', the two-minute version' : ''}">${TICK}</span>`;
     meta.push(esc(who(d.player_id, g)));
+    if (d.mini) meta.push('<span class="minid">two-minute version</span>');
     if (d.pending) meta.push('<span class="moved">not sent yet</span>');
     else if (showPts(g)) meta.push(pts(d.points));
   } else {
@@ -359,6 +361,7 @@ function tRow(t, o) {
       : mem ? `<button class="go bx" data-see="${esc(t.id)}" aria-label="Open ${esc(t.name)}"></button>` : '<span class="bx"></span>';
   }
   const sn = subs(t).length, sd = sn && stepsN(t), can = sn && !d && mem && !theirs && ph === 'active', inl = can && !!(fst().stepsOpen || {})[t.id];
+  if (t.mini && !d && mem && !theirs && ph === 'active' && t.active) meta.push(`<button class="minib" data-mini="${esc(t.id)}" aria-label="Do the two-minute version: ${esc(t.mini)}">2 min</button>`);
   if (can) meta.push(`<button class="stepsb" data-tfold="${esc(t.id)}" aria-expanded="${inl}" aria-label="${sd} of ${sn} steps done: ${inl ? 'hide' : 'show'} them">${LIST}${sd}/${sn}${CHEV}</button>`);
   else if (sn) meta.push(`<span class="stepsn${sd === sn ? ' all' : ''}" aria-label="${sd} of ${sn} steps done">${LIST}${sd}/${sn}</span>`);
   if (n) meta.push(`<span class="nn" aria-label="${n} note${n > 1 ? 's' : ''}">${NOTE}${n > 1 ? n : ''}</span>`);
@@ -616,6 +619,7 @@ const famClick = async e => {
   if (b.dataset.tfold) { const m = fst().stepsOpen || (fst().stepsOpen = {}); if (m[b.dataset.tfold]) delete m[b.dataset.tfold]; else m[b.dataset.tfold] = 1; C.save(); return paint(); }
   if (b.dataset.sub) { const t = D.tasks.find(x => x.id === b.dataset.sub); return t && tickStep(t, subs(t)[+b.dataset.si], b); }
   if (b.dataset.quick) { const t = D.tasks.find(x => x.id === b.dataset.quick); return t && quickDone(t, b); }
+  if (b.dataset.mini) { const t = D.tasks.find(x => x.id === b.dataset.mini); return t && quickDone(t, b, true); }
   if (b.dataset.nick) { nicking = true; paint(); const i = $('nkIn'); i?.focus(); i?.select(); return; }
   if (b.id === 'nkNo') { nicking = false; return paint(); }
   if (b.id === 'nkGo') return saveNick(b);
@@ -639,15 +643,15 @@ $('fam').onclick = famClick;
 $('fam').onkeydown = e => { const li = e.target.closest?.('.chore'); if (li && e.target === li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openChore(li.dataset.t); } };
 
 // done in one tap: the circle fills straight away, the database decides the rest
-async function quickDone(t, b) {
-  if (!navigator.onLine || stale) return saveTick(t, b);
+async function quickDone(t, b, mini) {
+  if (!navigator.onLine || stale) return saveTick(t, b, mini);
   b.disabled = true; b.classList.add('ing'); navigator.vibrate?.(12);
   try {
-    await C.api('task_done', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id }]) });
-    C.toast(showPts(t.group_id) ? `+${pts(t.points)}` : 'Done', 1600);
-    D.done.push({ task_id: t.id, period: period(t), player_id: me(), points: t.points, done_at: new Date().toISOString(), outside: false });
+    await C.api('task_done', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id, ...(mini ? { mini: true } : {}) }]) });
+    C.toast(mini ? 'Two-minute version done. The chain holds.' : showPts(t.group_id) ? `+${pts(t.points)}` : 'Done', mini ? 2200 : 1600);
+    D.done.push({ task_id: t.id, period: period(t), player_id: me(), points: mini ? 0 : t.points, done_at: new Date().toISOString(), outside: false, mini: !!mini });
     paint(); document.querySelector(`[data-t="${t.id}"]`)?.classList.add('pop');
-  } catch (err) { if (netErr(err)) return saveTick(t, b); C.toast(doneErr(err, t), 2400); b.disabled = false; b.classList.remove('ing'); }
+  } catch (err) { if (netErr(err)) return saveTick(t, b, mini); C.toast(doneErr(err, t), 2400); b.disabled = false; b.classList.remove('ing'); }
   load();
 }
 // your name in this group: "Dad" in Dog care, still Fearless Raccoon in the puzzles
@@ -735,11 +739,11 @@ async function openChore(id) {
   drawChore();
   try {
     const [done, notes, ch] = await Promise.all([
-      C.api(`task_done?select=period,player_id,points,done_at,outside&task_id=eq.${id}&order=period.desc&limit=14`),
+      C.api(`task_done?select=period,player_id,points,done_at,outside,mini&task_id=eq.${id}&order=period.desc&limit=14`),
       C.api(`task_notes?select=id,task_id,period,player_id,body,created_at&task_id=eq.${id}&order=created_at&limit=300`),
-      C.api(`task_done?select=period&task_id=eq.${id}&period=gte.${dayAdd(ukDay(), -84)}&limit=200`).catch(() => null)]);
+      C.api(`task_done?select=period,mini&task_id=eq.${id}&period=gte.${dayAdd(ukDay(), -84)}&limit=200`).catch(() => null)]);
     if (cur !== id) return;
-    chainP = ch ? new Set(ch.map(x => x.period)) : null;
+    chainP = ch ? new Map(ch.map(x => [x.period, !!x.mini])) : null;
     const ds = (done || []).sort((a, b) => b.period.localeCompare(a.period)).slice(0, 14);
     hist = ds.map(d => ({ ...d, notes: (notes || []).filter(n => n.period === d.period).sort((a, b) => a.created_at.localeCompare(b.created_at)) }));
     await needPlayers([...ds, ...(notes || [])].map(x => x.player_id));
@@ -760,7 +764,7 @@ function drawChore() {
     ${steps(t)}
     ${subs(t).length && editing !== t.id ? `<h3 class="mgsec">Steps <small>${stepsN(t)} of ${subs(t).length}</small></h3>${stepList(t, 'pg')}` : ''}
     <div class="chcard${d ? ' got' : ''}">${d
-      ? `<span class="av">${av(d.player_id, t.group_id)}</span><span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'} · done by</small><b>${esc(who(d.player_id, t.group_id))}</b><small>${esc(whenLong(d.done_at))}${P ? ' · ' + pts(d.points) : ''}${d.outside ? ', outside its time' : ''}</small></span>`
+      ? `<span class="av">${av(d.player_id, t.group_id)}</span><span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'} · done by</small><b>${esc(who(d.player_id, t.group_id))}</b><small>${esc(whenLong(d.done_at))}${d.mini ? ' · the two-minute version' : ''}${P ? ' · ' + pts(d.points) : ''}${d.outside ? ', outside its time' : ''}</small></span>`
         + (d.player_id === me() || admin() ? `<button class="btn alt sm undo2" data-undo2="${esc(d.period)}" data-label="Undo">Undo</button>` : '')
       : (() => { const o = ownerOf(t), mine = o?.id === me(), can = member && t.active && (!o || mine) && onToday(t);
           const win = t.opens ? ` between ${hm(t.opens)} and ${hm(t.closes)}` : '';
@@ -768,30 +772,31 @@ function drawChore() {
             : solo(t.group_id) ? (t.opens ? `Open${win}.` : 'Any time today.')
             : !o ? (P ? `First to do it${win} gets ${pts(t.points)}.` : `Anyone can do it${win}.`)
             : mine ? (P ? `It’s yours: ${pts(t.points)} when it’s done${win}.` : `It’s yours${win ? ' to do' + win : ''}.`) : `It’s ${esc(nameIn(o.id, t.group_id))}’s to do.`;
-          return `<span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'}</small><b>${onToday(t) ? 'Not done yet' : 'Not today'}</b><small>${sub}</small></span>` + (can ? `<button class="claim" data-claim2="1">Done</button>` : ''); })()}</div>
+          return `<span class="cw"><small>${t.every === 'week' ? 'This week' : 'Today'}</small><b>${onToday(t) ? 'Not done yet' : 'Not today'}</b><small>${sub}</small></span>` + (can ? `<button class="claim" data-claim2="1">Done</button>` : '')
+            + (can && t.mini ? `<button class="minic" data-mini2="1"><b>Short on time?</b> Just the two-minute version: ${esc(t.mini)}</button>` : ''); })()}</div>
     ${turnHTML(t, d, member)}
     <h3 class="mgsec">Notes</h3>
     ${notes.length ? `<ul class="notes">${notes.map(noteLi).join('')}</ul>` : `<p class="chnone">${d ? 'No notes yet.' : `Notes can be added once the ${w1(cur && D.tasks.find(x => x.id === cur)?.group_id)} is done.`}</p>`}
     ${d && member ? `<div class="addnote"><textarea class="inp" id="chNote" rows="2" maxlength="280" placeholder="Add a note for the group, e.g. the dog didn’t eat straight away"></textarea><button class="btn sm" id="chAdd">Add note</button></div>` : ''}
     <h3 class="mgsec">Recently</h3>
     ${!hist ? '<p class="chnone">Loading…</p>' : !past.length ? '<p class="chnone">Nothing before this.</p>'
-      : `<ul class="hist">${past.map(h => { return `<li><span class="av">${av(h.player_id, t.group_id)}</span><span class="hw"><b>${esc(who(h.player_id, t.group_id))}</b><small>${esc(t.every === 'week' ? 'Week of ' + dayName(h.period) : dayName(h.period))} · ${esc(clock(new Date(h.done_at)))} · ${pts(h.points)}${h.outside ? ', outside its time' : ''}</small>${h.notes.length ? `<ul class="notes sm">${h.notes.map(noteLi).join('')}</ul>` : ''}</span></li>`; }).join('')}</ul>`}`;
+      : `<ul class="hist">${past.map(h => { return `<li><span class="av">${av(h.player_id, t.group_id)}</span><span class="hw"><b>${esc(who(h.player_id, t.group_id))}</b><small>${esc(t.every === 'week' ? 'Week of ' + dayName(h.period) : dayName(h.period))} · ${esc(clock(new Date(h.done_at)))}${h.mini ? ' · two-minute version' : ''} · ${pts(h.points)}${h.outside ? ', outside its time' : ''}</small>${h.notes.length ? `<ul class="notes sm">${h.notes.map(noteLi).join('')}</ul>` : ''}</span></li>`; }).join('')}</ul>`}`;
 }
 // the chain: the last 30 days (or 12 weeks) as dots, and how many in a row; today's own tick counts as soon as it's made
 function chainHTML(t) {
   if (!chainP) return '';
-  const wk = t.every === 'week', today = ukDay(), born = (t.created_at || '').slice(0, 10), done = new Set(chainP);
-  D.done.filter(d => d.task_id === t.id).forEach(d => done.add(d.period));
+  const wk = t.every === 'week', today = ukDay(), born = (t.created_at || '').slice(0, 10), done = new Map(chainP);
+  D.done.filter(d => d.task_id === t.id).forEach(d => done.set(d.period, !!d.mini));
   const n = wk ? 12 : 30, per = i => wk ? dayAdd(monday(), -7 * i) : dayAdd(today, -i), cells = [];
   for (let i = n - 1; i >= 0; i--) {
     const p = per(i), on = wk || onDay(t, p), past = wk ? p > born : p > born;   // the day (week) it was made in can't be missed
-    cells.push({ p, k: !on ? 'off' : done.has(p) ? 'on' : i === 0 ? 'now' : past ? 'miss' : 'off' });
+    cells.push({ p, k: !on ? 'off' : done.has(p) ? 'on' : i === 0 ? 'now' : past ? 'miss' : 'off', mini: done.get(p) });
   }
   let run = 0;   // counts back from today (or from yesterday while today's still open); days it isn't on don't break it
   for (let i = cells.length - 1; i >= 0; i--) { const c = cells[i]; if (c.k === 'on') run++; else if (c.k === 'off' || c.k === 'now') continue; else break; }
   const got = cells.filter(c => c.k === 'on').length, of = cells.filter(c => c.k !== 'off').length, unit = wk ? 'week' : 'day';
   const lab = c => `${wk ? 'Week of ' + dayName(c.p) : dayName(c.p)}: ${{ on: 'done', miss: 'missed', now: 'not done yet', off: 'not on' }[c.k]}`;
-  return `<div class="chain${wk ? ' wk' : ''}"><div class="cdots" role="img" aria-label="${got} of ${of} ${unit}s done in the last ${n} ${unit}s">${cells.map(c => `<i class="${c.k}" title="${esc(lab(c))}"></i>`).join('')}</div>`
+  return `<div class="chain${wk ? ' wk' : ''}"><div class="cdots" role="img" aria-label="${got} of ${of} ${unit}s done in the last ${n} ${unit}s">${cells.map(c => `<i class="${c.k}${c.mini ? ' mini' : ''}" title="${esc(lab(c))}${c.mini ? ' (two-minute version)' : ''}"></i>`).join('')}</div>`
     + `<p><b>${run ? `${run} ${unit}${run > 1 ? 's' : ''} in a row` : 'Start a chain today'}</b><span>${got} of ${of} in the last ${n} ${unit}s</span></p></div>`;
 }
 function steps(t) {   // the chore's details and standing instructions: everyone reads them; the admin edits them all here
@@ -803,6 +808,7 @@ function steps(t) {   // the chore's details and standing instructions: everyone
     <span class="fld">Days</span>${dayGrid(t.every === 'week' ? 127 : t.days)}
     <label class="fld" for="chSteps">Instructions</label><textarea class="inp" id="chSteps" rows="4" maxlength="1000" placeholder="Steps or tips, e.g. 1 scoop of food with warm water. Check the water bowl.">${esc(txt)}</textarea>
     <label class="fld" for="chCue">After <small>(optional: something you already do)</small></label><input class="inp" id="chCue" maxlength="66" value="${esc(t.cue || '')}" placeholder="e.g. morning coffee" autocomplete="off">
+    <label class="fld" for="chMini">Two-minute version <small>(optional: for days you’re short on time)</small></label><input class="inp" id="chMini" maxlength="60" value="${esc(t.mini || '')}" placeholder="e.g. Put on running shoes" autocomplete="off">
     <label class="fld" for="chSubs">Steps</label><textarea class="inp" id="chSubs" rows="3" placeholder="One per line, in order, e.g.\nSteroids\nFood\nWalk">${esc(subs(t).join('\n'))}</textarea>
     <p class="fine">Each can be ticked off on its own. The ${w1(t.group_id)} can still be ticked without them all.</p>
     ${winFields('ch', { opens: t.o0, closes: t.c0 })}
@@ -921,7 +927,7 @@ $('ch').onclick = async e => {
     if (!name) return $('chName').focus(); if (!(points >= 1 && points <= 1000)) return $('chPts').focus();
     const w = readWin('ch'); if (!w) return;
     const L = parseLinks($('chLinks').value); if (L.bad) { C.toast(`That link doesn’t look right: ${L.bad}`, 3000); return $('chLinks').focus(); }
-    const ch = { name, points, every, days, instructions, ...w, links: L.links, subtasks: readSubs($('chSubs').value), cue: readCue($('chCue').value) };
+    const ch = { name, points, every, days, instructions, ...w, links: L.links, subtasks: readSubs($('chSubs').value), cue: readCue($('chCue').value), mini: readMini($('chMini').value) };
     b.disabled = true;
     try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(ch) });
       Object.assign(t, ch); editing = null; C.toast('Saved', 1400); }
@@ -934,6 +940,10 @@ $('ch').onclick = async e => {
   if (b.dataset.give) { b.disabled = true;
     try { await C.api(`task_claims?task_id=eq.${t.id}&period=eq.${period(t)}`, { method: 'DELETE' }); C.toast('It’s open to anyone again', 2000); }
     catch { C.toast('Couldn’t reach the database. Try again.', 2400); }
+    await load(); return openChore(t.id); }
+  if (b.dataset.mini2) { if (!navigator.onLine || stale) return saveTick(t, b, true); b.disabled = true;
+    try { await C.api('task_done', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id, mini: true }]) }); C.toast('Two-minute version done. The chain holds.', 2200); }
+    catch (err) { if (netErr(err)) return saveTick(t, b, true); C.toast(doneErr(err, t), 2400); }
     await load(); return openChore(t.id); }
   if (b.dataset.claim2) { if (!navigator.onLine || stale) return saveTick(t, b); b.disabled = true;
     try { await C.api('task_done', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id }]) });
@@ -1124,6 +1134,7 @@ function openAdd() {
   $('ad').innerHTML = `<label class="fld" for="adName">What</label><input class="inp" id="adName" maxlength="60" placeholder="e.g. Read 10 pages" autocomplete="off">
     <label class="fld" for="adIn">Where</label><select class="inp" id="adIn">${opts.map(([v, l]) => `<option value="${esc(v)}"${v === pick ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
     <label class="fld" for="adCue">After <small>(optional: something you already do)</small></label><input class="inp" id="adCue" maxlength="66" placeholder="e.g. morning coffee" autocomplete="off">
+    <label class="fld" for="adMini">Two-minute version <small>(optional: for days you’re short on time)</small></label><input class="inp" id="adMini" maxlength="60" placeholder="e.g. Put on running shoes" autocomplete="off">
     <label class="fld" for="adSubs">Steps <small>(optional)</small></label><textarea class="inp" id="adSubs" rows="2" placeholder="One per line, e.g.\nFill water bottle\nStretch"></textarea>
     <span class="fld">Days</span>${dayGrid()}
     ${winFields('ad')}
@@ -1146,7 +1157,7 @@ async function addGo(b) {
   try {
     if (g === 'new') g = await C.api('rpc/start_own', { method: 'POST', body: JSON.stringify({ p_name: 'Just me' }) });
     const sort = Math.max(-1, ...D.tasks.filter(t => t.group_id === g).map(t => t.sort || 0)) + 1;
-    await C.api('tasks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: g, name, points: 10, days, ...w, subtasks: readSubs($('adSubs').value), cue: readCue($('adCue').value), sort, ...(sug ? { active: false, suggested_by: me() } : {}) }]) });
+    await C.api('tasks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: g, name, points: 10, days, ...w, subtasks: readSubs($('adSubs').value), cue: readCue($('adCue').value), mini: readMini($('adMini').value), sort, ...(sug ? { active: false, suggested_by: me() } : {}) }]) });
     C.toast(sug ? 'Sent to the organiser' : `Added ${name}`, 2000); $('dAdd').close();
   } catch (e) {
     C.toast(e?.status === 400 ? 'You’ve 5 groups of your own already.' : e?.status === 403 && sug ? 'You’ve 5 suggestions waiting already.' : 'Couldn’t save that. Check your connection.', 2600);
