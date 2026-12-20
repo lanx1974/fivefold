@@ -245,7 +245,7 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:
 .tbt{flex:1;min-width:0;text-align:center;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .15s}
 .tbar.scrolled .tbt{opacity:1}
 .tbar.scrolled{box-shadow:0 1px 0 var(--rule)}
-.ttl{padding:6px 4px 4px}
+.ttl{padding:26px 4px 4px}   /* 20 below the back button, v88 */
 .bigt{margin:0;font-size:34px;font-weight:700;letter-spacing:-.8px;line-height:40px;overflow-wrap:anywhere}
 .ttls{margin:4px 0 0;display:flex;flex-wrap:wrap;gap:0 6px;font-size:14px;color:var(--soft)}
 .ttls #fProg:not(:empty)::before{content:'·';margin-right:6px}
@@ -285,7 +285,7 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:
 .dbar .rb[hidden]{display:grid;visibility:hidden}
 .rbsp{width:44px;height:44px;flex:none}
 .dbcap{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dttl{padding:4px 0 2px}
+.dttl{padding:24px 0 2px}
 dialog:focus,dialog:focus-visible{outline:none}
 /* Four (id "groups"): sixteen words, four groups of four */
 :root{--g0:light-dark(#e8dbf1,#4d3a5e);--g1:light-dark(#cdb2df,#674a85);--g2:light-dark(#a47fc2,#8463ab);--g3:light-dark(#7a4e9c,#a687c8);
@@ -468,7 +468,7 @@ main{flex:1;display:grid;place-items:center;padding:8px 16px;overflow:hidden}
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 87,
+  version: 88,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on

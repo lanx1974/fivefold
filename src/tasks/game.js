@@ -621,7 +621,7 @@ const saveSub = sub => { const j = sub.toJSON(); return C.api('rpc/push_on', { m
 // the ••• menu is the suite's (core.js); Manage opens here, and says how many suggestions are waiting
 const manageSub = g => (n => n ? `${n} suggestion${n > 1 ? 's' : ''} waiting` : 'Members, tasks and invites')(D ? D.tasks.filter(t => t.suggested_by && !t.active && !t.removed_at && (!g || t.group_id === g.id) && !grp(t.group_id)?.owner).length : 0);
 // the big title scrolls away with the page; the bar then shows it small
-document.querySelector('main.fam').addEventListener('scroll', e => { $('tbar').classList.toggle('scrolled', e.target.scrollTop > 56); }, { passive: true });
+document.querySelector('main.fam').addEventListener('scroll', e => { $('tbar').classList.toggle('scrolled', e.target.scrollTop > 76); }, { passive: true });
 // reminders live in Settings (the suite's Settings page, opened from •••); Groups adds the row when it opens
 function remindSet() {
   const tip = 'A nudge when a timed task opens, on this phone';

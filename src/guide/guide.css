@@ -1,6 +1,6 @@
 /* the guide: one topic at a time, each with something to try; Back and Next at the foot */
 main.gd{flex:1;overflow:auto;padding:0 20px 24px;-webkit-overflow-scrolling:touch}
-.gdttl{padding:2px 4px 0}
+.gdttl{padding:22px 4px 0}
 .gdbar{display:flex;gap:4px;margin:14px 4px 4px}
 .gdbar i{flex:1;height:4px;border-radius:2px;background:var(--line)}
 .gdbar i.on{background:var(--a-tasks)}
