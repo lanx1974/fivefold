@@ -232,6 +232,51 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:
 .sumline{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin:0 0 6px}
 .sumline b{color:var(--ink)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}
+
+/* ---------- the top bar on every page: round back on the left, round ••• on the right, and its menu ---------- */
+/* the top bar: round back on the left, round ••• on the right; the big title scrolls with the page below it */
+.tbar{position:relative;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 16px 2px;min-height:56px}
+.rb{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);text-decoration:none}
+.rb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#bMore svg{fill:currentColor;stroke:none}
+.rb:active{transform:scale(.94)}
+#bMore[aria-expanded=true]{background:var(--key)}
+.tbar #bk[hidden]+.tbt{margin-left:56px}
+.tbt{flex:1;min-width:0;text-align:center;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .15s}
+.tbar.scrolled .tbt{opacity:1}
+.tbar.scrolled{box-shadow:0 1px 0 var(--rule)}
+.ttl{padding:6px 4px 4px}
+.bigt{margin:0;font-size:34px;font-weight:700;letter-spacing:-.8px;line-height:40px;overflow-wrap:anywhere}
+.ttls{margin:4px 0 0;display:flex;flex-wrap:wrap;gap:0 6px;font-size:14px;color:var(--soft)}
+.ttls #fProg:not(:empty)::before{content:'·';margin-right:6px}
+/* the ••• menu */
+.more{position:absolute;z-index:20;top:calc(env(safe-area-inset-top) + 60px);right:max(12px,env(safe-area-inset-right));width:min(300px,calc(100% - 24px));max-height:calc(100% - env(safe-area-inset-top) - 80px);overflow:auto;
+ padding:6px;border-radius:20px;background:var(--card);box-shadow:0 18px 50px rgb(0 0 0/.22),inset 0 0 0 1px var(--rule);transform-origin:top right;animation:moreIn .16s ease-out}
+@keyframes moreIn{from{opacity:0;transform:scale(.92)}}
+.more[hidden]{display:none}
+.mi{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 12px;border-radius:14px;text-align:left;color:var(--ink);text-decoration:none;font-size:16px;font-weight:500}
+.mi:active,.mi:focus-visible{background:var(--key);outline:none}
+.mi svg,.mnote svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mi:not(:has(svg)):not(.mme){padding-left:46px}
+.mi span,.mnote span{min-width:0}
+.mi small{display:block;font-size:13px;font-weight:400;color:var(--soft);overflow-wrap:anywhere}
+.mi+.mi,.mrow+.mi,.mi+.mnote,.mnote+.mi{border-top:1px solid var(--rule);border-radius:0}
+.mnote{display:flex;align-items:center;gap:12px;margin:0;padding:10px 12px;font-size:14px;color:var(--soft)}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 10px 12px;font-size:14px;color:var(--soft)}
+.mseg{display:flex;padding:3px;border-radius:12px;background:var(--key)}
+.mseg button{min-height:34px;padding:0 12px;border-radius:9px;font-size:14px;font-weight:600;color:var(--soft)}
+.mseg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.rb[hidden]{display:none}
+#bMe[hidden]{display:none}
+.mi[disabled]{opacity:.45}
+.mme .av{width:36px;height:36px;font-size:13px;margin:0 -2px 0 -4px}
+.mme{font-weight:600}
+.mme+.mi,.mme+.mrow,.mme+.mnote{border-top:1px solid var(--rule)}
+/* a puzzle's bar: its name and line in the middle */
+.gbar .tbm{flex:1;min-width:0;text-align:center}
+.gbar .tbm h1{font-size:19px;line-height:24px}
+.gbar .tbm .sub{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbar #bk[hidden]~.tbm{margin-left:56px}
 /* Search: trace the theme's words until every letter is used */
 :root{--s-word:var(--a-search);--s-wordi:#fff;--s-key:light-dark(#1f3a7a,#9dbbf0);--s-keyi:light-dark(#fff,#0d1a33);
  --s-pick:light-dark(#9dbbf0,#2c4d8f);--s-picki:light-dark(#0d1a33,#fff)}
@@ -272,9 +317,11 @@ main{flex:1;display:grid;place-items:center;padding:4px 16px;overflow:hidden;con
 </style>
 </head>
 <body>
-<header>
- <div class="hl"><a class="bk" id="bk" href="../../" aria-label="All games" hidden><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a><div style="flex:none"><h1>Search</h1><div class="sub" id="sub"></div></div></div>
- <button class="me" id="bMe" aria-label="Menu"><span class="av" id="meAv"></span></button>
+<header class="tbar gbar">
+ <a class="rb" id="bk" href="../../#puzzles" aria-label="Puzzles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+ <div class="tbm"><h1>Search</h1><div class="sub" id="sub"></div></div>
+ <button class="rb" id="bMore" aria-label="More" aria-haspopup="true" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
+ <button class="me" id="bMe" hidden><span class="av" id="meAv"></span></button>
 </header>
 <div class="theme"><span>Today’s theme</span><b id="clue"></b></div>
 <p class="trace" id="trace" aria-live="polite"></p>
@@ -304,6 +351,7 @@ main{flex:1;display:grid;place-items:center;padding:4px 16px;overflow:hidden;con
 
 <div id="toasts" aria-live="polite"></div>
 <div id="sr" class="sr" aria-live="assertive"></div>
+<div class="more" id="more" role="menu" aria-label="More" hidden></div>
 
 <dialog id="dMenu" class="sheet" aria-label="Menu"><div class="dc">
  <div class="grab" aria-hidden="true"></div>
@@ -399,7 +447,7 @@ main{flex:1;display:grid;place-items:center;padding:4px 16px;overflow:hidden;con
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 75,
+  version: 77,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -904,10 +952,42 @@ async function checkGroups() {
   paintGroupsItem(); G.onGroups?.();
 }
 $('bMe').onclick = () => show($('dMenu'));
+// ---------- the top bar's ••• menu, the same on every page: you, Settings, Manage groups (admin) and Join a group ----------
+const MI = {
+  cog: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  groups: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M7.5 9h9M7.5 13h9M7.5 17h5"/></svg>',
+  join: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-4A3.5 3.5 0 0 0 4 17.5V19M9.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19 8v6M16 11h6"/></svg>' };
+const mItem = (attrs, label, sub, icon) => `<button class="mi" role="menuitem" ${attrs}>${icon}<span>${label}<small>${sub}</small></span></button>`;
+function drawMore() {
+  const p = store.profile || {};
+  $('more').innerHTML = `<button class="mi mme" role="menuitem" data-me="1"><span class="av">${$('meAv').innerHTML}</span><span>${esc(p.name || 'You')}<small>Profile</small></span></button>`
+    + mItem('data-set="1"', 'Settings', onGroupsPage() ? 'Theme, reminders, install' : 'Theme, install', MI.cog)
+    + (store.isAdmin ? mItem('id="bManage" data-manage="1"', 'Manage groups', esc(G.manageSub?.() || 'Members, tasks and invites'), MI.groups) : '')
+    + `<a class="mi" role="menuitem" href="${ROOT}games/tasks/#join">${MI.join}<span>Join a group<small>With an invite code</small></span></a>`;
+}
+function openMore(on) {
+  const M = $('more'), b = $('bMore'); if (!M || !b) return;
+  if (on) drawMore();
+  M.hidden = !on; b.setAttribute('aria-expanded', on);
+  if (on) M.querySelector('button,a')?.focus({ preventScroll: true });
+}
+if ($('bMore')) {
+  $('bMore').onclick = () => openMore($('more').hidden);
+  document.addEventListener('pointerdown', e => { if (!$('more').hidden && !e.target.closest('#more,#bMore')) openMore(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('more').hidden) { openMore(false); $('bMore').focus(); } });
+  $('more').onclick = e => {
+    const b = e.target.closest('button,a'); if (!b) return;
+    openMore(false);
+    if (b.dataset.me) return show($('dMenu'));
+    if (b.dataset.set) return openSettings();
+    if (b.dataset.manage) { if (G.onManage) G.onManage(); else location.href = ROOT + 'games/tasks/#manage'; }
+  };
+}
+function openSettings() { G.settingsOpen?.(); show($('dSet')); }   // a page can add its own rows first (Groups: reminders)
 $('dMenu').addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (!b) return;
   $('dMenu').close();
-  const core = { board: openBoard, settings: () => show($('dSet')), share: shareApp, rec: openRec, groups: () => { location.href = ROOT + 'games/tasks/'; } };
+  const core = { board: openBoard, settings: openSettings, share: shareApp, rec: openRec, groups: () => { location.href = ROOT + 'games/tasks/'; } };
   (core[b.dataset.go] || (() => G.onMenu?.(b.dataset.go)))();
 });
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
@@ -956,7 +1036,7 @@ function start(game) {
     navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT }).catch(() => {});
 }
 
-window.Core = { $, esc, ord, fmtTime, toast, show, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
+window.Core = { openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
   maybeTip, markPlayed, keepToday, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
 }</script>
 <script>// Search: the daily puzzles. Written by tools/search-gen.js from tools/search-themes.js: edit those, not this.

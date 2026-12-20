@@ -12,9 +12,11 @@
 </style>
 </head>
 <body>
-<header>
- <div class="hl"><a class="bk" id="bk" href="{{ROOT}}" aria-label="All games" hidden><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a><div style="flex:none"><h1>Search</h1><div class="sub" id="sub"></div></div></div>
- <button class="me" id="bMe" aria-label="Menu"><span class="av" id="meAv"></span></button>
+<header class="tbar gbar">
+ <a class="rb" id="bk" href="{{ROOT}}#puzzles" aria-label="Puzzles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+ <div class="tbm"><h1>Search</h1><div class="sub" id="sub"></div></div>
+ <button class="rb" id="bMore" aria-label="More" aria-haspopup="true" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
+ <button class="me" id="bMe" hidden><span class="av" id="meAv"></span></button>
 </header>
 <div class="theme"><span>Today’s theme</span><b id="clue"></b></div>
 <p class="trace" id="trace" aria-live="polite"></p>

@@ -17,10 +17,13 @@ try { if (!SUITE.hubLive && !/[?&]hub\b/.test(location.search) && sessionStorage
 </style>
 </head>
 <body>
-<header class="hubhd">
- <div class="hl"><a class="bk" id="hubBk" href="./" aria-label="Home" hidden><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a><div><div class="sub" id="hubDate"></div><h1 class="hubt" id="hubT">Elevenses</h1></div></div>
- <button class="me" id="bMe" aria-label="Menu"><span class="av" id="meAv"></span></button>
+<header class="tbar hbar">
+ <a class="rb" id="hubBk" href="./" aria-label="Home" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+ <span class="tbt"></span>
+ <button class="rb" id="bMore" aria-label="More" aria-haspopup="true" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
+ <button class="me" id="bMe" hidden><span class="av" id="meAv"></span></button>
 </header>
+<div class="ttl hubttl"><h1 class="bigt" id="hubT">Elevenses</h1><p class="ttls"><span id="hubDate"></span></p></div>
 <div class="prog" id="prog"></div>
 <main class="hub"><div class="cards" id="cards"></div></main>
 <p class="cd hubcd">New puzzles in <span id="hubCd">--:--:--</span></p>

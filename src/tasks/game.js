@@ -102,6 +102,7 @@ async function load() {
     stale = null; lastLoad = Date.now(); applyQueue(); saveCopy();
     paint();
     if ($('dChore').open && !editing) drawChore();   // never redraw over the edit form
+    if (wantManage && admin()) { wantManage = false; openManage(); }
   } catch (e) { if (netErr(e)) return offline(); paint(D ? '' : 'Couldn’t load your group. Check your connection.'); }
 }
 // ---------- no signal: the page keeps working from its last copy on this phone, and ticks wait to be sent ----------
@@ -112,7 +113,7 @@ const queue = () => { try { return JSON.parse(localStorage.getItem(QK)) || []; }
 const setQueue = q => { try { localStorage.setItem(QK, JSON.stringify(q)); } catch {} };
 const mineQ = () => queue().filter(x => x.uid === me());
 const netErr = e => !e?.status;   // no answer at all, not a refusal: no signal
-let stale = null, lastLoad = 0;   // stale: showing the copy, saved at this time
+let stale = null, lastLoad = 0, wantManage = false;   // stale: showing the copy, saved at this time
 function saveCopy() { try { const { hist, ...rest } = D; localStorage.setItem(CK(), JSON.stringify({ at: Date.now(), D: rest })); } catch {} }
 const ukDayOf = iso => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 function applyQueue() {   // waiting ticks show as done, marked not sent yet
@@ -238,6 +239,7 @@ function paint(msg) {
   const shown = tasks.filter(visible), hidden = tasks.length - shown.length;
   const today = shown.filter(t => phase(t) !== 'off'), offs = shown.filter(t => phase(t) === 'off');
   F.innerHTML = offl
+    + (member && tasks.length && !one ? `<div class="tabs view" role="group" aria-label="Show"><button data-v="mine" aria-pressed="${!all}">Mine</button><button data-v="all" aria-pressed="${all}">Everyone</button></div>` : '')
     + (!member ? `<p class="note" style="text-align:left">You’re not in this group, so you can see it but not log ${wN()}. ${admin() ? 'Add yourself under Manage.' : ''}</p>` : '')
     + (!tasks.length ? `<div class="fempty"><b>No ${wN()} yet</b>${runs(gid) ? 'Tap + to add one.' : 'Tap + to suggest one to the organiser.'}</div>`
       : !shown.length ? `<div class="fempty"><b>Nothing for you right now</b>The rest ${hidden > 1 ? 'are' : 'is'} someone else’s or done. <button class="link" data-v="all">See everyone’s</button></div>`
@@ -245,16 +247,14 @@ function paint(msg) {
       : timeline(today, { yd: yday(tasks, !all), grip: runs(gid), late: true })
         + (offs.length ? `<h2 class="fh" data-sec="off">Not today<span>Other days</span></h2><ul class="chores tlr" data-sec="off">${offs.map(t => tRow(t, {})).join('')}</ul>` : ''))
     + (sugs.length ? `<p class="sugw">Waiting for the organiser: ${sugs.map(t => esc(t.name)).join(', ')}</p>` : '')
-    + (one ? streaks() : (showPts(gid) ? scores() : ''));
-  if (nicking && member) F.insertAdjacentHTML('afterbegin', nickRow(g));
-  if ($('more').hidden === false) drawMore();
+    + (one ? streaks() : (showPts(gid) ? scores() : '') + (member ? nickRow(g) : ''))
+    + (g.owner && own(gid) ? `<p class="nick"><button class="link" id="bOwn">${esc(g.name)} settings</button></p>` : '');
 }
 // the Groups homepage: every group you're in, with how its chores stand today
 function paintList(F) {
   const gs = D.groups.filter(g => inGroup(g.id) || admin());
   const nowHTML = D.groups.some(g => inGroup(g.id)) ? todayPanel() : '';
   const jl = `<p class="nick"><a class="link" href="#join">Got an invite code? Join a group</a></p>`;
-  if ($('more').hidden === false) drawMore();
   if (!gs.length) { F.innerHTML = `<div class="fempty"><b>Nothing here yet</b>Tap + to add your first habit, just for you. Or join a group with the invite code you were sent.</div>` + jl; return; }
   // By group already has a section for each of your groups, with Open: the list keeps only any others (the admin's)
   const rest = nowHTML && byGroupOn() ? gs.filter(g => !inGroup(g.id)) : gs;
@@ -428,7 +428,7 @@ function todayPanel() {
     : byGroup ? (yd ? `<div class="tl ydonly">${yd}</div>` : '') + D.groups.filter(g => inGroup(g.id)).map(g => groupFold(g, ts.filter(t => t.group_id === g.id))).join('')
     : timeline(ts, { pill: many, yd, late: true });
   const timed = D.tasks.some(t => t.active && !t.removed_at && inGroup(t.group_id) && t.opens) || pushState === 'on';
-  return body;
+  return (byGroupTabs() ? `<div class="tabs view" role="group" aria-label="Show Today"><button data-nowby="time" aria-pressed="${!byGroup}">By time</button><button data-nowby="group" aria-pressed="${byGroup}">By group</button></div>` : '') + body;
 }
 // ---------- reminders: a push notification when a timed task opens ----------
 const VAPID = 'BBiXyKapL-kz00b-l6_ZeBzzNjKG6uLKzOcDXtsHg9DHND-vIWX7nRWwhOQBnD4cQeuICM-Sig0J1oUl45lNS4s';
@@ -446,70 +446,26 @@ async function checkPush() {
   if (D && view === 'list') paint();
 }
 const saveSub = sub => { const j = sub.toJSON(); return C.api('rpc/push_on', { method: 'POST', body: JSON.stringify({ e: j.endpoint, k: j.keys.p256dh, a: j.keys.auth }) }); };
-// ---------- the ••• menu, top right: how to see the page, and everything that isn't a task ----------
-const seg = (label, attr, opts, cur) => `<div class="mrow" role="group" aria-label="${label}"><span>${label}</span><div class="mseg">${opts.map(([v, l]) => `<button ${attr}="${v}" aria-pressed="${v === cur}">${l}</button>`).join('')}</div></div>`;
-const mi = (attrs, label, sub, icon) => `<button class="mi" role="menuitem" ${attrs}>${icon || ''}<span>${label}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
-const MI = {
-  bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>',
-  join: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-4A3.5 3.5 0 0 0 4 17.5V19M9.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19 8v6M16 11h6"/></svg>',
-  name: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>',
-  cog: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
-};
-function drawMore() {
-  const M = $('more'), items = [];
-  if (D && view === 'list') {
-    if (byGroupTabs()) items.push(seg('Show', 'data-nowby', [['time', 'By time'], ['group', 'By group']], byGroupOn() ? 'group' : 'time'));
-  } else if (D && view === 'group' && grp(gid)) {
-    const g = grp(gid), member = inGroup(gid);
-    if (member && !solo() && D.tasks.some(t => t.group_id === gid && t.active)) items.push(seg('Show', 'data-v', [['mine', 'Mine'], ['all', 'Everyone']], fst().all === 1 ? 'all' : 'mine'));
-    if (member && !solo()) items.push(mi('data-nick="1"', `Your name in ${esc(g.name)}`, esc(nameIn(me(), gid)), MI.name));
-    if (g.owner ? own(gid) : admin()) items.push(mi(g.owner ? 'id="bOwn"' : 'id="bManage"', g.owner ? `${esc(g.name)} settings` : `Manage ${esc(g.name)}`, g.owner ? 'Name, what it calls them, delete' : manageSub(g), MI.cog));
-  }
-  if (D && view !== 'join') {
-    const timed = D.tasks.some(t => t.active && !t.removed_at && inGroup(t.group_id) && t.opens) || pushState === 'on';
-    if (timed) {
-      if (pushState === 'on') items.push(mi(`id="pushTest"${Date.now() - testAt < 15000 ? ' disabled' : ''}`, 'Send a test reminder', 'Reminders are on, on this phone', MI.bell), mi('id="pushOff"', 'Turn reminders off', '', ''));
-      else if (pushState === 'off') items.push(mi('id="pushOn"', 'Turn reminders on', 'A nudge when a timed task opens', MI.bell));
-      else if (pushState === 'install') items.push(`<p class="mnote">${MI.bell}<span>Reminders: add this app to your Home Screen and open it from there first.</span></p>`);
-      else if (pushState === 'denied') items.push(`<p class="mnote">${MI.bell}<span>Reminders are switched off for this app in your phone’s settings.</span></p>`);
-    }
-    if (view === 'list') {
-      items.push(`<a class="mi" role="menuitem" href="#join">${MI.join}<span>Join a group<small>With an invite code</small></span></a>`);
-      if (admin()) items.push(mi('id="bManage"', 'Manage groups', manageSub(), MI.cog));
-    }
-  }
-  // you, at the top: your picture and name, opening your profile and settings (the avatar's old job)
-  const meRow = `<button class="mi mme" role="menuitem" data-me="1"><span class="av">${$('meAv').innerHTML}</span><span>${esc(C.store().profile?.name || D?.players[me()]?.name || 'You')}<small>Profile and settings</small></span></button>`;
-  M.innerHTML = meRow + items.join('');
-}
-const manageSub = g => (n => n ? `${n} suggestion${n > 1 ? 's' : ''} waiting` : 'Members, tasks and invites')(D.tasks.filter(t => t.suggested_by && !t.active && !t.removed_at && (!g || t.group_id === g.id) && !grp(t.group_id)?.owner).length);
-function openMore(on) {
-  const M = $('more'); if (on) drawMore();
-  M.hidden = !on; $('bMore').setAttribute('aria-expanded', on);
-  if (on) M.querySelector('button,a')?.focus({ preventScroll: true });
-}
-$('bMore').onclick = () => openMore($('more').hidden);
-document.addEventListener('pointerdown', e => { if (!$('more').hidden && !e.target.closest('#more,#bMore')) openMore(false); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('more').hidden) { openMore(false); $('bMore').focus(); } });
-$('more').onclick = e => {
-  const b = e.target.closest('button,a'); if (!b) return;
-  const keep = b.dataset.nowby || b.dataset.v;   // the view switches stay open, so you see the change
-  if (!keep) openMore(false);
-  if (b.dataset.me) return $('bMe').click();
-  if (b.dataset.nick) { nicking = true; paint(); $('fam').closest('main').scrollTop = 0; const i = $('nkIn'); i?.focus(); i?.select(); return; }
-  if (b.tagName === 'A') return;
-  famClick(e);
-};
+// the ••• menu is the suite's (core.js); Manage opens here, and says how many suggestions are waiting
+const manageSub = g => (n => n ? `${n} suggestion${n > 1 ? 's' : ''} waiting` : 'Members, tasks and invites')(D ? D.tasks.filter(t => t.suggested_by && !t.active && !t.removed_at && (!g || t.group_id === g.id) && !grp(t.group_id)?.owner).length : 0);
 // the big title scrolls away with the page; the bar then shows it small
 document.querySelector('main.fam').addEventListener('scroll', e => { $('tbar').classList.toggle('scrolled', e.target.scrollTop > 56); }, { passive: true });
-function remindRow() {
-  const tip = 'A nudge when a timed task opens';
-  if (pushState === 'on') return `<div class="remind"><span>Reminders on<small>${tip}, on this phone. <button class="link" id="pushTest">Send a test</button></small></span><button class="btn alt sm" id="pushOff">Turn off</button></div>`;
-  if (pushState === 'off') return `<div class="remind"><span>Reminders<small>${tip}</small></span><button class="btn sm" id="pushOn">Turn on</button></div>`;
-  if (pushState === 'install') return `<div class="remind"><span>Reminders<small>On iPhone, add this app to your Home Screen and open it from there, then turn reminders on here.</small></span></div>`;
-  if (pushState === 'denied') return `<div class="remind"><span>Reminders<small>Notifications are switched off for this app in your phone’s settings.</small></span></div>`;
+// reminders live in Settings (the suite's Settings page, opened from •••); Groups adds the row when it opens
+function remindSet() {
+  const tip = 'A nudge when a timed task opens, on this phone';
+  const row = (sub, btns) => `<div class="set"><span>Reminders<small>${sub}</small></span>${btns}</div>`;
+  if (pushState === 'on') return row(`On. ${tip}. <button class="link" id="pushTest"${Date.now() - testAt < 15000 ? ' disabled' : ''}>Send a test</button>`, '<button class="btn alt sm" id="pushOff">Turn off</button>');
+  if (pushState === 'off') return row(tip, '<button class="btn alt sm" id="pushOn">Turn on</button>');
+  if (pushState === 'install') return row('On iPhone, add this app to your Home Screen and open it from there, then turn reminders on here.', '');
+  if (pushState === 'denied') return row('Notifications are switched off for this app in your phone’s settings.', '');
   return '';
 }
+const drawSet = () => { $('setGame').innerHTML = remindSet(); };
+$('setGame').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'pushOn') await pushOn(b); else if (b.id === 'pushOff') await pushOff(b); else if (b.id === 'pushTest') await pushTest(b); else return;
+  drawSet();
+};
 async function pushOn(b) {
   b.disabled = true;
   try {
@@ -1151,5 +1107,6 @@ function sizeReport() {
   const txt = `screen ${screen.width}×${screen.height} · window ${innerWidth}×${innerHeight} · visual ${Math.round(visualViewport?.height || 0)} · safe top ${cs.paddingTop} bottom ${cs.paddingBottom} · body to ${Math.round(b.bottom)} · ${navigator.standalone ? 'home screen app' : 'browser'}`;
   e.remove(); C.toast(txt, 15000); console.log(txt);
 }
-C.start({ paintSub, render: () => paint(), boot() { lastDay = ukDay(); gid = fst().g || null; const m = location.hash.match(/^#g=([0-9a-f-]{36})$/i); if (m) { view = 'group'; gid = m[1]; } if (location.hash === '#size') { history.replaceState(null, '', location.pathname); setTimeout(sizeReport, 1500); } if (/^#join/i.test(location.hash)) return route(); paint(); setTimeout(load, 300); setTimeout(() => D && paint(), 2600); setTimeout(checkPush, 1200); } });   // 2.6s: after Core has checked for admin
+C.start({ paintSub, settingsOpen: drawSet, onManage: () => D && openManage(), manageSub: () => manageSub(), render: () => paint(), boot() { lastDay = ukDay(); gid = fst().g || null; const m = location.hash.match(/^#g=([0-9a-f-]{36})$/i); if (m) { view = 'group'; gid = m[1]; } if (location.hash === '#manage') { wantManage = true; history.replaceState(null, '', location.pathname); setTimeout(() => { if (wantManage && admin() && D) { wantManage = false; openManage(); } }, 3000); }
+  if (location.hash === '#size') { history.replaceState(null, '', location.pathname); setTimeout(sizeReport, 1500); } if (/^#join/i.test(location.hash)) return route(); paint(); setTimeout(load, 300); setTimeout(() => D && paint(), 2600); setTimeout(checkPush, 1200); } });   // 2.6s: after Core has checked for admin
 }

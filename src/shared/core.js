@@ -493,10 +493,42 @@ async function checkGroups() {
   paintGroupsItem(); G.onGroups?.();
 }
 $('bMe').onclick = () => show($('dMenu'));
+// ---------- the top bar's ••• menu, the same on every page: you, Settings, Manage groups (admin) and Join a group ----------
+const MI = {
+  cog: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  groups: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M7.5 9h9M7.5 13h9M7.5 17h5"/></svg>',
+  join: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-4A3.5 3.5 0 0 0 4 17.5V19M9.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19 8v6M16 11h6"/></svg>' };
+const mItem = (attrs, label, sub, icon) => `<button class="mi" role="menuitem" ${attrs}>${icon}<span>${label}<small>${sub}</small></span></button>`;
+function drawMore() {
+  const p = store.profile || {};
+  $('more').innerHTML = `<button class="mi mme" role="menuitem" data-me="1"><span class="av">${$('meAv').innerHTML}</span><span>${esc(p.name || 'You')}<small>Profile</small></span></button>`
+    + mItem('data-set="1"', 'Settings', onGroupsPage() ? 'Theme, reminders, install' : 'Theme, install', MI.cog)
+    + (store.isAdmin ? mItem('id="bManage" data-manage="1"', 'Manage groups', esc(G.manageSub?.() || 'Members, tasks and invites'), MI.groups) : '')
+    + `<a class="mi" role="menuitem" href="${ROOT}games/tasks/#join">${MI.join}<span>Join a group<small>With an invite code</small></span></a>`;
+}
+function openMore(on) {
+  const M = $('more'), b = $('bMore'); if (!M || !b) return;
+  if (on) drawMore();
+  M.hidden = !on; b.setAttribute('aria-expanded', on);
+  if (on) M.querySelector('button,a')?.focus({ preventScroll: true });
+}
+if ($('bMore')) {
+  $('bMore').onclick = () => openMore($('more').hidden);
+  document.addEventListener('pointerdown', e => { if (!$('more').hidden && !e.target.closest('#more,#bMore')) openMore(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('more').hidden) { openMore(false); $('bMore').focus(); } });
+  $('more').onclick = e => {
+    const b = e.target.closest('button,a'); if (!b) return;
+    openMore(false);
+    if (b.dataset.me) return show($('dMenu'));
+    if (b.dataset.set) return openSettings();
+    if (b.dataset.manage) { if (G.onManage) G.onManage(); else location.href = ROOT + 'games/tasks/#manage'; }
+  };
+}
+function openSettings() { G.settingsOpen?.(); show($('dSet')); }   // a page can add its own rows first (Groups: reminders)
 $('dMenu').addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (!b) return;
   $('dMenu').close();
-  const core = { board: openBoard, settings: () => show($('dSet')), share: shareApp, rec: openRec, groups: () => { location.href = ROOT + 'games/tasks/'; } };
+  const core = { board: openBoard, settings: openSettings, share: shareApp, rec: openRec, groups: () => { location.href = ROOT + 'games/tasks/'; } };
   (core[b.dataset.go] || (() => G.onMenu?.(b.dataset.go)))();
 });
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
@@ -545,6 +577,6 @@ function start(game) {
     navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT }).catch(() => {});
 }
 
-window.Core = { $, esc, ord, fmtTime, toast, show, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
+window.Core = { openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
   maybeTip, markPlayed, keepToday, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
 }

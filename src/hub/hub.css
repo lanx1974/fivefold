@@ -29,3 +29,4 @@ a.card:active{transform:scale(.98)}
 .tile2 .dots{width:64px;height:64px;border-radius:18px;background:var(--key);flex:none;display:grid;grid-template-columns:repeat(3,12px);gap:6px;place-content:center}
 .tile2 .dots i{width:12px;height:12px;border-radius:4px}
 .tile2 .go{font-size:28px;color:var(--gone);flex:none;line-height:1}
+.hubttl{padding:2px 24px 0}
