@@ -605,7 +605,7 @@ html.fit .fab{position:absolute}   /* pinned to the page, which reaches the scre
 .mi{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 12px;border-radius:14px;text-align:left;color:var(--ink);text-decoration:none;font-size:16px;font-weight:500}
 .mi:active,.mi:focus-visible{background:var(--key);outline:none}
 .mi svg,.mnote svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--a-tasks);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.mi:not(:has(svg)){padding-left:46px}
+.mi:not(:has(svg)):not(.mme){padding-left:46px}
 .mi span,.mnote span{min-width:0}
 .mi small{display:block;font-size:13px;font-weight:400;color:var(--soft);overflow-wrap:anywhere}
 .mi+.mi,.mrow+.mi,.mi+.mnote,.mnote+.mi{border-top:1px solid var(--rule);border-radius:0}
@@ -752,7 +752,7 @@ html.fit .fab{position:absolute}   /* pinned to the page, which reaches the scre
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 74,
+  version: 75,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
