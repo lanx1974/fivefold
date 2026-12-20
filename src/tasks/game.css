@@ -333,7 +333,9 @@ html.fit .fab{position:absolute}   /* pinned to the page, which reaches the scre
 .nowg .fold>span{flex:none}
 .nowg .fold small{flex:1;min-width:0;font-size:13px;font-weight:500;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nowg .fold svg,.stepsb svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--soft);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
-.nowg .fold svg{margin-left:auto}
+.nowg{display:flex;align-items:center;gap:8px}
+.nowg .fold svg{margin-left:-2px}
+.nowg .gopen{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 4px;font-size:14px;font-weight:600;color:var(--a-tasks);text-decoration:none}
 .fold[aria-expanded=true] svg,.stepsb[aria-expanded=true] svg{transform:rotate(90deg)}
 .stepsb{display:inline-flex;align-items:center;gap:2px;min-height:28px;margin:-4px 0;padding:0 2px;background:none;border:0;font:inherit;font-weight:600;color:var(--a-tasks);cursor:pointer}
 .stepsb svg{stroke:var(--a-tasks);width:14px;height:14px}
@@ -341,3 +343,7 @@ html.fit .fab{position:absolute}   /* pinned to the page, which reaches the scre
 .stepsb,.stepsn{font-variant-numeric:tabular-nums}
 .stepsn{display:inline-flex;align-items:center;color:var(--soft)}
 .stepsn.all{color:var(--a-tasks)}
+.subs.pg li{display:flex;align-items:center;gap:4px;background:var(--bg)}
+.subs.pg li .sub{flex:1}
+.sgrip{height:44px;margin:0 2px 0 -8px}
+.subs li.lift{position:relative;z-index:3;box-shadow:0 8px 24px rgb(0 0 0/.14);border-radius:10px}

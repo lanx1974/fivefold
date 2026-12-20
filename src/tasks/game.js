@@ -178,9 +178,9 @@ const stepOf = (t, s) => (D.steps || []).find(r => r.task_id === t.id && r.perio
 const stepsN = t => subs(t).filter(s => stepOf(t, s)).length;
 const canDo = t => { const o = ownerOf(t); return inGroup(t.group_id) && t.active && !t.removed_at && onToday(t) && (!o || o.id === me()); };
 function stepList(t, cls) {   // a checklist; untickable ones (not yours, not today) just show
-  const can = canDo(t), sol = solo(t.group_id);
+  const can = canDo(t), sol = solo(t.group_id), grip = cls === 'pg' && runs(t.group_id) && subs(t).length > 1;
   return `<ul class="subs ${cls}">${subs(t).map((s, i) => { const r = stepOf(t, s), by = r && !sol && r.player_id !== me() ? ` <em>${esc(who(r.player_id, t.group_id))}</em>` : '';
-    return `<li>${can ? `<button class="sub" data-sub="${esc(t.id)}" data-si="${i}" aria-pressed="${!!r}">` : `<span class="sub" aria-disabled="true" data-on="${!!r}">`}<i>${TICK}</i><span>${esc(s)}${by}</span>${can ? '</button>' : '</span>'}</li>`; }).join('')}</ul>`;
+    return `<li data-s="${i}">${grip ? `<span class="grip sgrip" aria-label="Drag to reorder ${esc(s)}">${GRIP}</span>` : ''}${can ? `<button class="sub" data-sub="${esc(t.id)}" data-si="${i}" aria-pressed="${!!r}">` : `<span class="sub" aria-disabled="true" data-on="${!!r}">`}<i>${TICK}</i><span>${esc(s)}${by}</span>${can ? '</button>' : '</span>'}</li>`; }).join('')}</ul>`;
 }
 const readSubs = v => { const out = []; for (const l of v.split('\n')) { const x = l.trim().replace(/^(?:[-•*]|\d{1,2}[.)])\s+/, '').slice(0, 60).trim(); if (x && !out.includes(x) && out.length < 12) out.push(x); } return out.length ? out : null; };
 async function tickStep(t, s, b) {
@@ -255,13 +255,15 @@ function paintList(F) {
   const nowHTML = D.groups.some(g => inGroup(g.id)) ? todayPanel() : '';
   const jl = `<p class="nick"><a class="link" href="#join">Got an invite code? Join a group</a></p>`;
   if (!gs.length) { F.innerHTML = `<div class="fempty"><b>Nothing here yet</b>Tap + to add your first habit, just for you. Or join a group with the invite code you were sent.</div>` + jl + manageLink(); return; }
-  F.innerHTML = nowHTML + (nowHTML ? '<h2 class="fh">Your groups</h2>' : '') + `<ul class="glist">${gs.map(g => {
+  // By group already has a section for each of your groups, with Open: the list keeps only any others (the admin's)
+  const rest = nowHTML && byGroupOn() ? gs.filter(g => !inGroup(g.id)) : gs;
+  F.innerHTML = nowHTML + (nowHTML && rest.length ? `<h2 class="fh">${rest.length < gs.length ? 'Other groups' : 'Your groups'}</h2>` : '') + (!rest.length ? '' : `<ul class="glist">${rest.map(g => {
     const ts = D.tasks.filter(t => t.group_id === g.id && t.active && !t.removed_at && (onToday(t) || doneOf(t))), left = ts.filter(t => !doneOf(t)), mine = left.filter(t => ownerOf(t)?.id === me()).length;
     const ms = D.members.filter(m => m.group_id === g.id).map(m => D.players[m.player_id]).filter(Boolean);
     const st = (g.owner ? 'Just you · ' : '') + (!ts.length ? `No ${wN(g.id)} yet` : left.length ? `${left.length} of ${nW(ts.length, g.id)} left` : `All ${wN(g.id)} done`);
     return `<li><a class="gcard" href="#g=${esc(g.id)}"><span class="gt"><b>${esc(g.name)}</b><small>${st}${mine ? ` · <span class="mine">${mine} yours</span>` : ''}${inGroup(g.id) ? '' : ' · you’re not in it'}</small></span>
       <span class="avs">${ms.slice(0, 5).map(p => `<span class="av">${av(p.id, g.id)}</span>`).join('')}${ms.length > 5 ? `<span class="av more">+${ms.length - 5}</span>` : ''}</span>
-      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>`; }).join('')}</ul>` + jl + manageLink();
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>`; }).join('')}</ul>`) + jl + manageLink();
 }
 // ---------- joining with a code: #join=ABC234 from a shared link or QR, or typed in ----------
 let joinCode = '', joinMsg = '', joining = false;
@@ -408,17 +410,19 @@ function groupFold(g, ts) {
   const open = !shut()[g.id], left = ts.filter(t => !doneOf(t) && !['expired', 'off'].includes(phase(t))).length;
   const miss = ts.filter(t => !doneOf(t) && phase(t) === 'expired').length, done = ts.filter(t => doneOf(t)).length;
   const sum = [left ? `${left} left` : 'nothing left', miss ? `<span class="late">${miss} missed</span>` : '', done ? `${done} done` : ''].filter(Boolean).join(' · ');
-  return `<h3 class="nowg"><button class="fold" data-gfold="${esc(g.id)}" aria-expanded="${open}"><span>${esc(g.name)}</span>${open ? '' : `<small>${sum}</small>`}${CHEV}</button></h3>${open ? timeline(ts) : ''}`;
+  return `<h3 class="nowg"><button class="fold" data-gfold="${esc(g.id)}" aria-expanded="${open}">${CHEV}<span>${esc(g.name)}</span>${open ? '' : `<small>${ts.length ? sum : 'nothing today'}</small>`}</button><a class="gopen" href="#g=${esc(g.id)}" aria-label="Open ${esc(g.name)}">Open</a></h3>${open ? timeline(ts) : ''}`;
 }
+const byGroupOn = () => new Set(D.members.filter(m => m.player_id === me()).map(m => m.group_id)).size > 1 && fst().nowBy === 'group'
+  && D.tasks.filter(t => t.active && !t.removed_at && inGroup(t.group_id) && onToday(t) && mineOrFree(t)).length > 1;   // the By time / By group tabs show
 function todayPanel() {
   const many = new Set(D.members.filter(m => m.player_id === me()).map(m => m.group_id)).size > 1;
   const all = D.tasks.filter(t => t.active && !t.removed_at && inGroup(t.group_id));
   const ts = all.filter(t => onToday(t) && mineOrFree(t));
   const yd = yday(all, true);
   // two ways to see it: one line by time, or a line for each group
-  const byGroup = many && fst().nowBy === 'group';
+  const byGroup = byGroupOn();
   const body = !ts.length ? yd + `<div class="nownone"><b>Nothing set for today</b>Enjoy the day off.</div>`
-    : byGroup ? (yd ? `<div class="tl ydonly">${yd}</div>` : '') + D.groups.filter(g => ts.some(t => t.group_id === g.id)).map(g => groupFold(g, ts.filter(t => t.group_id === g.id))).join('')
+    : byGroup ? (yd ? `<div class="tl ydonly">${yd}</div>` : '') + D.groups.filter(g => inGroup(g.id)).map(g => groupFold(g, ts.filter(t => t.group_id === g.id))).join('')
     : timeline(ts, { pill: many, yd, late: true });
   const timed = D.tasks.some(t => t.active && !t.removed_at && inGroup(t.group_id) && t.opens) || pushState === 'on';
   return (many && ts.length > 1 ? `<div class="tabs view" role="group" aria-label="Show Today"><button data-nowby="time" aria-pressed="${!byGroup}">By time</button><button data-nowby="group" aria-pressed="${byGroup}">By group</button></div>` : '')
@@ -838,6 +842,34 @@ $('ch').onclick = async e => {
     try { await C.api('task_notes?id=eq.' + b.dataset.dn, { method: 'DELETE' }); } catch { C.toast('Couldn’t delete it. Check your connection.', 2400); }
     await load(); return openChore(t.id); }
 };
+// drag a step by its grip to reorder the steps (whoever runs the group); today's ticks go with their steps
+let sdrag = null;
+$('ch').addEventListener('pointerdown', e => {
+  const h = e.target.closest('.sgrip'); if (!h) return;
+  const li = h.closest('li'), r = li.getBoundingClientRect();
+  e.preventDefault(); h.setPointerCapture(e.pointerId);
+  sdrag = { li, ul: li.parentNode, off: e.clientY - r.top, before: [...li.parentNode.children].map(x => x.dataset.s).join() };
+  li.classList.add('lift');
+});
+$('ch').addEventListener('pointermove', e => {
+  if (!sdrag) return;
+  const { li, ul, off } = sdrag, y = e.clientY, sibs = [...ul.children].filter(x => x !== li);
+  const at = sibs.find(x => { const r = x.getBoundingClientRect(); return y < r.top + r.height / 2; }) || null;
+  if (at !== li.nextElementSibling) ul.insertBefore(li, at);
+  li.style.transform = ''; li.style.transform = `translateY(${y - off - li.getBoundingClientRect().top}px)`;
+});
+const sdrop = async () => {
+  if (!sdrag) return;
+  const { li, ul, before } = sdrag; sdrag = null; li.classList.remove('lift'); li.style.transform = '';
+  const t = D.tasks.find(x => x.id === cur); if (!t) return;
+  const idx = [...ul.children].map(x => x.dataset.s); if (idx.join() === before) return;
+  const old = subs(t), next = idx.map(i => old[+i]);
+  t.subtasks = next; drawChore(); paint();
+  try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ subtasks: next }) }); C.toast('Order saved', 1200); saveCopy(); }
+  catch { t.subtasks = old; C.toast('Couldn’t save the order. Check your connection.', 2400); drawChore(); paint(); }
+};
+$('ch').addEventListener('pointerup', sdrop);
+$('ch').addEventListener('pointercancel', sdrop);
 $('dChore').addEventListener('close', () => { if ($('dManage').open && mg) drawManage(); });
 $('dChore').addEventListener('close', () => { cur = null; hist = null; editing = null; try { if (history.state?.chore) history.back(); } catch {} });
 addEventListener('popstate', () => { if ($('dChore').open) $('dChore').close(); });
