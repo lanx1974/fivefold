@@ -220,7 +220,7 @@ function paint(msg) {
   if (view === 'join') { $('bAdd').hidden = true; return paintJoin(F); }
   if (!D) { F.innerHTML = `<p class="fempty">${esc(msg || 'Loading…')}</p>`; return; }
   const g = view === 'group' && D.groups.find(x => x.id === gid);
-  $('fTitle').textContent = g ? g.name : 'Today';
+  $('fTitle').textContent = $('tbT').textContent = g ? g.name : 'Today';
   $('bAdd').hidden = false;
   // the line under the title, like the hub's "2 of 5 solved"
   const live = id => D.tasks.filter(t => t.group_id === id && t.active && !t.removed_at && (onToday(t) || doneOf(t))), mineG = D.groups.filter(x => inGroup(x.id) || admin());
@@ -239,22 +239,23 @@ function paint(msg) {
   const today = shown.filter(t => phase(t) !== 'off'), offs = shown.filter(t => phase(t) === 'off');
   F.innerHTML = offl
     + (!member ? `<p class="note" style="text-align:left">You’re not in this group, so you can see it but not log ${wN()}. ${admin() ? 'Add yourself under Manage.' : ''}</p>` : '')
-    + (member && tasks.length && !one ? `<div class="tabs view" role="group" aria-label="Show"><button data-v="mine" aria-pressed="${!all}">Mine</button><button data-v="all" aria-pressed="${all}">Everyone</button></div>` : '')
     + (!tasks.length ? `<div class="fempty"><b>No ${wN()} yet</b>${runs(gid) ? 'Tap + to add one.' : 'Tap + to suggest one to the organiser.'}</div>`
       : !shown.length ? `<div class="fempty"><b>Nothing for you right now</b>The rest ${hidden > 1 ? 'are' : 'is'} someone else’s or done. <button class="link" data-v="all">See everyone’s</button></div>`
       // one line down the day: what's done and missed since the morning, now, then what's left by its deadline
       : timeline(today, { yd: yday(tasks, !all), grip: runs(gid), late: true })
         + (offs.length ? `<h2 class="fh" data-sec="off">Not today<span>Other days</span></h2><ul class="chores tlr" data-sec="off">${offs.map(t => tRow(t, {})).join('')}</ul>` : ''))
     + (sugs.length ? `<p class="sugw">Waiting for the organiser: ${sugs.map(t => esc(t.name)).join(', ')}</p>` : '')
-    + (one ? streaks() : (showPts(gid) ? scores() : '') + (member ? nickRow(g) : ''))
-    + (g.owner ? (own(gid) ? `<p class="nick"><button class="link" id="bOwn">${esc(g.name)} settings</button></p>` : '') : manageLink(g));
+    + (one ? streaks() : (showPts(gid) ? scores() : ''));
+  if (nicking && member) F.insertAdjacentHTML('afterbegin', nickRow(g));
+  if ($('more').hidden === false) drawMore();
 }
 // the Groups homepage: every group you're in, with how its chores stand today
 function paintList(F) {
   const gs = D.groups.filter(g => inGroup(g.id) || admin());
   const nowHTML = D.groups.some(g => inGroup(g.id)) ? todayPanel() : '';
   const jl = `<p class="nick"><a class="link" href="#join">Got an invite code? Join a group</a></p>`;
-  if (!gs.length) { F.innerHTML = `<div class="fempty"><b>Nothing here yet</b>Tap + to add your first habit, just for you. Or join a group with the invite code you were sent.</div>` + jl + manageLink(); return; }
+  if ($('more').hidden === false) drawMore();
+  if (!gs.length) { F.innerHTML = `<div class="fempty"><b>Nothing here yet</b>Tap + to add your first habit, just for you. Or join a group with the invite code you were sent.</div>` + jl; return; }
   // By group already has a section for each of your groups, with Open: the list keeps only any others (the admin's)
   const rest = nowHTML && byGroupOn() ? gs.filter(g => !inGroup(g.id)) : gs;
   F.innerHTML = nowHTML + (nowHTML && rest.length ? `<h2 class="fh">${rest.length < gs.length ? 'Other groups' : 'Your groups'}</h2>` : '') + (!rest.length ? '' : `<ul class="glist">${rest.map(g => {
@@ -263,12 +264,12 @@ function paintList(F) {
     const st = (g.owner ? 'Just you · ' : '') + (!ts.length ? `No ${wN(g.id)} yet` : left.length ? `${left.length} of ${nW(ts.length, g.id)} left` : `All ${wN(g.id)} done`);
     return `<li><a class="gcard" href="#g=${esc(g.id)}"><span class="gt"><b>${esc(g.name)}</b><small>${st}${mine ? ` · <span class="mine">${mine} yours</span>` : ''}${inGroup(g.id) ? '' : ' · you’re not in it'}</small></span>
       <span class="avs">${ms.slice(0, 5).map(p => `<span class="av">${av(p.id, g.id)}</span>`).join('')}${ms.length > 5 ? `<span class="av more">+${ms.length - 5}</span>` : ''}</span>
-      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>`; }).join('')}</ul>`) + jl + manageLink();
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>`; }).join('')}</ul>`);
 }
 // ---------- joining with a code: #join=ABC234 from a shared link or QR, or typed in ----------
 let joinCode = '', joinMsg = '', joining = false;
 function paintJoin(F) {
-  $('fTitle').textContent = 'Join a group'; $('fProg').textContent = ''; backTo('list');
+  $('fTitle').textContent = $('tbT').textContent = 'Join a group'; $('fProg').textContent = ''; backTo('list');
   F.innerHTML = `<div class="joinf"><p class="note" style="text-align:left;margin:0 0 14px">Type the 6-letter code from whoever runs the group, or open the link they sent.</p>
     <input class="inp" id="jnIn" maxlength="7" value="${esc(joinCode)}" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Invite code">
     <button class="btn" id="jnGo" style="margin-top:12px" ${joining ? 'disabled' : ''}>${joining ? 'Joining…' : 'Join'}</button>
@@ -412,6 +413,8 @@ function groupFold(g, ts) {
   const sum = [left ? `${left} left` : 'nothing left', miss ? `<span class="late">${miss} missed</span>` : '', done ? `${done} done` : ''].filter(Boolean).join(' · ');
   return `<h3 class="nowg"><button class="fold" data-gfold="${esc(g.id)}" aria-expanded="${open}">${CHEV}<span>${esc(g.name)}</span>${open ? '' : `<small>${ts.length ? sum : 'nothing today'}</small>`}</button><a class="gopen" href="#g=${esc(g.id)}" aria-label="Open ${esc(g.name)}">Open</a></h3>${open ? timeline(ts) : ''}`;
 }
+const byGroupTabs = () => new Set(D.members.filter(m => m.player_id === me()).map(m => m.group_id)).size > 1
+  && D.tasks.filter(t => t.active && !t.removed_at && inGroup(t.group_id) && onToday(t) && mineOrFree(t)).length > 1;
 const byGroupOn = () => new Set(D.members.filter(m => m.player_id === me()).map(m => m.group_id)).size > 1 && fst().nowBy === 'group'
   && D.tasks.filter(t => t.active && !t.removed_at && inGroup(t.group_id) && onToday(t) && mineOrFree(t)).length > 1;   // the By time / By group tabs show
 function todayPanel() {
@@ -425,8 +428,7 @@ function todayPanel() {
     : byGroup ? (yd ? `<div class="tl ydonly">${yd}</div>` : '') + D.groups.filter(g => inGroup(g.id)).map(g => groupFold(g, ts.filter(t => t.group_id === g.id))).join('')
     : timeline(ts, { pill: many, yd, late: true });
   const timed = D.tasks.some(t => t.active && !t.removed_at && inGroup(t.group_id) && t.opens) || pushState === 'on';
-  return (many && ts.length > 1 ? `<div class="tabs view" role="group" aria-label="Show Today"><button data-nowby="time" aria-pressed="${!byGroup}">By time</button><button data-nowby="group" aria-pressed="${byGroup}">By group</button></div>` : '')
-    + body + (timed ? remindRow() : '');
+  return body;
 }
 // ---------- reminders: a push notification when a timed task opens ----------
 const VAPID = 'BBiXyKapL-kz00b-l6_ZeBzzNjKG6uLKzOcDXtsHg9DHND-vIWX7nRWwhOQBnD4cQeuICM-Sig0J1oUl45lNS4s';
@@ -444,6 +446,62 @@ async function checkPush() {
   if (D && view === 'list') paint();
 }
 const saveSub = sub => { const j = sub.toJSON(); return C.api('rpc/push_on', { method: 'POST', body: JSON.stringify({ e: j.endpoint, k: j.keys.p256dh, a: j.keys.auth }) }); };
+// ---------- the ••• menu, top right: how to see the page, and everything that isn't a task ----------
+const seg = (label, attr, opts, cur) => `<div class="mrow" role="group" aria-label="${label}"><span>${label}</span><div class="mseg">${opts.map(([v, l]) => `<button ${attr}="${v}" aria-pressed="${v === cur}">${l}</button>`).join('')}</div></div>`;
+const mi = (attrs, label, sub, icon) => `<button class="mi" role="menuitem" ${attrs}>${icon || ''}<span>${label}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+const MI = {
+  bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>',
+  join: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-4A3.5 3.5 0 0 0 4 17.5V19M9.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19 8v6M16 11h6"/></svg>',
+  name: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>',
+  cog: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+};
+function drawMore() {
+  const M = $('more'), items = [];
+  if (D && view === 'list') {
+    if (byGroupTabs()) items.push(seg('Show', 'data-nowby', [['time', 'By time'], ['group', 'By group']], byGroupOn() ? 'group' : 'time'));
+  } else if (D && view === 'group' && grp(gid)) {
+    const g = grp(gid), member = inGroup(gid);
+    if (member && !solo() && D.tasks.some(t => t.group_id === gid && t.active)) items.push(seg('Show', 'data-v', [['mine', 'Mine'], ['all', 'Everyone']], fst().all === 1 ? 'all' : 'mine'));
+    if (member && !solo()) items.push(mi('data-nick="1"', `Your name in ${esc(g.name)}`, esc(nameIn(me(), gid)), MI.name));
+    if (g.owner ? own(gid) : admin()) items.push(mi(g.owner ? 'id="bOwn"' : 'id="bManage"', g.owner ? `${esc(g.name)} settings` : `Manage ${esc(g.name)}`, g.owner ? 'Name, what it calls them, delete' : manageSub(g), MI.cog));
+  }
+  if (D && view !== 'join') {
+    const timed = D.tasks.some(t => t.active && !t.removed_at && inGroup(t.group_id) && t.opens) || pushState === 'on';
+    if (timed) {
+      if (pushState === 'on') items.push(mi(`id="pushTest"${Date.now() - testAt < 15000 ? ' disabled' : ''}`, 'Send a test reminder', 'Reminders are on, on this phone', MI.bell), mi('id="pushOff"', 'Turn reminders off', '', ''));
+      else if (pushState === 'off') items.push(mi('id="pushOn"', 'Turn reminders on', 'A nudge when a timed task opens', MI.bell));
+      else if (pushState === 'install') items.push(`<p class="mnote">${MI.bell}<span>Reminders: add this app to your Home Screen and open it from there first.</span></p>`);
+      else if (pushState === 'denied') items.push(`<p class="mnote">${MI.bell}<span>Reminders are switched off for this app in your phone’s settings.</span></p>`);
+    }
+    if (view === 'list') {
+      items.push(`<a class="mi" role="menuitem" href="#join">${MI.join}<span>Join a group<small>With an invite code</small></span></a>`);
+      if (admin()) items.push(mi('id="bManage"', 'Manage groups', manageSub(), MI.cog));
+    }
+  }
+  // you, at the top: your picture and name, opening your profile and settings (the avatar's old job)
+  const meRow = `<button class="mi mme" role="menuitem" data-me="1"><span class="av">${$('meAv').innerHTML}</span><span>${esc(C.store().profile?.name || D?.players[me()]?.name || 'You')}<small>Profile and settings</small></span></button>`;
+  M.innerHTML = meRow + items.join('');
+}
+const manageSub = g => (n => n ? `${n} suggestion${n > 1 ? 's' : ''} waiting` : 'Members, tasks and invites')(D.tasks.filter(t => t.suggested_by && !t.active && !t.removed_at && (!g || t.group_id === g.id) && !grp(t.group_id)?.owner).length);
+function openMore(on) {
+  const M = $('more'); if (on) drawMore();
+  M.hidden = !on; $('bMore').setAttribute('aria-expanded', on);
+  if (on) M.querySelector('button,a')?.focus({ preventScroll: true });
+}
+$('bMore').onclick = () => openMore($('more').hidden);
+document.addEventListener('pointerdown', e => { if (!$('more').hidden && !e.target.closest('#more,#bMore')) openMore(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('more').hidden) { openMore(false); $('bMore').focus(); } });
+$('more').onclick = e => {
+  const b = e.target.closest('button,a'); if (!b) return;
+  const keep = b.dataset.nowby || b.dataset.v;   // the view switches stay open, so you see the change
+  if (!keep) openMore(false);
+  if (b.dataset.me) return $('bMe').click();
+  if (b.dataset.nick) { nicking = true; paint(); $('fam').closest('main').scrollTop = 0; const i = $('nkIn'); i?.focus(); i?.select(); return; }
+  if (b.tagName === 'A') return;
+  famClick(e);
+};
+// the big title scrolls away with the page; the bar then shows it small
+document.querySelector('main.fam').addEventListener('scroll', e => { $('tbar').classList.toggle('scrolled', e.target.scrollTop > 56); }, { passive: true });
 function remindRow() {
   const tip = 'A nudge when a timed task opens';
   if (pushState === 'on') return `<div class="remind"><span>Reminders on<small>${tip}, on this phone. <button class="link" id="pushTest">Send a test</button></small></span><button class="btn alt sm" id="pushOff">Turn off</button></div>`;
@@ -463,8 +521,9 @@ async function pushOn(b) {
   } catch { C.toast('Couldn’t turn reminders on. Try again.', 2400); }
   paint();
 }
+let testAt = 0;   // the menu redraws, so the rest between tests is kept here, not on the button
 async function pushTest(b) {
-  b.disabled = true;
+  b.disabled = true; testAt = Date.now();
   try { const n = await C.api('rpc/push_test', { method: 'POST', body: '{}' });
     C.toast(n ? 'Sent. It should arrive in a few seconds.' : 'Wait half a minute between tests.', 2600); }
   catch { C.toast('Couldn’t send a test. Check your connection.', 2400); }
@@ -532,7 +591,7 @@ function scores() {
 function paintFoot() { $('fFoot').hidden = true; }   // Manage now sits at the end of the page, not under your thumb
 const manageLink = g => !admin() ? '' : `<p class="nick"><button class="link" id="bManage">${g ? `Manage ${esc(g.name)}` : 'Manage groups'}${(n => n ? ` · ${n} suggested` : '')(D.tasks.filter(t => t.suggested_by && !t.active && !t.removed_at && (!g || t.group_id === g.id) && !grp(t.group_id)?.owner).length)}</button></p>`;
 
-$('fam').onclick = async e => {
+const famClick = async e => {
   const b = e.target.closest('button');
   if (!b) { const li = e.target.closest('.chore'); if (li && !e.target.closest('.grip')) openChore(li.dataset.t); return; }
   if (b.dataset.b) { board = b.dataset.b; return paint(); }
@@ -560,6 +619,7 @@ $('fam').onclick = async e => {
   if (b.dataset.see) return openChore(b.dataset.see);
   const t = D.tasks.find(x => x.id === b.dataset.undo); if (t) undo(t, b);
 };
+$('fam').onclick = famClick;
 $('fam').onkeydown = e => { const li = e.target.closest?.('.chore'); if (li && e.target === li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openChore(li.dataset.t); } };
 
 // done in one tap: the circle fills straight away, the database decides the rest
