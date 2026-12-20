@@ -25,7 +25,6 @@ const when = iso => { const d = new Date(iso); return d.toLocaleDateString('en-C
 const whenLong = iso => { const d = new Date(iso); return d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) + ' at ' + clock(d); };
 const dayName = ymd => new Date(ymd + 'T12:00:00Z').toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const NOTE = '<svg class="ni" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="1.8" width="10" height="12.4" rx="1.6"/><path d="M5.6 5.6h4.8M5.6 8h4.8M5.6 10.4h3"/></svg>';
-const GRIP = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="4" r="1.3"/><circle cx="10.5" cy="4" r="1.3"/><circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/><circle cx="5.5" cy="12" r="1.3"/><circle cx="10.5" cy="12" r="1.3"/></svg>';
 const byOrder = (a, b) => (a.sort - b.sort) || String(a.created_at).localeCompare(String(b.created_at));
 const pts = n => `${n} point${n === 1 ? '' : 's'}`;
 // the time window (UK time): outside it a chore can still be done, but scores no points; the database decides
@@ -187,7 +186,7 @@ const canDo = t => { const o = ownerOf(t); return inGroup(t.group_id) && t.activ
 function stepList(t, cls) {   // a checklist; untickable ones (not yours, not today) just show
   const can = canDo(t), sol = solo(t.group_id), grip = cls === 'pg' && runs(t.group_id) && subs(t).length > 1;
   return `<ul class="subs ${cls}">${subs(t).map((s, i) => { const r = stepOf(t, s), by = r && !sol && r.player_id !== me() ? ` <em>${esc(who(r.player_id, t.group_id))}</em>` : '';
-    return `<li data-s="${i}">${grip ? `<span class="grip sgrip" aria-label="Drag to reorder ${esc(s)}">${GRIP}</span>` : ''}${can ? `<button class="sub" data-sub="${esc(t.id)}" data-si="${i}" aria-pressed="${!!r}">` : `<span class="sub" aria-disabled="true" data-on="${!!r}">`}<i>${TICK}</i><span>${esc(s)}${by}</span>${can ? '</button>' : '</span>'}</li>`; }).join('')}</ul>`;
+    return `<li data-s="${i}"${grip ? ' data-drag="s"' : ''}>${can ? `<button class="sub" data-sub="${esc(t.id)}" data-si="${i}" aria-pressed="${!!r}">` : `<span class="sub" aria-disabled="true" data-on="${!!r}">`}<i>${TICK}</i><span>${esc(s)}${by}</span>${can ? '</button>' : '</span>'}</li>`; }).join('')}</ul>`;
 }
 const readSubs = v => { const out = []; for (const l of v.split('\n')) { const x = l.trim().replace(/^(?:[-•*]|\d{1,2}[.)])\s+/, '').slice(0, 60).trim(); if (x && !out.includes(x) && out.length < 12) out.push(x); } return out.length ? out : null; };
 async function tickStep(t, s, b) {
@@ -217,6 +216,54 @@ function ownerOf(t) {
 const often = t => t.every === 'week' ? 'every week' : (t.days ?? 127) === 127 ? 'every day' : 'on ' + daysText(t.days);
 const turn = t => t.every === 'week' ? 'this week' : 'today';
 
+// ---------- press and hold to move: tiles, group sections and steps ----------
+// Hold a tile still for a moment and it lifts; drag it to its new place and let go. Only the tile's body takes the
+// hold: its tick box, buttons and links keep their taps, a short tap does what it always did, and moving first is a scroll.
+const LD = { on: null, HOLD: 420, SLOP: 8 };
+function holdToMove(root, o) {   // o: pick(e) -> the element to move, or null; start(el) -> ctx; drop(ctx)
+  let p = null;   // a press that might become a move
+  const clear = () => { if (p) { clearTimeout(p.t); p.el.classList.remove('press'); p = null; } };
+  root.addEventListener('pointerdown', e => {
+    if (LD.on || e.button > 0 || !e.isPrimary) return;
+    const el = o.pick(e); if (!el) return;
+    p = { el, x: e.clientX, y: e.clientY, id: e.pointerId, t: setTimeout(() => lift(e), LD.HOLD) };
+    p.pt = setTimeout(() => p && p.el.classList.add('press'), 120);
+  });
+  function lift() {
+    const { el, id, y } = p; clearTimeout(p.pt); el.classList.remove('press'); p = null;
+    const ctx = o.start(el); if (!ctx) return;
+    const r = el.getBoundingClientRect();
+    LD.on = { ...ctx, el, off: Math.max(4, Math.min(y - r.top, r.height - 4)), o };
+    try { el.setPointerCapture(id); } catch {}
+    el.classList.add('lift'); document.documentElement.classList.add('moving'); navigator.vibrate?.(15);
+    place(y);
+  }
+  function place(y) {
+    const d = LD.on, { el, off } = d, sibs = d.items().filter(x => x !== el);
+    const at = sibs.find(x => { const r = x.getBoundingClientRect(); return y < r.top + r.height / 2; });
+    if (at) { if (at !== el.nextElementSibling) at.before(el); }
+    else if (sibs.length && sibs[sibs.length - 1].nextElementSibling !== el) sibs[sibs.length - 1].after(el);
+    el.style.transform = ''; el.style.transform = `translateY(${y - off - el.getBoundingClientRect().top}px) scale(1.02)`;
+    const m = root.closest('main, .dc'), mr = m?.getBoundingClientRect();   // near an edge: scroll
+    if (m) { if (y < mr.top + 48) m.scrollTop -= 10; else if (y > mr.bottom - 48) m.scrollTop += 10; }
+  }
+  // on the window, not the root: the moving tile changes places in the page, which can drop a pointer capture
+  addEventListener('pointermove', e => {
+    if (p && e.pointerId === p.id && Math.hypot(e.clientX - p.x, e.clientY - p.y) > LD.SLOP) clear();   // a scroll, not a hold
+    else if (LD.on?.o === o) place(e.clientY);
+  });
+  const up = () => {
+    clear(); const d = LD.on; if (!d || d.o !== o) return;   // several engines share a root: only the one that lifted it drops it
+    LD.on = null; d.el.classList.remove('lift'); d.el.style.transform = ''; document.documentElement.classList.remove('moving');
+    LD.swallow = Date.now();   // the click that follows letting go isn't a tap
+    o.drop(d);
+  };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  root.addEventListener('contextmenu', e => { if (p || LD.on) e.preventDefault(); });
+}
+document.addEventListener('touchmove', e => { if (LD.on) e.preventDefault(); }, { passive: false });   // while moving, the page doesn't scroll
+document.addEventListener('click', e => { if (LD.swallow && Date.now() - LD.swallow < 500) { LD.swallow = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+const holdPick = (e, item, keep) => { const el = e.target.closest(item); return el && !e.target.closest(keep) ? el : null; };
 // ---------- the end of the day: the moment the last one's ticked off (once a day, only right after your own tick) ----------
 let leftWas = null;
 function allDone(left, ts) {
@@ -235,7 +282,7 @@ function allDone(left, ts) {
 // ---------- the page ----------
 function paintSub() { $('fDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); }
 function paint(msg) {
-  if (drag || gdrag) { (drag || gdrag).later = true; return; }   // never redraw under a finger mid-drag
+  if (LD.on) { LD.on.later = true; return; }   // never redraw under a finger mid-move
   const F = $('fam');
   paintFoot();
   paintSub();
@@ -365,9 +412,9 @@ function tRow(t, o) {
   if (can) meta.push(`<button class="stepsb" data-tfold="${esc(t.id)}" aria-expanded="${inl}" aria-label="${sd} of ${sn} steps done: ${inl ? 'hide' : 'show'} them">${LIST}${sd}/${sn}${CHEV}</button>`);
   else if (sn) meta.push(`<span class="stepsn${sd === sn ? ' all' : ''}" aria-label="${sd} of ${sn} steps done">${LIST}${sd}/${sn}</span>`);
   if (n) meta.push(`<span class="nn" aria-label="${n} note${n > 1 ? 's' : ''}">${NOTE}${n > 1 ? n : ''}</span>`);
-  return `<li class="chore${cls}" data-t="${esc(t.id)}" tabindex="0" aria-label="${esc(t.name)}: open"><span class="tm">${tm}</span>${box}<span class="ct"><b>${esc(t.name)}</b><small>${meta.map(x => `<span>${x}</span>`).join('')}</small>${inl ? stepList(t, 'inl') : ''}</span>`
+  return `<li class="chore${cls}" data-t="${esc(t.id)}"${o.grip ? ' data-drag="t"' : ''} tabindex="0" aria-label="${esc(t.name)}: open${o.grip ? '. Press and hold to move' : ''}"><span class="tm">${tm}</span>${box}<span class="ct"><b>${esc(t.name)}</b><small>${meta.map(x => `<span>${x}</span>`).join('')}</small>${inl ? stepList(t, 'inl') : ''}</span>`
     + (d && d.player_id === me() ? `<button class="undo" data-undo="${esc(t.id)}">Undo</button>` : '')
-    + (o.grip ? `<span class="grip" aria-label="Drag to reorder">${GRIP}</span>` : '') + '</li>';
+    + '</li>';
 }
 function timeline(ts, o = {}) {
   const nm = mins(ukNow()), past = [], soon = [], bed = [];
@@ -437,45 +484,20 @@ function groupFold(g, ts, grip) {
   const open = !shut()[g.id], left = ts.filter(t => !doneOf(t) && !['expired', 'off'].includes(phase(t))).length;
   const miss = ts.filter(t => !doneOf(t) && phase(t) === 'expired').length, done = ts.filter(t => doneOf(t)).length;
   const sum = [left ? `${left} left` : 'nothing left', miss ? `<span class="late">${miss} missed</span>` : '', done ? `${done} done` : ''].filter(Boolean).join(' · ');
-  return `<section class="gsec" data-g="${esc(g.id)}"><h3 class="nowg"><button class="fold" data-gfold="${esc(g.id)}" aria-expanded="${open}">${CHEV}<span>${esc(g.name)}</span>${open ? '' : `<small>${ts.length ? sum : 'nothing today'}</small>`}</button>`
-    + (grip ? `<span class="grip ggrip" aria-label="Drag to reorder ${esc(g.name)}">${GRIP}</span>` : '')
+  return `<section class="gsec" data-g="${esc(g.id)}"${grip ? ' data-drag="g"' : ''}><h3 class="nowg"><button class="fold" data-gfold="${esc(g.id)}" aria-expanded="${open}">${CHEV}<span>${esc(g.name)}</span>${open ? '' : `<small>${ts.length ? sum : 'nothing today'}</small>`}</button>`
     + `<a class="gopen" href="#g=${esc(g.id)}" aria-label="Open ${esc(g.name)}">${CHEV}</a></h3>${open ? timeline(ts) : ''}</section>`;
 }
-// your own order for the By group sections: drag a section by its grip (kept on this phone, for whoever plays here)
+// your own order for the By group sections: press and hold a heading to move it (kept on this phone, for whoever plays here)
 const gOrder = gs => { const o = fst().gorder || [], at = id => { const i = o.indexOf(id); return i < 0 ? 1e6 : i; };
   return gs.map((g, i) => [g, i]).sort((a, b) => (at(a[0].id) - at(b[0].id)) || (a[1] - b[1])).map(x => x[0]); };
-let gdrag = null;
 const gsecs = box => [...box.querySelectorAll(':scope > .gsec')];
-$('fam').addEventListener('pointerdown', e => {
-  const h = e.target.closest('.ggrip'); if (!h) return;
-  const sec = h.closest('.gsec'), box = sec.parentNode;
-  e.preventDefault(); h.setPointerCapture(e.pointerId);
-  const before = gsecs(box).map(x => x.dataset.g).join();
-  $('fam').classList.add('gdrag');   // every section folds to its heading while one moves, so they're easy to pass
-  const r = sec.getBoundingClientRect();
-  gdrag = { sec, box, before, off: Math.max(4, Math.min(e.clientY - r.top, r.height - 4)) };
-  sec.classList.add('lift');
+holdToMove($('fam'), {
+  pick: e => { const h = holdPick(e, '.gsec[data-drag] > .nowg', '.gopen'); return h && h.parentNode; },   // the heading; › still opens the group
+  start: sec => { const box = sec.parentNode; $('fam').classList.add('gdrag');   // every section shows just its heading while one moves
+    return { box, before: gsecs(box).map(x => x.dataset.g).join(), items: () => gsecs(box) }; },
+  drop: d => { $('fam').classList.remove('gdrag'); const ids = gsecs(d.box).map(x => x.dataset.g);
+    if (ids.join() !== d.before) { fst().gorder = ids; C.save(); } paint(); },
 });
-$('fam').addEventListener('pointermove', e => {
-  if (!gdrag) return;
-  const { sec, box, off } = gdrag, y = e.clientY, sibs = gsecs(box).filter(x => x !== sec);
-  const at = sibs.find(s => { const r = s.getBoundingClientRect(); return y < r.top + r.height / 2; });
-  if (at) { if (at !== sec.nextElementSibling) box.insertBefore(sec, at); }
-  else if (sibs.length && sibs[sibs.length - 1].nextElementSibling !== sec) sibs[sibs.length - 1].after(sec);
-  sec.style.transform = ''; sec.style.transform = `translateY(${y - off - sec.getBoundingClientRect().top}px)`;
-  const m = $('fam').closest('main'), mr = m.getBoundingClientRect();
-  if (y < mr.top + 40) m.scrollTop -= 8; else if (y > mr.bottom - 40) m.scrollTop += 8;
-});
-const gdrop = () => {
-  if (!gdrag) return;
-  const { sec, box, before } = gdrag; gdrag = null;
-  sec.classList.remove('lift'); sec.style.transform = ''; $('fam').classList.remove('gdrag');
-  const ids = gsecs(box).map(x => x.dataset.g);
-  if (ids.join() !== before) { fst().gorder = ids; C.save(); }
-  paint();
-};
-$('fam').addEventListener('pointerup', gdrop);
-$('fam').addEventListener('pointercancel', gdrop);
 const byGroupTabs = () => new Set(D.members.filter(m => m.player_id === me()).map(m => m.group_id)).size > 1
   && D.tasks.filter(t => t.active && !t.removed_at && inGroup(t.group_id) && onToday(t) && mineOrFree(t)).length > 1;
 const byGroupOn = () => new Set(D.members.filter(m => m.player_id === me()).map(m => m.group_id)).size > 1 && fst().nowBy === 'group'
@@ -612,7 +634,7 @@ const manageLink = g => !admin() ? '' : `<p class="nick"><button class="link" id
 
 const famClick = async e => {
   const b = e.target.closest('button');
-  if (!b) { const li = e.target.closest('.chore'); if (li && !e.target.closest('.grip')) openChore(li.dataset.t); return; }
+  if (!b) { const li = e.target.closest('.chore'); if (li) openChore(li.dataset.t); return; }
   if (b.dataset.b) { board = b.dataset.b; return paint(); }
   if (b.dataset.v) { fst().all = b.dataset.v === 'all' ? 1 : 0; C.save(); return paint(); }
   if (b.dataset.gfold) { const m = shut(); if (m[b.dataset.gfold]) delete m[b.dataset.gfold]; else m[b.dataset.gfold] = 1; C.save(); return paint(); }
@@ -693,41 +715,23 @@ async function undo(t, b, p = period(t)) {
   await load(); if ($('dChore').open) openChore(t.id);
 }
 
-// ---------- drag to reorder (the admin) ----------
-let drag = null;
-$('fam').addEventListener('pointerdown', e => {
-  const h = e.target.closest('.grip:not(.ggrip)'); if (!h || !admin()) return;
-  const li = h.closest('.chore'), r = li.getBoundingClientRect();
-  e.preventDefault(); h.setPointerCapture(e.pointerId);
-  drag = { li, ul: li.parentNode, off: e.clientY - r.top, before: [...li.parentNode.children].map(x => x.dataset.t) };
-  li.classList.add('lift');
+// ---------- press and hold to reorder the untimed ones (whoever runs the group) ----------
+holdToMove($('fam'), {
+  pick: e => holdPick(e, '.chore[data-drag]', 'button, a, input, textarea, .bx, .subs, .undo'),   // the tile's body, never its box or buttons
+  start: li => runs(gid) ? { ul: li.parentNode, before: [...li.parentNode.children].map(x => x.dataset.t).join(), items: () => [...li.parentNode.children] } : null,
+  drop: async d => {
+    const ids = [...d.ul.children].map(x => x.dataset.t);
+    if (ids.join() === d.before) { if (d.later) paint(); return; }
+    // the section's chores take their new order within the places they already hold in the group's order;
+    // every other chore keeps its place, and the whole group is numbered afresh so nothing ties
+    const all = D.tasks.filter(t => t.group_id === gid).sort(byOrder), next = [...ids], ch = [];
+    all.map(t => { if (!ids.includes(t.id)) return t; const id = next.shift(); return D.tasks.find(x => x.id === id); })
+      .forEach((t, i) => { if (t.sort !== i) { t.sort = i; ch.push(t); } });
+    D.tasks.sort(byOrder); paint();
+    try { await Promise.all(ch.map(t => C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ sort: t.sort }) }))); C.toast('Order saved', 1200); }
+    catch { C.toast('Couldn’t save the order. Check your connection.', 2400); load(); }
+  },
 });
-$('fam').addEventListener('pointermove', e => {
-  if (!drag) return;
-  const { li, ul, off } = drag, y = e.clientY, sibs = [...ul.children].filter(x => x !== li);
-  const at = sibs.find(s => { const r = s.getBoundingClientRect(); return y < r.top + r.height / 2; }) || null;
-  if (at !== li.nextElementSibling) ul.insertBefore(li, at);
-  li.style.transform = ''; li.style.transform = `translateY(${y - off - li.getBoundingClientRect().top}px)`;
-  const m = $('fam').closest('main'), mr = m.getBoundingClientRect();   // near an edge: scroll
-  if (y < mr.top + 40) m.scrollTop -= 8; else if (y > mr.bottom - 40) m.scrollTop += 8;
-});
-const drop = async () => {
-  if (!drag) return;
-  const { li, ul, before, later } = drag; drag = null;
-  li.classList.remove('lift'); li.style.transform = '';
-  const ids = [...ul.children].map(x => x.dataset.t);
-  if (ids.join() === before.join()) { if (later) paint(); return; }
-  // the section's chores take their new order within the places they already hold in the group's order;
-  // every other chore keeps its place, and the whole group is numbered afresh so nothing ties
-  const all = D.tasks.filter(t => t.group_id === gid).sort(byOrder), next = [...ids], ch = [];
-  all.map(t => { if (!ids.includes(t.id)) return t; const id = next.shift(); return D.tasks.find(x => x.id === id); })
-    .forEach((t, i) => { if (t.sort !== i) { t.sort = i; ch.push(t); } });
-  D.tasks.sort(byOrder); paint();
-  try { await Promise.all(ch.map(t => C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ sort: t.sort }) }))); C.toast('Order saved', 1200); }
-  catch { C.toast('Couldn’t save the order. Check your connection.', 2400); load(); }
-};
-$('fam').addEventListener('pointerup', drop);
-$('fam').addEventListener('pointercancel', drop);
 
 // ---------- a chore's own page ----------
 let cur = null, hist = null, chainP = null;   // chainP: the periods it was done in, the last 12 weeks
@@ -961,34 +965,19 @@ $('ch').onclick = async e => {
     try { await C.api('task_notes?id=eq.' + b.dataset.dn, { method: 'DELETE' }); } catch { C.toast('Couldn’t delete it. Check your connection.', 2400); }
     await load(); return openChore(t.id); }
 };
-// drag a step by its grip to reorder the steps (whoever runs the group); today's ticks go with their steps
-let sdrag = null;
-$('ch').addEventListener('pointerdown', e => {
-  const h = e.target.closest('.sgrip'); if (!h) return;
-  const li = h.closest('li'), r = li.getBoundingClientRect();
-  e.preventDefault(); h.setPointerCapture(e.pointerId);
-  sdrag = { li, ul: li.parentNode, off: e.clientY - r.top, before: [...li.parentNode.children].map(x => x.dataset.s).join() };
-  li.classList.add('lift');
+// press and hold a step's words to move it (whoever runs the group); its tick square keeps its tap; today's ticks go with their steps
+holdToMove($('ch'), {
+  pick: e => holdPick(e, '.subs.pg li[data-drag]', 'i'),
+  start: li => ({ ul: li.parentNode, before: [...li.parentNode.children].map(x => x.dataset.s).join(), items: () => [...li.parentNode.children] }),
+  drop: async d => {
+    const t = D.tasks.find(x => x.id === cur); if (!t) return;
+    const idx = [...d.ul.children].map(x => x.dataset.s); if (idx.join() === d.before) return;
+    const old = subs(t), next = idx.map(i => old[+i]);
+    t.subtasks = next; drawChore(); paint();
+    try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ subtasks: next }) }); C.toast('Order saved', 1200); saveCopy(); }
+    catch { t.subtasks = old; C.toast('Couldn’t save the order. Check your connection.', 2400); drawChore(); paint(); }
+  },
 });
-$('ch').addEventListener('pointermove', e => {
-  if (!sdrag) return;
-  const { li, ul, off } = sdrag, y = e.clientY, sibs = [...ul.children].filter(x => x !== li);
-  const at = sibs.find(x => { const r = x.getBoundingClientRect(); return y < r.top + r.height / 2; }) || null;
-  if (at !== li.nextElementSibling) ul.insertBefore(li, at);
-  li.style.transform = ''; li.style.transform = `translateY(${y - off - li.getBoundingClientRect().top}px)`;
-});
-const sdrop = async () => {
-  if (!sdrag) return;
-  const { li, ul, before } = sdrag; sdrag = null; li.classList.remove('lift'); li.style.transform = '';
-  const t = D.tasks.find(x => x.id === cur); if (!t) return;
-  const idx = [...ul.children].map(x => x.dataset.s); if (idx.join() === before) return;
-  const old = subs(t), next = idx.map(i => old[+i]);
-  t.subtasks = next; drawChore(); paint();
-  try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ subtasks: next }) }); C.toast('Order saved', 1200); saveCopy(); }
-  catch { t.subtasks = old; C.toast('Couldn’t save the order. Check your connection.', 2400); drawChore(); paint(); }
-};
-$('ch').addEventListener('pointerup', sdrop);
-$('ch').addEventListener('pointercancel', sdrop);
 $('dChore').addEventListener('close', () => { if ($('dManage').open && mg) drawManage(); });
 $('dChore').addEventListener('close', () => { cur = null; hist = null; editing = null; try { if (history.state?.chore) history.back(); } catch {} });
 addEventListener('popstate', () => { if ($('dChore').open) $('dChore').close(); });
@@ -1202,7 +1191,7 @@ setInterval(() => {
   if (ukDay() !== lastDay) { lastDay = ukDay(); return load(); }
   // a window opening or closing moves chores between sections: redraw when that happens
   const now = !D ? '' : D.tasks.filter(t => t.active && (view === 'group' ? t.group_id === gid : inGroup(t.group_id))).map(t => t.id + phase(t)).join();
-  const busy = drag || gdrag || document.querySelector('#fam :is(input,textarea), #fam .sure');
+  const busy = LD.on || document.querySelector('#fam :is(input,textarea), #fam .sure');
   if (now !== phases) { const was = phases; phases = now; if (was && !busy) return paint(); }
   if (D && view !== 'join' && !busy && $('fam').querySelector('.nowl .tm')?.textContent !== ukNow()) paint();   // the now line and the countdowns
 }, 15000);

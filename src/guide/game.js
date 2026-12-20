@@ -1,0 +1,240 @@
+// The guide: how to get the most out of Elevenses, one topic at a time, each with something to try.
+// The demos are pretend: nothing here ticks, saves or sends anything real.
+// KEEP IT CURRENT: when a feature is added, changed or removed, update its chapter here (see "The guide" in CLAUDE.md).
+{
+const C = window.Core, $ = C.$, esc = C.esc;
+const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>';
+const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const gst = () => C.gstate('guide');
+
+// ---------- the chapters: id, title, a one-line summary for the list, the words, and an optional demo ----------
+const CH = [
+  { id: 'start', t: 'Welcome', s: 'Two halves: puzzles and habits',
+    h: `<p class="lede">Elevenses is two things on one Home Screen icon: five short daily puzzles, and <b>Groups</b>, for habits and chores, on your own or with others.</p>
+      <ul class="pts"><li><b>Puzzles</b> are new every day at midnight and take a few minutes each.</li>
+      <li><b>Groups</b> is your day as a timeline: what's open now, what's next, and what you've done.</li>
+      <li>Every page has a round <b>back</b> button top left and a <b>•••</b> menu top right.</li></ul>
+      <p>Tip: add it to your Home Screen (••• › Settings › Install) so it opens like an app, works with no signal and can send reminders.</p>
+      <p class="lede">Each topic has a <b>Try it</b> panel. It's pretend: nothing you tap here changes your real puzzles or groups.</p>` },
+
+  { id: 'puzzles', t: 'The daily puzzles', s: 'Five games, a fresh set every day',
+    h: `<ul class="pts"><li><b>Fivefold</b>: guess the five-letter word in six tries.</li>
+      <li><b>Four</b>: sort sixteen words into four groups of four.</li>
+      <li><b>Search</b>: find the theme words hidden in the grid.</li>
+      <li><b>Logic</b>: fill the grid from the number clues to reveal a picture.</li>
+      <li><b>Path</b>: draw one line through every square.</li></ul>
+      <p>The bars under the title show how many of today's five you've solved, and your streak counts the days in a row you've played. Finish a puzzle to see your result, your place today and that puzzle's own leaderboard.</p>` },
+
+  { id: 'board', t: 'The Leaderboard', s: 'Placings across all five, averaged',
+    h: `<p>The <b>🏆 Leaderboard</b> button under the puzzles ranks everyone across all five puzzles. Only placings matter, and every puzzle counts the same.</p>
+      <ul class="pts"><li>Each puzzle is ranked on its own (ties share a place).</li>
+      <li>Skip a puzzle and it counts as <b>last place</b>, the same for everyone and every puzzle.</li>
+      <li>Your score is your average place: lower is better.</li>
+      <li><b>Today</b>, <b>Week</b> (Monday to today) and <b>Trending</b> (the last 7 days, with ▲▼ for who's moving).</li></ul>`,
+    demo: el => demoBoard(el) },
+
+  { id: 'today', t: 'Today in Groups', s: 'Your day as one timeline',
+    h: `<p>Open <b>Groups</b> and you land on <b>Today</b>: everything from every group you're in, in the order it opens.</p>
+      <ul class="pts"><li>The red line is <b>now</b>. Above it is what's done or missed; below it is what's left.</li>
+      <li>The left column is when each one opens; under its name, when it closes. In its last hour that turns red.</li>
+      <li>Faded with a dashed box: not open yet. <b>By bed</b>: any time before midnight.</li>
+      <li>Tap the box to tick it off. Tap the name for its page: instructions, notes, history. Made a mistake? <b>Undo</b>.</li></ul>`,
+    demo: el => demoToday(el) },
+
+  { id: 'make', t: 'Making a habit', s: 'The + button, cues and times',
+    h: `<p>Tap the blue <b>+</b>. Your first one starts a group just for you (<b>Just me</b>): nobody else sees it. In a shared group, + suggests one to whoever runs it.</p>
+      <ul class="pts"><li><b>After</b>: tie it to something you already do, "after morning coffee". A cue beats a vague intention.</li>
+      <li><b>Days</b> and an optional <b>time window</b>, when it opens and closes.</li>
+      <li><b>Two-minute version</b> and <b>Steps</b>: see the next topics.</li></ul>
+      <p>Change any of it later from the habit's page: <b>•••</b> › Edit. On a group's own page, whoever runs it can press and hold a habit with no set time, then drag it into a new order. A quick tap still opens it, and its tick box is never part of the hold.</p>`,
+    demo: el => demoMake(el) },
+
+  { id: 'steps', t: 'Steps: habit stacking', s: 'A routine as a checklist',
+    h: `<p>Give a habit <b>Steps</b> (up to 12) and it becomes a routine: Morning routine › water, stretch, shower.</p>
+      <ul class="pts"><li>Tick steps one at a time; a part-done day is fine.</li>
+      <li>Ticking the last step ticks the habit. You can also tick the habit without every step, for days when one can't be done.</li>
+      <li>On Today the row shows a count, <b>1/3</b>; tap it to open the checklist there.</li>
+      <li>Whoever runs the group can press and hold a step's words on the habit's page, then drag it to a new place. A quick tap still ticks it.</li></ul>`,
+    demo: el => demoSteps(el) },
+
+  { id: 'bad', t: 'Bad days', s: 'The two-minute version, and never missing twice',
+    h: `<p>Habits stick because you keep showing up, not because every day is a big one.</p>
+      <ul class="pts"><li><b>2 min</b>: if a habit has a two-minute version ("put on running shoes"), tap it on a short day. It counts as done and keeps your chain, marked as the small version, with no points.</li>
+      <li><b>Missed yesterday · today counts</b>: a quiet reminder that one miss is fine, two starts a new habit.</li>
+      <li><b>Fresh start</b> (on yesterday's line) puts yesterday's misses behind you.</li>
+      <li><b>Running late?</b> (on the now line) moves today's timed ones later, for today only.</li></ul>`,
+    demo: el => demoBad(el) },
+
+  { id: 'chain', t: 'The chain', s: 'See your streak build',
+    h: `<p>Each habit's page shows the last 30 days as dots (12 weeks for weekly ones): <b>filled</b> done, <b>lighter</b> the two-minute version, <b>outlined</b> missed, <b>small</b> not one of its days, and today with a blue outline until it's done.</p>
+      <p>Above them: how many in a row. Days it isn't on don't break a run, and today counts the moment you tick it.</p>`,
+    demo: el => demoChain(el) },
+
+  { id: 'together', t: 'Groups with others', s: 'Chores, turns and points together',
+    h: `<ul class="pts"><li>Join with an invite code: <b>•••</b> › Join a group.</li>
+      <li><b>Mine</b> or <b>Everyone</b> on a group's page; <b>By time</b> or <b>By group</b> on Today.</li>
+      <li>In By group, tap a group's name to fold it away to one line, the › to open it, and press and hold a group's name until it lifts, then drag it to put your groups in your own order.</li>
+      <li><b>I'll do it</b> on a chore's page claims it, so nobody doubles up. Some chores take turns.</li>
+      <li>If the group keeps points, done inside its time scores; outside its time it's done but scores nothing.</li>
+      <li>Set a nickname for yourself at the foot of a group's page.</li></ul>`,
+    demo: el => demoTogether(el) },
+
+  { id: 'end', t: 'All done, and no signal', s: 'Finishing the day, and ticking offline',
+    h: `<p>Clear the last thing on Today and you'll get an <b>All done for today</b> moment, with what's first tomorrow. Ending the day well makes it easier to start the next.</p>
+      <p>No signal? Keep ticking. Ticks are saved on your phone and sent when you're back online, counted for the moment you made them.</p>`,
+    demo: el => demoEnd(el) },
+
+  { id: 'menu', t: 'The ••• menu and settings', s: 'Profile, theme, reminders, install',
+    h: `<p>The <b>•••</b> button top right is the same on every page.</p>`,
+    demo: el => { el.innerHTML = `<span class="cap">In the menu</span><ul class="dmenu">
+      <li><b>Profile</b><span>Your player name and picture, as others see them on leaderboards.</span></li>
+      <li><b>Settings</b><span>Light, dark or automatic theme; reminders when a timed habit opens (on Groups); install on your phone.</span></li>
+      <li><b>Manage groups</b><span>For whoever runs groups: members, chores and invite codes.</span></li>
+      <li><b>Join a group</b><span>Enter an invite code.</span></li>
+      <li><b>Guide</b><span>This page.</span></li></ul>`; } },
+
+  { id: 'why', t: 'Why it works', s: 'The ideas behind it',
+    h: `<ul class="pts"><li><b>Make it obvious</b>: a time window or an "after…" cue tells you when.</li>
+      <li><b>Make it easy</b>: the two-minute version means a bad day doesn't break you.</li>
+      <li><b>Make it satisfying</b>: ticks, the chain and All done for today reward you now, not someday.</li>
+      <li><b>Never miss twice</b>: one miss is forgiven; Fresh start lets you begin again.</li>
+      <li><b>Every tick is a vote</b> for the person you're becoming.</li></ul>
+      <p class="lede">That's the tour. You can come back any time from <b>•••</b> › Guide.</p>` },
+];
+
+// ---------- the demos (pretend data only) ----------
+function demoBoard(el) {
+  const P = ['You', 'Sam', 'Ali'], G = ['Fivefold', 'Four', 'Search', 'Logic', 'Path'];
+  const pl = [[1, 2, 1, 3, 2], [2, 1, 3, 1, 0], [3, 3, 2, 2, 1]];   // 0: skipped
+  const draw = () => {
+    const n = P.length, avg = pl.map(r => r.reduce((s, x) => s + (x || n), 0) / G.length), best = Math.min(...avg);
+    el.innerHTML = `<span class="cap">Try it</span><table class="dlb"><tr><th></th>${G.map(g => `<th>${g.slice(0, 2)}</th>`).join('')}<th>Avg</th></tr>`
+      + P.map((p, i) => `<tr class="${avg[i] === best ? 'top' : ''}"><td>${p}</td>${pl[i].map((x, j) => `<td><button data-p="${i}" data-g="${j}" class="${x ? '' : 'sk'}" aria-label="${p}, ${G[j]}: ${x ? C.ord(x) : 'skipped'}">${x || '–'}</button></td>`).join('')}<td>${avg[i].toFixed(1)}</td></tr>`).join('')
+      + `</table><p class="hint">Tap a place to skip that puzzle (or play it again). A skip counts as ${C.ord(P.length)}, so the averages move.</p>`;
+  };
+  const orig = pl.map(r => [...r]);
+  el.onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const i = +b.dataset.p, j = +b.dataset.g; pl[i][j] = pl[i][j] ? 0 : orig[i][j] || 3; draw(); };
+  draw();
+}
+const row = (r, i) => `<li class="drow${r.done ? r.mini ? ' done mini' : ' done' : ''}${r.later ? ' later' : ''}"><span class="tm">${r.tm}</span>`
+  + `<button class="bx" data-r="${i}" aria-pressed="${!!r.done}" aria-label="${r.done ? 'Undo' : 'Tick'} ${esc(r.n)}"${r.later ? ' disabled' : ''}>${TICK}</button>`
+  + `<span class="ct"><b>${esc(r.n)}</b><small>${r.sub.map(x => `<span>${x}</span>`).join('')}</small></span>${r.act || ''}</li>`;
+function demoToday(el) {
+  const R = [{ tm: '08:00', n: 'Feed the cat', sub: ['You'], done: true },
+    { tm: 'open', n: 'Vitamins', sub: ['<span class="late">closes in 40 min</span>'] },
+    { tm: '18:00', n: 'Water the plants', sub: ['closes at 20:00'], later: true },
+    { tm: 'by bed', n: 'Read', sub: ['any time before midnight'] }];
+  const draw = () => { el.innerHTML = `<span class="cap">Try it</span><ul class="drows">${row(R[0], 0)}</ul><div class="dnow"><span class="tm">now</span><i></i></div><ul class="drows">${R.slice(1).map((r, i) => row(r, i + 1)).join('')}</ul>`
+    + `<p class="hint">Tap a box to tick it; tap again to undo. Water the plants isn't open yet.</p>`; };
+  el.onclick = e => { const b = e.target.closest('[data-r]'); if (!b || b.disabled) return; const r = R[+b.dataset.r]; r.done = !r.done; navigator.vibrate?.(10); draw(); };
+  draw();
+}
+function demoMake(el) {
+  el.innerHTML = `<span class="cap">Try it</span>
+    <label class="fld" for="dmN">What</label><input class="inp" id="dmN" maxlength="60" value="Floss" autocomplete="off">
+    <label class="fld" for="dmA">After <small>(optional)</small></label><input class="inp" id="dmA" maxlength="60" value="brushing teeth" autocomplete="off">
+    <label class="fld" for="dmM">Two-minute version <small>(optional)</small></label><input class="inp" id="dmM" maxlength="60" value="One tooth" autocomplete="off">
+    <span class="fld">How it looks on Today</span><ul class="drows" id="dmP"></ul>`;
+  const prev = () => { const n = $('dmN').value.trim() || 'Your habit', a = $('dmA').value.trim().replace(/^after\s+/i, ''), m = $('dmM').value.trim();
+    $('dmP').innerHTML = row({ tm: a ? 'after' : 'by bed', n, sub: [a ? `<span class="cue">${esc(a)}</span>` : 'any time before midnight'], act: m ? '<button class="act" tabindex="-1">2 min</button>' : '' }, 0); };
+  el.oninput = prev; prev();
+}
+function demoSteps(el) {
+  const S = ['Glass of water', 'Stretch', 'Shower'], on = [false, false, false];
+  const draw = () => { const n = on.filter(Boolean).length, all = n === S.length;
+    el.innerHTML = `<span class="cap">Try it</span><ul class="drows">${row({ tm: 'open', n: 'Morning routine', sub: [`${n}/${S.length} steps`], done: all }, 0)}</ul>`
+      + `<ul class="dsteps">${S.map((s, i) => `<li><button data-s="${i}" aria-pressed="${on[i]}"><span class="bx">${TICK}</span><span>${esc(s)}</span></button></li>`).join('')}</ul>`
+      + `<p class="hint">${all ? 'The last step ticked the routine itself.' : 'Tick the steps; the last one ticks the routine.'}</p>`; };
+  el.onclick = e => { const b = e.target.closest('[data-s]'); if (b) { on[+b.dataset.s] = !on[+b.dataset.s]; draw(); return; }
+    if (e.target.closest('[data-r]')) { const v = !on.every(Boolean); on.fill(v); draw(); } };
+  draw();
+}
+function demoBad(el) {
+  let state = 'open', fresh = false;
+  const draw = () => {
+    const sub = state === 'open' ? ['any time before midnight', ...(fresh ? [] : ['<span class="again">missed yesterday · today counts</span>'])] : ['You', ...(state === 'mini' ? ['<span class="again">two-minute version</span>'] : [])];
+    el.innerHTML = `<span class="cap">Try it</span><ul class="drows">${row({ tm: 'by bed', n: 'Run', sub, done: state !== 'open', mini: state === 'mini', act: state === 'open' ? '<button class="act" data-mini="1">2 min</button>' : '' }, 0)}</ul>`
+      + `<div class="dchain" style="grid-template-columns:repeat(7,1fr);max-width:220px;margin-top:8px">${['on', 'on', 'on', 'miss', 'on', 'on'].map(k => `<button class="${k}" tabindex="-1" aria-hidden="true"></button>`).join('')}<button class="${state === 'open' ? 'miss' : state === 'mini' ? 'on mini' : 'on'}" tabindex="-1" aria-hidden="true"></button></div>`
+      + `<p class="hint">${state === 'mini' ? 'Done the small way: the chain holds, no points.' : state === 'done' ? 'Done in full.' : 'Short on time? Tap 2 min. Or tick the box for the full run.'}</p>`
+      + (state === 'open' && !fresh ? `<button class="link" data-fresh="1">Fresh start</button>` : '');
+  };
+  el.onclick = e => { if (e.target.closest('[data-mini]')) state = 'mini'; else if (e.target.closest('[data-r]')) state = state === 'open' ? 'done' : 'open'; else if (e.target.closest('[data-fresh]')) fresh = true; else return; draw(); };
+  draw();
+}
+function demoChain(el) {
+  const K = Array.from({ length: 30 }, (_, i) => i === 29 ? 'now' : [3, 10, 17, 24].includes(i) ? 'off' : i < 6 || i === 14 ? 'miss' : 'on');
+  const draw = () => {
+    let run = 0; for (let i = 29; i >= 0; i--) { const k = K[i]; if (k === 'on' || k === 'mini') run++; else if (k === 'off' || k === 'now') continue; else break; }
+    el.innerHTML = `<span class="cap">Try it</span><div class="dchain">${K.map((k, i) => `<button class="${k === 'mini' ? 'on mini' : k}" data-d="${i}" aria-label="Day ${i + 1}: ${k}"${k === 'off' ? ' disabled' : ''}></button>`).join('')}</div>`
+      + `<p class="dstreak"><b>${run ? `${run} day${run > 1 ? 's' : ''} in a row` : 'Start a chain today'}</b></p><p class="hint">Tap a dot to change that day: done, the two-minute version, missed. Small dots aren't its days, so they don't break a run.</p>`;
+  };
+  const next = { on: 'mini', mini: 'miss', miss: 'on', now: 'on' };
+  el.onclick = e => { const b = e.target.closest('[data-d]'); if (!b || b.disabled) return; const i = +b.dataset.d; K[i] = i === 29 && K[i] === 'miss' ? 'now' : next[K[i]]; draw(); };
+  draw();
+}
+function demoTogether(el) {
+  let mine = false, open = true, by = 'group';
+  const draw = () => {
+    const chores = [row({ tm: 'by bed', n: 'Bins out', sub: [mine ? '<span class="yours">yours</span>' : 'nobody’s said yet'], act: `<button class="act" data-take="1">${mine ? 'Let go' : 'I’ll do it'}</button>` }, 0),
+      row({ tm: '19:00', n: 'Wash up', sub: ['Sam’s turn'] }, 1)];
+    el.innerHTML = `<span class="cap">Try it</span><div class="dseg" role="group"><button data-by="time" aria-pressed="${by === 'time'}">By time</button><button data-by="group" aria-pressed="${by === 'group'}">By group</button></div>`
+      + (by === 'group' ? `<button class="dfold" data-fold="1" aria-expanded="${open}">${CHEV}<span>Home</span>${open ? '' : '<small>2 left</small>'}</button>${open ? `<ul class="drows">${chores.join('')}</ul>` : ''}`
+        : `<ul class="drows">${chores.join('')}</ul>`)
+      + `<p class="hint">Claim Bins out with I’ll do it, fold the Home section, or switch to By time.</p>`;
+  };
+  el.onclick = e => { if (e.target.closest('[data-take]')) mine = !mine; else if (e.target.closest('[data-fold]')) open = !open; else if (e.target.closest('[data-by]')) by = e.target.closest('[data-by]').dataset.by; else return; draw(); };
+  draw();
+}
+function demoEnd(el) {
+  let off = false, done = false, sent = false;
+  const draw = () => {
+    el.innerHTML = `<span class="cap">Try it</span><div class="dtoggle"><span>No signal</span><button class="dsw" role="switch" data-off="1" aria-checked="${off}" aria-label="No signal"></button></div>`
+      + (off ? '<div class="dbanner">No signal. Ticks are saved on this phone.</div>' : '')
+      + `<ul class="drows">${row({ tm: 'by bed', n: 'Last one today', sub: done ? ['You', ...(sent ? [] : ['<span class="late">not sent yet</span>'])] : ['any time before midnight'], done }, 0)}</ul>`
+      + (done ? `<div class="dwin"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg><span><b>All done for today</b><br><small>First tomorrow: Feed the cat at 08:00</small></span></div>` : '')
+      + `<p class="hint">${done ? (sent ? 'Sent.' : 'Turn No signal off to send it.') : 'Turn on No signal, then tick it.'}</p>`;
+  };
+  el.onclick = e => {
+    if (e.target.closest('[data-off]')) { off = !off; if (!off && done) sent = true; }
+    else if (e.target.closest('[data-r]')) { done = !done; sent = done && !off; }
+    else return; draw(); };
+  draw();
+}
+
+// ---------- the stepper: one topic at a time, or the list of topics ----------
+let at = -1;   // -1: the topic list
+function draw() {
+  const g = gst(), seen = g.seen || (g.seen = []);
+  $('gdBar').innerHTML = CH.map((c, i) => `<i class="${i <= at ? 'on' : ''}"></i>`).join('');
+  $('gdBar').hidden = at < 0;
+  $('gdSub').textContent = at < 0 ? 'Get the most out of Elevenses' : `${at + 1} of ${CH.length}`;
+  if (at < 0) {
+    $('gdC').innerHTML = `<p class="lede">${seen.length ? `You've seen ${seen.length} of ${CH.length}. Pick up anywhere.` : `${CH.length} short topics, each with something to try. About five minutes.`}</p>`
+      + `<ul class="gdtoc">${CH.map((c, i) => `<li><button data-go="${i}"><span class="n${seen.includes(c.id) ? ' seen' : ''}">${seen.includes(c.id) ? '✓' : i + 1}</span><span>${esc(c.t)}<small>${esc(c.s)}</small></span><span class="go" aria-hidden="true">›</span></button></li>`).join('')}</ul>`;
+    $('gdPrev').hidden = true; $('gdAll').hidden = true; $('gdNext').textContent = seen.length && seen.length < CH.length ? 'Carry on' : 'Start';
+  } else {
+    const c = CH[at];
+    if (!seen.includes(c.id)) { seen.push(c.id); C.save(); }
+    $('gdC').innerHTML = `<h2>${esc(c.t)}</h2>${c.h}${c.demo ? '<div class="try" id="gdTry"></div>' : ''}`;
+    if (c.demo) c.demo($('gdTry'));
+    $('gdPrev').hidden = false; $('gdAll').hidden = false; $('gdNext').textContent = at === CH.length - 1 ? 'Done' : 'Next';
+  }
+  g.at = at; C.save();
+  $('gdMain').scrollTop = 0;
+}
+const go = i => { at = Math.max(-1, Math.min(CH.length - 1, i)); history.replaceState(null, '', at < 0 ? location.pathname : '#' + CH[at].id); draw(); };
+$('gdNext').onclick = () => {
+  if (at === CH.length - 1) return go(-1);
+  if (at < 0) { const seen = gst().seen || [], first = CH.findIndex(c => !seen.includes(c.id)); return go(first < 0 ? 0 : first); }
+  go(at + 1);
+};
+$('gdPrev').onclick = () => go(at - 1);
+$('gdAll').onclick = () => go(-1);
+$('gdC').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go); });
+addEventListener('keydown', e => { if (e.target.closest('input,textarea') || document.querySelector('dialog[open]')) return;
+  if (e.key === 'ArrowRight') $('gdNext').click(); else if (e.key === 'ArrowLeft' && at >= 0) $('gdPrev').click(); });
+$('gdMain').addEventListener('scroll', () => $('tbar').classList.toggle('scrolled', $('gdMain').scrollTop > 40));
+addEventListener('hashchange', () => { const i = CH.findIndex(c => c.id === location.hash.slice(1)); if (i !== at) { at = i; draw(); } });
+C.start({ boot() { const h = location.hash.slice(1), i = CH.findIndex(c => c.id === h); at = i; draw(); }, render: draw });
+window.GUIDE = CH.map(c => c.id);   // for tests: the chapter ids, in order
+}

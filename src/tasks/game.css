@@ -40,12 +40,17 @@ main.fam{flex:1;overflow:auto;padding:4px 16px 24px;-webkit-overflow-scrolling:t
 .addrow .pts{height:48px}
 .addrow .btn.sm{min-height:48px;border-radius:24px}
 .mgl .off .nm{color:var(--soft)}
-/* tiles: tap for the chore's page; the admin drags them by the grip */
+/* tiles: tap for the chore's page; whoever runs the group presses and holds a tile's body to move it */
 .chore{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .chore:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.grip{width:28px;height:44px;margin:0 -6px 0 -10px;display:grid;place-items:center;flex:none;cursor:grab;touch-action:none;color:var(--gone)}
-.grip svg{width:16px;height:16px;fill:currentColor}
-.chore.lift{position:relative;z-index:2;box-shadow:0 10px 28px rgb(0 0 0/.18);cursor:grabbing;transition:none}
+[data-drag],[data-drag] .nowg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* holding: the tile settles a little, then lifts out of the list when it can move */
+[data-drag]{transition:transform .18s ease,box-shadow .18s ease}
+.chore.press,.subs li.press,.gsec.press>.nowg{transform:scale(.985)}
+.lift{position:relative;z-index:3;cursor:grabbing;transition:box-shadow .18s ease;box-shadow:0 12px 30px rgb(0 0 0/.22);animation:liftin .22s ease-out}
+@keyframes liftin{from{box-shadow:0 0 0 rgb(0 0 0/0)}}
+html.moving,html.moving *{cursor:grabbing}
+html.moving .chore:not(.lift),html.moving .subs li:not(.lift),html.moving .gsec:not(.lift){transition:transform .15s ease}
 .nn{display:inline-flex;align-items:center;gap:2px;vertical-align:-2px;margin-left:4px;color:var(--a-tasks);font-weight:600}
 .ni{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .undo.sure,.undo2.sure{background:#c9372c;color:var(--on);text-decoration:none;border-radius:16px;padding:6px 10px}
@@ -233,6 +238,8 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 .tl::before{content:'';position:absolute;left:73px;top:12px;bottom:12px;width:2px;border-radius:1px;background:var(--rule)}
 .tl .chores{gap:0}
 .tl .chore,.tlr .chore{min-height:0;align-items:flex-start;gap:0;padding:9px 0;border-radius:0;background:none;box-shadow:none}
+/* a lifted timeline tile: a card grows round it (spread, so nothing shifts) with a shadow under */
+.tlr .chore.lift{background:var(--card);border-radius:12px;box-shadow:0 0 0 10px var(--card),0 14px 32px 6px rgb(0 0 0/.22)}
 .tlr .tm,.nowl .tm,.yday .tm{width:44px;flex:none;text-align:right;font-size:12px;font-weight:600;color:var(--soft);padding-top:3px;line-height:16px;font-variant-numeric:tabular-nums}
 .tlr .ct b{font-size:16px;font-weight:500}
 .tlr .ct small{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-top:3px}
@@ -256,7 +263,6 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 .tlr .chore.later .ct b,.tlr .chore.later .tm{color:var(--gone)}
 .tlr .chore.later .bx{box-shadow:none;outline:1.5px dashed var(--gone);outline-offset:-1.5px}
 .tlr .undo{align-self:center;margin-left:6px;font-size:13px}
-.tlr .grip{order:9;align-self:center;margin:0 -8px 0 4px}
 .pill{font-size:11px;font-weight:600;line-height:16px;color:var(--a-tasks);background:var(--t-tasks);border-radius:4px;padding:0 6px}
 .late{color:var(--late);font-weight:600}
 /* now: a red line across, with the time */
@@ -347,11 +353,9 @@ html.fit .fab{position:absolute}   /* pinned to the page, which reaches the scre
 .stepsn.all{color:var(--a-tasks)}
 .subs.pg li{display:flex;align-items:center;gap:4px;background:var(--bg)}
 .subs.pg li .sub{flex:1}
-.sgrip{height:44px;margin:0 2px 0 -8px}
-.subs li.lift{position:relative;z-index:3;box-shadow:0 8px 24px rgb(0 0 0/.14);border-radius:10px}
-/* By group: drag a section by its grip; while one moves, every section shows only its heading */
-.nowg .ggrip{margin:0 -4px 0 0}
-.gsec.lift{position:relative;z-index:3;background:var(--bg);border-radius:14px;box-shadow:0 10px 28px rgb(0 0 0/.18);cursor:grabbing}
+.subs li.lift{background:var(--card);border-radius:10px;box-shadow:0 0 0 8px var(--card),0 12px 28px 4px rgb(0 0 0/.2)}
+/* By group: press and hold a heading to move its section; while one moves, every section shows only its heading */
+.gsec.lift{background:var(--card);border-radius:14px;box-shadow:0 0 0 8px var(--card),0 12px 28px 4px rgb(0 0 0/.2)}
 #fam.gdrag .gsec>:not(h3){display:none}
 #fam.gdrag .gsec .nowg{margin-top:6px;margin-bottom:6px}
 /* the habit page's chain: done, missed, not on, and today still open */

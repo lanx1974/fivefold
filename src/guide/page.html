@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" data-root="{{ROOT}}">
+<head>
+<meta charset="utf-8">
+<title>Guide · {{BRAND}}</title>
+<meta name="description" content="How to get the most out of Elevenses: the puzzles, the leaderboard, and habits that stick.">
+<meta name="robots" content="noindex">
+<!--@ shared/head.html -->
+<style>
+<!--@ shared/fonts.css -->
+<!--@ shared/base.css -->
+<!--@ guide/guide.css -->
+</style>
+</head>
+<body>
+<header class="tbar" id="tbar">
+ <a class="rb" id="bk" href="{{ROOT}}" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+ <span class="tbt" id="tbT" aria-hidden="true">Guide</span>
+ <button class="rb" id="bMore" aria-label="More" aria-haspopup="true" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
+ <button class="me" id="bMe" hidden><span class="av" id="meAv"></span></button>
+</header>
+<main class="gd" id="gdMain">
+ <div class="ttl gdttl"><h1 class="bigt" id="gdT">Guide</h1><p class="ttls" id="gdSub"></p></div>
+ <div class="gdbar" id="gdBar" aria-hidden="true"></div>
+ <section class="gdc" id="gdC" aria-live="polite"></section>
+</main>
+<nav class="gdnav" id="gdNav" aria-label="Guide steps">
+ <button class="btn alt" id="gdPrev">Back</button>
+ <button class="gdall" id="gdAll">All topics</button>
+ <button class="btn" id="gdNext">Next</button>
+</nav>
+
+<!--@ shared/dialogs.html -->
+
+<script><!--@ shared/suite.js --></script>
+<script><!--@ shared/words.js --></script>
+<script><!--@ shared/core.js --></script>
+<script><!--@ guide/game.js --></script>
+</body>
+</html>

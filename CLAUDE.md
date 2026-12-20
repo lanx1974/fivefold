@@ -31,6 +31,23 @@ What works (v72), `fitScreen()` in `src/shared/core.js`:
 Rule from this: on iOS 26 Home Screen apps, don't trust `innerHeight` at launch and don't rely on
 `position: fixed` reaching the screen's edges.
 
+## The guide: keep it current with every feature change
+
+`src/guide/game.js` (served at `games/guide/`, linked from Guide in the ••• menu) teaches the whole app, one topic per
+feature area, each with a pretend-data demo. Whenever a feature is added, changed or removed, in the same commit:
+- Update the topic's text (`h`), and its demo if the feature has one (demos use pretend data only, never the API).
+- New feature area with no home: add a topic to `CH` (id, title `t`, subtitle `s`, `h`, optional `demo`).
+- Removed feature: delete its lines and demo; don't leave instructions for things that no longer exist.
+- Update the README's feature section and "The guide (v…)" topic list, and the guide's test (t88: chapter ids, demo checks).
+
+Where things live:
+- `start`: what Elevenses is, putting it on the Home Screen. `puzzles`: the five puzzles, daily reset. `board`: leaderboards and the
+  overall Leaderboard (standings). `today`: the timeline, ticking, Undo, yesterday line, By time / By group, folding.
+- `make`: the + button, after… cues, days, time windows, editing, press-and-hold reorder on a group page. `steps`: steps (habit stacking),
+  press-and-hold step order. `bad`: the two-minute version, missed yesterday, Fresh start. `chain`: the chain of dots, streaks.
+- `together`: shared groups, turns, points, claims, notes, invites, group order (press and hold). `end`: All done for today, ticking offline.
+- `menu`: the ••• menu, Settings, reminders, players. `why`: the ideas behind it (the books below).
+
 ## Product principles for Groups (the habit and task side)
 
 Summarised in our own words from three books the user pointed to, to guide design choices. Not quotes.
