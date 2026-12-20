@@ -497,6 +497,10 @@ grant execute on function private.subtasks_ok(text[]) to authenticated;
 alter table public.tasks add column if not exists subtasks text[];
 alter table public.tasks drop constraint if exists tasks_subtasks;
 alter table public.tasks add constraint tasks_subtasks check (subtasks is null or private.subtasks_ok(subtasks));
+-- an "after…" cue (habit stacking on something you already do): "after morning coffee", stored without the "after"
+alter table public.tasks add column if not exists cue text;
+alter table public.tasks drop constraint if exists tasks_cue;
+alter table public.tasks add constraint tasks_cue check (cue is null or (char_length(cue) between 1 and 60 and cue = btrim(cue)));
 -- one row per step ticked, per day (or week); kept by the step's words, so reordering the steps keeps today's ticks
 create table if not exists public.task_steps (
   task_id uuid not null references public.tasks(id) on delete cascade,

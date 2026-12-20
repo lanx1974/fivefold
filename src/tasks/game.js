@@ -82,7 +82,7 @@ async function load() {
     const [groups, members, tasks, done, notes, claims, shifts, stepsDone] = await Promise.all([
       C.api('groups?select=id,name,word,owner,points&order=created_at'),
       C.api('group_members?select=group_id,player_id,nickname'),
-      C.api('tasks?select=id,group_id,name,points,every,days,active,sort,created_at,removed_at,assigned_to,instructions,opens,closes,links,suggested_by,subtasks&order=sort,created_at'),
+      C.api('tasks?select=id,group_id,name,points,every,days,active,sort,created_at,removed_at,assigned_to,instructions,opens,closes,links,suggested_by,subtasks,cue&order=sort,created_at'),
       C.api(`task_done?select=task_id,period,player_id,points,done_at,outside&period=gte.${since()}`),
       C.api(`task_notes?select=id,task_id,period,player_id,body,created_at&period=gte.${monday()}&order=created_at`),
       C.api(`task_claims?select=task_id,period,player_id,claimed_by,claimed_at&period=gte.${since()}`),
@@ -175,6 +175,11 @@ const inGroup = (g, p = me()) => D.members.some(m => m.group_id === g && m.playe
 const doneOf = t => D.done.find(d => d.task_id === t.id && d.period === period(t));
 // steps inside a task (habit stacking): each ticked on its own, a day can be left part-done, and the task is still ticked on its own
 const subs = t => t.subtasks || [];
+// an "after…" cue: typed with or without the "after", kept without it
+const readCue = v => { const x = v.trim().replace(/^after\s+/i, '').replace(/\s+/g, ' ').slice(0, 60).trim(); return x || null; };
+// missed yesterday: a daily task that was on yesterday, existed, and wasn't done (unless you took a Fresh start)
+const missedY = t => { if (t.every === 'week' || fst().fresh === ukDay()) return false; const y = dayAdd(ukDay(), -1);
+  return onDay(t, y) && (t.created_at || '').slice(0, 10) < y && !D.done.some(d => d.task_id === t.id && d.period === y); };
 const stepOf = (t, s) => (D.steps || []).find(r => r.task_id === t.id && r.period === period(t) && r.step === s);
 const stepsN = t => subs(t).filter(s => stepOf(t, s)).length;
 const canDo = t => { const o = ownerOf(t); return inGroup(t.group_id) && t.active && !t.removed_at && onToday(t) && (!o || o.id === me()); };
@@ -211,6 +216,21 @@ function ownerOf(t) {
 const often = t => t.every === 'week' ? 'every week' : (t.days ?? 127) === 127 ? 'every day' : 'on ' + daysText(t.days);
 const turn = t => t.every === 'week' ? 'this week' : 'today';
 
+// ---------- the end of the day: the moment the last one's ticked off (once a day, only right after your own tick) ----------
+let leftWas = null;
+function allDone(left, ts) {
+  const was = leftWas; leftWas = left;
+  if (left || !was || !ts.length || fst().allDone === ukDay()) return;
+  if (!D.done.some(d => d.player_id === me() && Date.now() - new Date(d.done_at) < 90e3)) return;
+  fst().allDone = ukDay(); C.save();
+  const tmr = dayAdd(ukDay(), 1), next = D.tasks.filter(t => t.active && !t.removed_at && inGroup(t.group_id) && t.every !== 'week' && onDay(t, tmr) && mineOrFree(t))
+    .sort((a, b) => (a.opens ? mins(hm(a.opens)) : 1e4) - (b.opens ? mins(hm(b.opens)) : 1e4))[0];
+  const n = ts.filter(doneOf).length;
+  $('winP').innerHTML = `${n} of ${ts.length} done. Every one is a vote for who you’re becoming.`
+    + (next ? `<span class="winnext">First tomorrow: <b>${esc(next.name)}</b>${next.opens ? ` at ${hm(next.opens)}` : next.cue ? `, after ${esc(next.cue)}` : ''}</span>` : '');
+  try { navigator.vibrate?.(25); } catch {}
+  setTimeout(() => C.show($('dWin')), 450);   // let the tick land first
+}
 // ---------- the page ----------
 function paintSub() { $('fDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); }
 function paint(msg) {
@@ -228,6 +248,7 @@ function paint(msg) {
   const left = mineG.reduce((n, x) => n + live(x.id).filter(t => !doneOf(t) && phase(t) !== 'expired').length, 0), gt = g && live(g.id);
   $('fProg').textContent = g ? (gt.length ? `${gt.filter(doneOf).length} of ${gt.length} done` : '')
     : mineG.length ? (left ? `${left} to do` : 'All done') : '';
+  allDone(left, mineG.flatMap(x => live(x.id)));
   backTo(g ? 'list' : 'front');
   const n = mineQ().length, offl = stale ? `<p class="offl" role="status"><b>No signal.</b> Showing what was here at ${clock(new Date(stale))}. Ticks are saved on this phone and sent when you’re back online${n ? ` (${n} waiting)` : ''}.</p>` : '';
   if (!g) { paintList(F); if (offl) F.insertAdjacentHTML('afterbegin', offl); return; }
@@ -322,10 +343,12 @@ function tRow(t, o) {
     else {
       // the left column is when it opens; under the name, when it closes
       const m = minsLeft(t), closes = t.closes && `closes at ${hm(t.closes)}${m > 1440 - mins(ukNow()) ? ' tomorrow' : ''}`;
-      tm = !t.opens ? 'by bed' : ph === 'active' ? 'open' : hm(t.opens);
+      tm = !t.opens ? (t.cue ? 'after' : 'by bed') : ph === 'active' ? 'open' : hm(t.opens);
+      if (t.cue) meta.push(`<span class="cue">${t.opens ? 'after ' : ''}${esc(t.cue)}</span>`);
       if (ph === 'pending') { cls = ' later'; meta.push(closes); }
       else if (m <= 60) meta.push(`<span class="late">${t.closes ? `closes in ${m} min` : `${m} min left`}</span>`);   // the last hour: red, whatever kind it is
-      else meta.push(closes || 'any time before midnight');
+      else if (closes || !t.cue) meta.push(closes || 'any time before midnight');
+      if (missedY(t)) meta.push('<span class="again">missed yesterday · today counts</span>');
     }
     if (theirs) meta.push(`${esc(nameIn(ow.id, g))}’s ${ow.claim ? esc(turn(t)) : esc(often(t))}`);
     else if (ow) meta.push('<span class="mine">yours</span>');
@@ -703,17 +726,20 @@ $('fam').addEventListener('pointerup', drop);
 $('fam').addEventListener('pointercancel', drop);
 
 // ---------- a chore's own page ----------
-let cur = null, hist = null;   // the chore showing, and its recent days: [{ period, player_id, points, done_at, notes }]
+let cur = null, hist = null, chainP = null;   // chainP: the periods it was done in, the last 12 weeks
+let _unused_chain;   // the chore showing, and its recent days: [{ period, player_id, points, done_at, notes }]
 async function openChore(id) {
   const t = D.tasks.find(x => x.id === id); if (!t) return;
-  cur = id; hist = null;
+  cur = id; hist = null; chainP = null;
   if (!$('dChore').open) { C.show($('dChore')); try { history.pushState({ chore: id }, ''); } catch {} }
   drawChore();
   try {
-    const [done, notes] = await Promise.all([
+    const [done, notes, ch] = await Promise.all([
       C.api(`task_done?select=period,player_id,points,done_at,outside&task_id=eq.${id}&order=period.desc&limit=14`),
-      C.api(`task_notes?select=id,task_id,period,player_id,body,created_at&task_id=eq.${id}&order=created_at&limit=300`)]);
+      C.api(`task_notes?select=id,task_id,period,player_id,body,created_at&task_id=eq.${id}&order=created_at&limit=300`),
+      C.api(`task_done?select=period&task_id=eq.${id}&period=gte.${dayAdd(ukDay(), -84)}&limit=200`).catch(() => null)]);
     if (cur !== id) return;
+    chainP = ch ? new Set(ch.map(x => x.period)) : null;
     const ds = (done || []).sort((a, b) => b.period.localeCompare(a.period)).slice(0, 14);
     hist = ds.map(d => ({ ...d, notes: (notes || []).filter(n => n.period === d.period).sort((a, b) => a.created_at.localeCompare(b.created_at)) }));
     await needPlayers([...ds, ...(notes || [])].map(x => x.player_id));
@@ -729,7 +755,8 @@ function drawChore() {
   $('chH').textContent = t.name; $('chT').textContent = t.name;
   $('chMore').hidden = !runs(t.group_id) || editing === t.id; chMenu(false);
   const P = showPts(t.group_id);
-  $('ch').innerHTML = (editing === t.id ? '' : `<p class="chmeta"><span>${P ? pts(t.points) + ' · ' : ''}${t.every === 'week' ? 'once a week, Monday to Sunday' : daysText(t.days)}${t.opens ? ', ' + span(t) + (t.moved ? ` (moved ${dur(t.moved)} later today)` : '') : ''}${t.active ? '' : t.suggested_by ? ' · suggested, waiting for the organiser' : ' · switched off'}</span></p>`) + `
+  $('ch').innerHTML = (editing === t.id ? '' : `<p class="chmeta"><span>${P ? pts(t.points) + ' · ' : ''}${t.every === 'week' ? 'once a week, Monday to Sunday' : daysText(t.days)}${t.cue ? ', after ' + esc(t.cue) : ''}${t.opens ? ', ' + span(t) + (t.moved ? ` (moved ${dur(t.moved)} later today)` : '') : ''}${t.active ? '' : t.suggested_by ? ' · suggested, waiting for the organiser' : ' · switched off'}</span></p>`) + `
+    ${editing === t.id ? '' : chainHTML(t)}
     ${steps(t)}
     ${subs(t).length && editing !== t.id ? `<h3 class="mgsec">Steps <small>${stepsN(t)} of ${subs(t).length}</small></h3>${stepList(t, 'pg')}` : ''}
     <div class="chcard${d ? ' got' : ''}">${d
@@ -750,6 +777,23 @@ function drawChore() {
     ${!hist ? '<p class="chnone">Loading…</p>' : !past.length ? '<p class="chnone">Nothing before this.</p>'
       : `<ul class="hist">${past.map(h => { return `<li><span class="av">${av(h.player_id, t.group_id)}</span><span class="hw"><b>${esc(who(h.player_id, t.group_id))}</b><small>${esc(t.every === 'week' ? 'Week of ' + dayName(h.period) : dayName(h.period))} · ${esc(clock(new Date(h.done_at)))} · ${pts(h.points)}${h.outside ? ', outside its time' : ''}</small>${h.notes.length ? `<ul class="notes sm">${h.notes.map(noteLi).join('')}</ul>` : ''}</span></li>`; }).join('')}</ul>`}`;
 }
+// the chain: the last 30 days (or 12 weeks) as dots, and how many in a row; today's own tick counts as soon as it's made
+function chainHTML(t) {
+  if (!chainP) return '';
+  const wk = t.every === 'week', today = ukDay(), born = (t.created_at || '').slice(0, 10), done = new Set(chainP);
+  D.done.filter(d => d.task_id === t.id).forEach(d => done.add(d.period));
+  const n = wk ? 12 : 30, per = i => wk ? dayAdd(monday(), -7 * i) : dayAdd(today, -i), cells = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const p = per(i), on = wk || onDay(t, p), past = wk ? p > born : p > born;   // the day (week) it was made in can't be missed
+    cells.push({ p, k: !on ? 'off' : done.has(p) ? 'on' : i === 0 ? 'now' : past ? 'miss' : 'off' });
+  }
+  let run = 0;   // counts back from today (or from yesterday while today's still open); days it isn't on don't break it
+  for (let i = cells.length - 1; i >= 0; i--) { const c = cells[i]; if (c.k === 'on') run++; else if (c.k === 'off' || c.k === 'now') continue; else break; }
+  const got = cells.filter(c => c.k === 'on').length, of = cells.filter(c => c.k !== 'off').length, unit = wk ? 'week' : 'day';
+  const lab = c => `${wk ? 'Week of ' + dayName(c.p) : dayName(c.p)}: ${{ on: 'done', miss: 'missed', now: 'not done yet', off: 'not on' }[c.k]}`;
+  return `<div class="chain${wk ? ' wk' : ''}"><div class="cdots" role="img" aria-label="${got} of ${of} ${unit}s done in the last ${n} ${unit}s">${cells.map(c => `<i class="${c.k}" title="${esc(lab(c))}"></i>`).join('')}</div>`
+    + `<p><b>${run ? `${run} ${unit}${run > 1 ? 's' : ''} in a row` : 'Start a chain today'}</b><span>${got} of ${of} in the last ${n} ${unit}s</span></p></div>`;
+}
 function steps(t) {   // the chore's details and standing instructions: everyone reads them; the admin edits them all here
   const txt = (t.instructions || '').trim();
   if (runs(t.group_id) && editing === t.id) return `<div class="steps2 edit">
@@ -758,6 +802,7 @@ function steps(t) {   // the chore's details and standing instructions: everyone
       </div>` : ''}
     <span class="fld">Days</span>${dayGrid(t.every === 'week' ? 127 : t.days)}
     <label class="fld" for="chSteps">Instructions</label><textarea class="inp" id="chSteps" rows="4" maxlength="1000" placeholder="Steps or tips, e.g. 1 scoop of food with warm water. Check the water bowl.">${esc(txt)}</textarea>
+    <label class="fld" for="chCue">After <small>(optional: something you already do)</small></label><input class="inp" id="chCue" maxlength="66" value="${esc(t.cue || '')}" placeholder="e.g. morning coffee" autocomplete="off">
     <label class="fld" for="chSubs">Steps</label><textarea class="inp" id="chSubs" rows="3" placeholder="One per line, in order, e.g.\nSteroids\nFood\nWalk">${esc(subs(t).join('\n'))}</textarea>
     <p class="fine">Each can be ticked off on its own. The ${w1(t.group_id)} can still be ticked without them all.</p>
     ${winFields('ch', { opens: t.o0, closes: t.c0 })}
@@ -876,7 +921,7 @@ $('ch').onclick = async e => {
     if (!name) return $('chName').focus(); if (!(points >= 1 && points <= 1000)) return $('chPts').focus();
     const w = readWin('ch'); if (!w) return;
     const L = parseLinks($('chLinks').value); if (L.bad) { C.toast(`That link doesn’t look right: ${L.bad}`, 3000); return $('chLinks').focus(); }
-    const ch = { name, points, every, days, instructions, ...w, links: L.links, subtasks: readSubs($('chSubs').value) };
+    const ch = { name, points, every, days, instructions, ...w, links: L.links, subtasks: readSubs($('chSubs').value), cue: readCue($('chCue').value) };
     b.disabled = true;
     try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(ch) });
       Object.assign(t, ch); editing = null; C.toast('Saved', 1400); }
@@ -1078,6 +1123,7 @@ function openAdd() {
   const pick = view === 'group' && opts.some(o => o[0] === gid) ? gid : opts[0][0];
   $('ad').innerHTML = `<label class="fld" for="adName">What</label><input class="inp" id="adName" maxlength="60" placeholder="e.g. Read 10 pages" autocomplete="off">
     <label class="fld" for="adIn">Where</label><select class="inp" id="adIn">${opts.map(([v, l]) => `<option value="${esc(v)}"${v === pick ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
+    <label class="fld" for="adCue">After <small>(optional: something you already do)</small></label><input class="inp" id="adCue" maxlength="66" placeholder="e.g. morning coffee" autocomplete="off">
     <label class="fld" for="adSubs">Steps <small>(optional)</small></label><textarea class="inp" id="adSubs" rows="2" placeholder="One per line, e.g.\nFill water bottle\nStretch"></textarea>
     <span class="fld">Days</span>${dayGrid()}
     ${winFields('ad')}
@@ -1100,7 +1146,7 @@ async function addGo(b) {
   try {
     if (g === 'new') g = await C.api('rpc/start_own', { method: 'POST', body: JSON.stringify({ p_name: 'Just me' }) });
     const sort = Math.max(-1, ...D.tasks.filter(t => t.group_id === g).map(t => t.sort || 0)) + 1;
-    await C.api('tasks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: g, name, points: 10, days, ...w, subtasks: readSubs($('adSubs').value), sort, ...(sug ? { active: false, suggested_by: me() } : {}) }]) });
+    await C.api('tasks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: g, name, points: 10, days, ...w, subtasks: readSubs($('adSubs').value), cue: readCue($('adCue').value), sort, ...(sug ? { active: false, suggested_by: me() } : {}) }]) });
     C.toast(sug ? 'Sent to the organiser' : `Added ${name}`, 2000); $('dAdd').close();
   } catch (e) {
     C.toast(e?.status === 400 ? 'You’ve 5 groups of your own already.' : e?.status === 403 && sug ? 'You’ve 5 suggestions waiting already.' : 'Couldn’t save that. Check your connection.', 2600);
