@@ -8,7 +8,7 @@ main{flex:1;display:grid;place-items:center;padding:8px 16px;overflow:hidden}
  font:600 var(--fs,14px)/1.1 Inter,system-ui,sans-serif;letter-spacing:.2px;text-transform:uppercase;overflow-wrap:anywhere;text-align:center;
  transition:background .15s,color .15s,transform .15s;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .tile:active{transform:scale(.96)}
-.tile.sel{background:var(--a-groups);color:#fff}
+.tile.sel{background:var(--a-groups);color:var(--on)}
 .tile.jump{animation:jump .35s ease both}
 .tile.shake{animation:shake .4s ease both}
 @keyframes jump{40%{transform:translateY(-8px)}}
@@ -23,7 +23,7 @@ main{flex:1;display:grid;place-items:center;padding:8px 16px;overflow:hidden}
 .dots i.used{background:var(--line);transform:scale(.8)}
 .gfoot{display:flex;gap:10px;padding:4px 16px 14px;max-width:492px;width:100%;margin:0 auto}
 .gfoot .btn{flex:1;min-height:48px;font-size:16px}
-.gfoot .btn.go{flex:1.2;background:var(--a-groups);color:#fff}
+.gfoot .btn.go{flex:1.2;background:var(--a-groups);color:var(--on)}
 .gfoot[hidden]{display:none}
 /* results: each try as four small squares, shaded by the group each word belonged to */
 .tries{display:grid;gap:5px;justify-content:start}

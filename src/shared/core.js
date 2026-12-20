@@ -413,7 +413,7 @@ function applyTheme() {
   if (t === 'auto') { if (r.dataset.ff) { delete r.dataset.theme; delete r.dataset.ff; } } else { r.dataset.theme = t; r.dataset.ff = 1; }
   document.querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-pressed', b.dataset.th === t));
   const dark = t === 'dark' || (t === 'auto' && (r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches)));
-  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = dark ? '#0d0d0f' : '#fafaf8');
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = dark ? '#171a21' : '#fafaf8');
 }
 document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { (store.settings ||= {}).theme = b.dataset.th; save(); applyTheme(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme());

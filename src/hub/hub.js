@@ -22,7 +22,7 @@ function draw() {
   const front = view === 'front';
   $('hubT').textContent = front || !member() ? 'Elevenses' : 'Puzzles';
   $('hubBk').hidden = front || !member();
-  $('prog').hidden = front; $('hubCd').parentNode.hidden = front;
+  $('prog').hidden = front; $('hubCd').parentNode.hidden = front; $('standW').hidden = front;
   if (front) return drawFront();
   const today = C.dayIndex(), live = SUITE.games.filter(g => g.live);
   const t = id => { const s = C.store().g?.[id]?.today; return s && s.day === today ? s : null; };
@@ -61,6 +61,86 @@ async function groupSummary() {   // the Groups tile: how many groups, and how t
     if (view === 'front') draw();
   } catch {}
 }
+// ---------- overall standings: every live game counts the same, and only placings matter ----------
+// Each puzzle on each day is ranked with that puzzle's own leaderboard order (ties share a place). Everyone who
+// finished at least one puzzle in the period is in the table; a puzzle-day they skipped counts as last place
+// (the number of players in the table), the same for every puzzle. The score is the average place over every
+// puzzle-day in the period, lowest first. Today: today. Week: Monday to today. Trending: the last 7 days, with
+// each player's move against the 7 days before.
+const ORDER = {
+  fivefold: (a, b) => (b.won - a.won) || (a.won ? a.guesses - b.guesses : 0) || ((a.ms ?? 9e15) - (b.ms ?? 9e15)),
+  groups: (a, b) => (b.won - a.won) || (a.guesses - b.guesses) || ((a.ms ?? 9e15) - (b.ms ?? 9e15)),
+  search: (a, b) => (b.won - a.won) || (a.guesses - b.guesses) || ((a.ms ?? 9e15) - (b.ms ?? 9e15)),
+  logic: (a, b) => (b.won - a.won) || ((a.ms ?? 9e15) - (b.ms ?? 9e15)),
+  path: (a, b) => (b.won - a.won) || ((a.ms ?? 9e15) - (b.ms ?? 9e15)),
+};
+const byOrder = id => ORDER[id] || ORDER.logic;
+function standings(results, players, days) {   // pure: results rows, players by id, the day indexes in the period
+  const games = SUITE.games.filter(g => g.live).map(g => g.id), P = {}, place = {};
+  results = results.filter(r => players[r.player_id] && games.includes(r.game) && days.includes(r.day));
+  for (const r of results) P[r.player_id] = 1;
+  const ids = Object.keys(P), n = ids.length, ev = days.length * games.length;
+  for (const d of days) for (const g of games) {
+    const o = byOrder(g), rows = results.filter(r => r.game === g && r.day === d).sort(o), k = d + g, pl = place[k] = {};
+    rows.forEach((r, i) => { pl[r.player_id] = i && o(rows[i - 1], r) === 0 ? pl[rows[i - 1].player_id] : i + 1; });
+  }
+  const rows = ids.map(id => {
+    const all = days.flatMap(d => games.map(g => place[d + g][id] ?? null)), played = all.filter(x => x != null);
+    const per = games.map(g => place[days[days.length - 1] + g][id] ?? null);   // the latest day's places, for Today's chips
+    return { id, name: players[id].name, avatar: players[id].avatar, per, played: played.length, of: ev, best: Math.min(...played),
+      avg: all.reduce((s, x) => s + (x ?? n), 0) / ev };
+  });
+  const cmp = (a, b) => (Math.round(a.avg * 100) - Math.round(b.avg * 100)) || (b.played - a.played) || (a.best - b.best);
+  rows.sort((a, b) => cmp(a, b) || String(a.name).localeCompare(String(b.name)));
+  rows.forEach((r, i) => { r.rank = i && cmp(rows[i - 1], r) === 0 ? rows[i - 1].rank : i + 1; });
+  return { rows, n, games };
+}
+const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+async function allResults(from) {   // the server hands back at most 1000 rows a time
+  let out = [];
+  for (let off = 0; off < 50000; off += 1000) {
+    const page = (await C.api(`results?select=game,day,player_id,guesses,won,ms&day=gte.${from}&order=day,game,player_id&limit=1000&offset=${off}`)) || [];
+    out = out.concat(page); if (page.length < 1000) break;
+  }
+  return out;
+}
+let stTab = 'today', stData = null;
+document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { stTab = b.dataset.st; drawStandings(); });
+async function openStandings() {
+  C.show($('dStand')); stData = null;
+  const list = $('stList'), note = $('stNote');
+  if (!C.online()) { list.innerHTML = ''; note.textContent = 'Standings need the shared leaderboard. Connect to see them.'; return drawTabs(); }
+  list.innerHTML = '<li class="note" style="justify-content:center">Loading…</li>'; note.textContent = ''; drawTabs();
+  try {
+    const today = C.dayIndex(), [pl, res] = await Promise.all([C.api('players?select=id,name,avatar'), allResults(today - 13)]);
+    stData = { today, players: Object.fromEntries((pl || []).map(p => [p.id, p])), res };
+    drawStandings();
+  } catch { list.innerHTML = ''; note.textContent = 'Couldn’t reach the standings. Try again in a moment.'; }
+}
+function drawTabs() { document.querySelectorAll('[data-st]').forEach(b => b.setAttribute('aria-pressed', b.dataset.st === stTab)); }
+function drawStandings() {
+  drawTabs(); if (!stData) return;
+  const { today, players, res } = stData, live = SUITE.games.filter(g => g.live).length, wd = (new Date().getDay() + 6) % 7;
+  const days = stTab === 'today' ? [today] : stTab === 'week' ? range(today - wd, today) : range(today - 6, today);
+  const { rows, n, games } = standings(res, players, days), me = C.myId();
+  let prev = null;
+  if (stTab === 'trend') { prev = {}; for (const r of standings(res, players, range(today - 13, today - 7)).rows) prev[r.id] = r.rank; }
+  $('stSub').textContent = stTab === 'today' ? `Today · ${live} puzzles, each counts the same`
+    : stTab === 'week' ? `This week · ${days.length} ${days.length === 1 ? 'day' : 'days'} so far, ${days.length * live} puzzles`
+    : 'The last 7 days, and the move against the 7 before';
+  const name = id => SUITE.games.find(g => g.id === id)?.name || id;
+  const chips = r => `<span class="gp">${r.per.map((p, i) => p == null ? `<i class="sk" title="${esc(name(games[i]))}: skipped">–</i>`
+    : `<i style="background:var(--t-${games[i]});color:var(--a-${games[i]})" title="${esc(name(games[i]))}: ${C.ord(p)}">${p}</i>`).join('')}</span>`;
+  const move = r => { const p = prev?.[r.id]; if (p == null) return '<span class="mv nw">new</span>'; const d = p - r.rank;
+    return d > 0 ? `<span class="mv up" aria-label="up ${d}">▲${d}</span>` : d < 0 ? `<span class="mv dn" aria-label="down ${-d}">▼${-d}</span>` : '<span class="mv eq" aria-label="no change">–</span>'; };
+  const sub = r => stTab === 'today' ? chips(r) : `<small>${r.played} of ${r.of} played${stTab === 'trend' ? ' · ' + move(r) : ''}</small>`;
+  $('stList').innerHTML = rows.map(r => `<li class="${r.id === me ? 'me' : ''}"><span class="rk">${r.rank}</span><span class="av">${C.avatarHTML(r.name, r.avatar)}</span>`
+    + `<span class="nm">${esc(r.name)}${sub(r)}</span><span class="sc"><b>${r.avg.toFixed(1)}</b><small>avg place</small></span></li>`).join('');
+  $('stNote').textContent = rows.length
+    ? `Average place over every puzzle in the period, all counting the same. A skipped puzzle counts as last (${C.ord(n)} of ${n}). Ties go to more puzzles played, then best single place.`
+    : stTab === 'today' ? 'No results yet today. Finish a puzzle to start the table.' : 'No results in this period yet.';
+}
+$('bStand').onclick = openStandings;
 $('hubBk').onclick = e => { e.preventDefault(); if (fromFront) history.back(); else { history.replaceState(null, '', location.pathname); pickView(); draw(); } };
 addEventListener('hashchange', () => { fromFront = location.hash === '#puzzles'; pickView(); draw(); });
 const cd = () => { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), t = Math.max(0, m - n) / 1000 | 0;

@@ -411,7 +411,7 @@ function groupFold(g, ts) {
   const open = !shut()[g.id], left = ts.filter(t => !doneOf(t) && !['expired', 'off'].includes(phase(t))).length;
   const miss = ts.filter(t => !doneOf(t) && phase(t) === 'expired').length, done = ts.filter(t => doneOf(t)).length;
   const sum = [left ? `${left} left` : 'nothing left', miss ? `<span class="late">${miss} missed</span>` : '', done ? `${done} done` : ''].filter(Boolean).join(' · ');
-  return `<h3 class="nowg"><button class="fold" data-gfold="${esc(g.id)}" aria-expanded="${open}">${CHEV}<span>${esc(g.name)}</span>${open ? '' : `<small>${ts.length ? sum : 'nothing today'}</small>`}</button><a class="gopen" href="#g=${esc(g.id)}" aria-label="Open ${esc(g.name)}">Open</a></h3>${open ? timeline(ts) : ''}`;
+  return `<h3 class="nowg"><button class="fold" data-gfold="${esc(g.id)}" aria-expanded="${open}">${CHEV}<span>${esc(g.name)}</span>${open ? '' : `<small>${ts.length ? sum : 'nothing today'}</small>`}</button><a class="gopen" href="#g=${esc(g.id)}" aria-label="Open ${esc(g.name)}">${CHEV}</a></h3>${open ? timeline(ts) : ''}`;
 }
 const byGroupTabs = () => new Set(D.members.filter(m => m.player_id === me()).map(m => m.group_id)).size > 1
   && D.tasks.filter(t => t.active && !t.removed_at && inGroup(t.group_id) && onToday(t) && mineOrFree(t)).length > 1;

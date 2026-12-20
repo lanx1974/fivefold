@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0d0d0f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#171a21" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -45,16 +45,16 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 :root{color-scheme:light dark;
---bg:light-dark(#fafaf8,#0d0d0f);--ink:light-dark(#1d1d1f,#f2f2f4);--soft:light-dark(#6e6e73,#9c9ca2);
---line:light-dark(#dcdce0,#1f1f23);--typed:light-dark(#1d1d1f,#4e4e54);--rule:light-dark(#e6e6e9,#1e1e22);
---key:light-dark(#ececef,#232328);--gone:light-dark(#b4b4b8,#45454a);--card:light-dark(#ffffff,#161619);
---hit:light-dark(#4c8c5a,#48855a);--near:light-dark(#b0870f,#a17c17);--miss:light-dark(#87878c,#38383d);--on:#fff;
---flap:light-dark(#3a3a3f,#26262b);
+--bg:light-dark(#fafaf8,#171a21);--ink:light-dark(#1d1d1f,#d8dbe1);--soft:light-dark(#6e6e73,#99a0ac);
+--line:light-dark(#dcdce0,#2a2f38);--typed:light-dark(#1d1d1f,#535a66);--rule:light-dark(#e6e6e9,#262b33);
+--key:light-dark(#ececef,#2b303a);--gone:light-dark(#b4b4b8,#4a515d);--card:light-dark(#ffffff,#20242c);
+--hit:light-dark(#4c8c5a,#48855a);--near:light-dark(#b0870f,#a17c17);--miss:light-dark(#87878c,#3a404b);--on:light-dark(#fff,#e6e8ec);
+--flap:light-dark(#3a3a3f,#2c313b);
 /* each game owns one colour, never borrowed by another */
---a-fivefold:var(--hit);--t-fivefold:light-dark(#e8f1ea,#17241b);--a-groups:light-dark(#7a4e9c,#9572b5);--t-groups:light-dark(#f2ebf6,#241b2b);
---a-search:light-dark(#3d6fd1,#5a86db);--t-search:light-dark(#e9effb,#172033);--a-logic:light-dark(#d2603f,#d8735a);--t-logic:light-dark(#fbede8,#2c1a15);
---a-path:light-dark(#2e8a86,#3a9c97);--t-path:light-dark(#e5f2f1,#132624);
---a-tasks:light-dark(#c2477a,#d0628f);--t-tasks:light-dark(#fbeaf1,#2b1720);--scrim:rgb(0 0 0/.32);--serif:Newsreader,Georgia,'Times New Roman',serif}
+--a-fivefold:var(--hit);--t-fivefold:light-dark(#e8f1ea,#1f3127);--a-groups:light-dark(#7a4e9c,#9572b5);--t-groups:light-dark(#f2ebf6,#2e2538);
+--a-search:light-dark(#3d6fd1,#5a86db);--t-search:light-dark(#e9effb,#1f2b44);--a-logic:light-dark(#d2603f,#d8735a);--t-logic:light-dark(#fbede8,#38241e);
+--a-path:light-dark(#2e8a86,#3a9c97);--t-path:light-dark(#e5f2f1,#1b3331);
+--a-tasks:light-dark(#2f7fe0,#4b97ee);--t-tasks:light-dark(#e7f0fc,#1e2d44);--scrim:rgb(0 0 0/.32);--serif:Newsreader,Georgia,'Times New Roman',serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -125,7 +125,7 @@ dialog p{margin:.5em 0}
 .word{flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:12px 0 28px}
 .word[hidden]{display:none}
 .wt{display:flex;gap:6px}
-.wt span{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-weight:600;font-size:14px;text-transform:uppercase;color:#fff;background:var(--hit)}
+.wt span{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-weight:600;font-size:14px;text-transform:uppercase;color:var(--on);background:var(--hit)}
 .word.lost .wt span{background:var(--miss)}
 .wn{margin:0;font:400 64px/1 var(--serif);letter-spacing:-1.5px;overflow-wrap:anywhere}
 .wp{margin:10px 0 0;font:italic 17px/1.3 var(--serif);color:var(--soft);display:flex;gap:10px}
@@ -228,7 +228,7 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:
 .adm dl{grid-column:2/4;margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:14px}
 .adm dt{color:var(--soft)}.adm dd{margin:0;overflow-wrap:anywhere}
 .rm{font-size:14px;color:#c9372c;padding:8px 10px;border-radius:8px;min-height:40px}
-.rm.sure{background:#c9372c;color:#fff}
+.rm.sure{background:#c9372c;color:var(--on)}
 .tag{font-size:13px;color:var(--soft);padding:6px 10px;border-radius:8px;background:var(--key)}
 .sumline{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin:0 0 6px}
 .sumline b{color:var(--ink)}
@@ -291,7 +291,7 @@ main.fam{flex:1;overflow:auto;padding:4px 16px 24px;-webkit-overflow-scrolling:t
 .chore .ct b{display:block;font-size:16px;font-weight:600;letter-spacing:-.1px;overflow-wrap:anywhere}
 .chore .ct small{display:block;font-size:13px;color:var(--soft);margin-top:2px}
 .chore.got .ct b{color:var(--soft);text-decoration:line-through;text-decoration-color:var(--gone)}
-.claim{height:40px;padding:0 18px;border-radius:20px;background:var(--a-tasks);color:#fff;font-weight:600;font-size:15px;flex:none}
+.claim{height:40px;padding:0 18px;border-radius:20px;background:var(--a-tasks);color:var(--on);font-weight:600;font-size:15px;flex:none}
 .claim:disabled{opacity:.5}
 .claim.open{background:none;color:var(--a-tasks);box-shadow:inset 0 0 0 2px var(--a-tasks)}
 .by{display:flex;align-items:center;gap:8px;flex:none;font-size:14px;max-width:52%}
@@ -328,7 +328,7 @@ main.fam{flex:1;overflow:auto;padding:4px 16px 24px;-webkit-overflow-scrolling:t
 .chore.lift{position:relative;z-index:2;box-shadow:0 10px 28px rgb(0 0 0/.18);cursor:grabbing;transition:none}
 .nn{display:inline-flex;align-items:center;gap:2px;vertical-align:-2px;margin-left:4px;color:var(--a-tasks);font-weight:600}
 .ni{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.undo.sure,.undo2.sure{background:#c9372c;color:#fff;text-decoration:none;border-radius:16px;padding:6px 10px}
+.undo.sure,.undo2.sure{background:#c9372c;color:var(--on);text-decoration:none;border-radius:16px;padding:6px 10px}
 /* a chore's own page */
 #chH{overflow-wrap:anywhere}
 .chmeta{color:var(--soft);font-size:15px;margin:2px 0 16px!important}
@@ -486,7 +486,7 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 /* the days a task is on: seven buttons, Monday first */
 .dgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;flex:1 1 100%}
 .dgrid button{height:44px;border-radius:12px;background:var(--key);color:var(--soft);font-size:14px;font-weight:600;min-width:0}
-.dgrid button[aria-pressed=true]{background:var(--a-tasks);color:#fff}
+.dgrid button[aria-pressed=true]{background:var(--a-tasks);color:var(--on)}
 .steps2.edit .dgrid{margin:4px 0 6px}
 /* Now, on the Groups homepage: what you can do right now, what's next, and reminders */
 .fh.now{margin-top:10px}
@@ -615,8 +615,10 @@ html.fit .fab{position:absolute}   /* pinned to the page, which reaches the scre
 .nowg .fold svg,.stepsb svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--soft);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
 .nowg{display:flex;align-items:center;gap:8px}
 .nowg .fold svg{margin-left:-2px}
-.nowg .gopen{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 4px;font-size:14px;font-weight:600;color:var(--a-tasks);text-decoration:none}
-.fold[aria-expanded=true] svg,.stepsb[aria-expanded=true] svg{transform:rotate(90deg)}
+.nowg .gopen{flex:none;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:flex-end;padding:0 2px;text-decoration:none}
+.nowg .gopen svg{width:18px;height:18px;fill:none;stroke:var(--soft);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.stepsb[aria-expanded=true] svg{transform:rotate(90deg)}
+.nowg .fold svg{transform:rotate(90deg)}.nowg .fold[aria-expanded=true] svg{transform:rotate(-90deg)}   /* down to open, up to close */
 .stepsb{display:inline-flex;align-items:center;gap:2px;min-height:28px;margin:-4px 0;padding:0 2px;background:none;border:0;font:inherit;font-weight:600;color:var(--a-tasks);cursor:pointer}
 .stepsb svg{stroke:var(--a-tasks);width:14px;height:14px}
 .li{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;margin-right:3px}
@@ -759,7 +761,7 @@ html.fit .fab{position:absolute}   /* pinned to the page, which reaches the scre
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 77,
+  version: 78,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -1184,7 +1186,7 @@ function applyTheme() {
   if (t === 'auto') { if (r.dataset.ff) { delete r.dataset.theme; delete r.dataset.ff; } } else { r.dataset.theme = t; r.dataset.ff = 1; }
   document.querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-pressed', b.dataset.th === t));
   const dark = t === 'dark' || (t === 'auto' && (r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches)));
-  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = dark ? '#0d0d0f' : '#fafaf8');
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = dark ? '#171a21' : '#fafaf8');
 }
 document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { (store.settings ||= {}).theme = b.dataset.th; save(); applyTheme(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme());
@@ -4061,7 +4063,7 @@ function groupFold(g, ts) {
   const open = !shut()[g.id], left = ts.filter(t => !doneOf(t) && !['expired', 'off'].includes(phase(t))).length;
   const miss = ts.filter(t => !doneOf(t) && phase(t) === 'expired').length, done = ts.filter(t => doneOf(t)).length;
   const sum = [left ? `${left} left` : 'nothing left', miss ? `<span class="late">${miss} missed</span>` : '', done ? `${done} done` : ''].filter(Boolean).join(' · ');
-  return `<h3 class="nowg"><button class="fold" data-gfold="${esc(g.id)}" aria-expanded="${open}">${CHEV}<span>${esc(g.name)}</span>${open ? '' : `<small>${ts.length ? sum : 'nothing today'}</small>`}</button><a class="gopen" href="#g=${esc(g.id)}" aria-label="Open ${esc(g.name)}">Open</a></h3>${open ? timeline(ts) : ''}`;
+  return `<h3 class="nowg"><button class="fold" data-gfold="${esc(g.id)}" aria-expanded="${open}">${CHEV}<span>${esc(g.name)}</span>${open ? '' : `<small>${ts.length ? sum : 'nothing today'}</small>`}</button><a class="gopen" href="#g=${esc(g.id)}" aria-label="Open ${esc(g.name)}">${CHEV}</a></h3>${open ? timeline(ts) : ''}`;
 }
 const byGroupTabs = () => new Set(D.members.filter(m => m.player_id === me()).map(m => m.group_id)).size > 1
   && D.tasks.filter(t => t.active && !t.removed_at && inGroup(t.group_id) && onToday(t) && mineOrFree(t)).length > 1;

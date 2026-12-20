@@ -6,7 +6,7 @@
 <meta name="description" content="A daily word search with a theme: trace the hidden words until every letter is used.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0d0d0f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#171a21" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -44,16 +44,16 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 :root{color-scheme:light dark;
---bg:light-dark(#fafaf8,#0d0d0f);--ink:light-dark(#1d1d1f,#f2f2f4);--soft:light-dark(#6e6e73,#9c9ca2);
---line:light-dark(#dcdce0,#1f1f23);--typed:light-dark(#1d1d1f,#4e4e54);--rule:light-dark(#e6e6e9,#1e1e22);
---key:light-dark(#ececef,#232328);--gone:light-dark(#b4b4b8,#45454a);--card:light-dark(#ffffff,#161619);
---hit:light-dark(#4c8c5a,#48855a);--near:light-dark(#b0870f,#a17c17);--miss:light-dark(#87878c,#38383d);--on:#fff;
---flap:light-dark(#3a3a3f,#26262b);
+--bg:light-dark(#fafaf8,#171a21);--ink:light-dark(#1d1d1f,#d8dbe1);--soft:light-dark(#6e6e73,#99a0ac);
+--line:light-dark(#dcdce0,#2a2f38);--typed:light-dark(#1d1d1f,#535a66);--rule:light-dark(#e6e6e9,#262b33);
+--key:light-dark(#ececef,#2b303a);--gone:light-dark(#b4b4b8,#4a515d);--card:light-dark(#ffffff,#20242c);
+--hit:light-dark(#4c8c5a,#48855a);--near:light-dark(#b0870f,#a17c17);--miss:light-dark(#87878c,#3a404b);--on:light-dark(#fff,#e6e8ec);
+--flap:light-dark(#3a3a3f,#2c313b);
 /* each game owns one colour, never borrowed by another */
---a-fivefold:var(--hit);--t-fivefold:light-dark(#e8f1ea,#17241b);--a-groups:light-dark(#7a4e9c,#9572b5);--t-groups:light-dark(#f2ebf6,#241b2b);
---a-search:light-dark(#3d6fd1,#5a86db);--t-search:light-dark(#e9effb,#172033);--a-logic:light-dark(#d2603f,#d8735a);--t-logic:light-dark(#fbede8,#2c1a15);
---a-path:light-dark(#2e8a86,#3a9c97);--t-path:light-dark(#e5f2f1,#132624);
---a-tasks:light-dark(#c2477a,#d0628f);--t-tasks:light-dark(#fbeaf1,#2b1720);--scrim:rgb(0 0 0/.32);--serif:Newsreader,Georgia,'Times New Roman',serif}
+--a-fivefold:var(--hit);--t-fivefold:light-dark(#e8f1ea,#1f3127);--a-groups:light-dark(#7a4e9c,#9572b5);--t-groups:light-dark(#f2ebf6,#2e2538);
+--a-search:light-dark(#3d6fd1,#5a86db);--t-search:light-dark(#e9effb,#1f2b44);--a-logic:light-dark(#d2603f,#d8735a);--t-logic:light-dark(#fbede8,#38241e);
+--a-path:light-dark(#2e8a86,#3a9c97);--t-path:light-dark(#e5f2f1,#1b3331);
+--a-tasks:light-dark(#2f7fe0,#4b97ee);--t-tasks:light-dark(#e7f0fc,#1e2d44);--scrim:rgb(0 0 0/.32);--serif:Newsreader,Georgia,'Times New Roman',serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -124,7 +124,7 @@ dialog p{margin:.5em 0}
 .word{flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:12px 0 28px}
 .word[hidden]{display:none}
 .wt{display:flex;gap:6px}
-.wt span{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-weight:600;font-size:14px;text-transform:uppercase;color:#fff;background:var(--hit)}
+.wt span{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-weight:600;font-size:14px;text-transform:uppercase;color:var(--on);background:var(--hit)}
 .word.lost .wt span{background:var(--miss)}
 .wn{margin:0;font:400 64px/1 var(--serif);letter-spacing:-1.5px;overflow-wrap:anywhere}
 .wp{margin:10px 0 0;font:italic 17px/1.3 var(--serif);color:var(--soft);display:flex;gap:10px}
@@ -227,7 +227,7 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:
 .adm dl{grid-column:2/4;margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:14px}
 .adm dt{color:var(--soft)}.adm dd{margin:0;overflow-wrap:anywhere}
 .rm{font-size:14px;color:#c9372c;padding:8px 10px;border-radius:8px;min-height:40px}
-.rm.sure{background:#c9372c;color:#fff}
+.rm.sure{background:#c9372c;color:var(--on)}
 .tag{font-size:13px;color:var(--soft);padding:6px 10px;border-radius:8px;background:var(--key)}
 .sumline{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin:0 0 6px}
 .sumline b{color:var(--ink)}
@@ -447,7 +447,7 @@ main{flex:1;display:grid;place-items:center;padding:4px 16px;overflow:hidden;con
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 77,
+  version: 78,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -872,7 +872,7 @@ function applyTheme() {
   if (t === 'auto') { if (r.dataset.ff) { delete r.dataset.theme; delete r.dataset.ff; } } else { r.dataset.theme = t; r.dataset.ff = 1; }
   document.querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-pressed', b.dataset.th === t));
   const dark = t === 'dark' || (t === 'auto' && (r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches)));
-  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = dark ? '#0d0d0f' : '#fafaf8');
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = dark ? '#171a21' : '#fafaf8');
 }
 document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { (store.settings ||= {}).theme = b.dataset.th; save(); applyTheme(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme());
