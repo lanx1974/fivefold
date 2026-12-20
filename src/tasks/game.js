@@ -214,7 +214,7 @@ const turn = t => t.every === 'week' ? 'this week' : 'today';
 // ---------- the page ----------
 function paintSub() { $('fDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); }
 function paint(msg) {
-  if (drag) { drag.later = true; return; }   // never redraw under a finger mid-drag
+  if (drag || gdrag) { (drag || gdrag).later = true; return; }   // never redraw under a finger mid-drag
   const F = $('fam');
   paintFoot();
   paintSub();
@@ -407,12 +407,49 @@ function yday(ts, mineOnly) {
 // the Groups homepage: today across every group you're in, mine and anyone's
 // By group: each group's section folds away to its heading and a one-line summary (remembered on this phone)
 const shut = () => fst().shut || (fst().shut = {});
-function groupFold(g, ts) {
+function groupFold(g, ts, grip) {
   const open = !shut()[g.id], left = ts.filter(t => !doneOf(t) && !['expired', 'off'].includes(phase(t))).length;
   const miss = ts.filter(t => !doneOf(t) && phase(t) === 'expired').length, done = ts.filter(t => doneOf(t)).length;
   const sum = [left ? `${left} left` : 'nothing left', miss ? `<span class="late">${miss} missed</span>` : '', done ? `${done} done` : ''].filter(Boolean).join(' · ');
-  return `<h3 class="nowg"><button class="fold" data-gfold="${esc(g.id)}" aria-expanded="${open}">${CHEV}<span>${esc(g.name)}</span>${open ? '' : `<small>${ts.length ? sum : 'nothing today'}</small>`}</button><a class="gopen" href="#g=${esc(g.id)}" aria-label="Open ${esc(g.name)}">${CHEV}</a></h3>${open ? timeline(ts) : ''}`;
+  return `<section class="gsec" data-g="${esc(g.id)}"><h3 class="nowg"><button class="fold" data-gfold="${esc(g.id)}" aria-expanded="${open}">${CHEV}<span>${esc(g.name)}</span>${open ? '' : `<small>${ts.length ? sum : 'nothing today'}</small>`}</button>`
+    + (grip ? `<span class="grip ggrip" aria-label="Drag to reorder ${esc(g.name)}">${GRIP}</span>` : '')
+    + `<a class="gopen" href="#g=${esc(g.id)}" aria-label="Open ${esc(g.name)}">${CHEV}</a></h3>${open ? timeline(ts) : ''}</section>`;
 }
+// your own order for the By group sections: drag a section by its grip (kept on this phone, for whoever plays here)
+const gOrder = gs => { const o = fst().gorder || [], at = id => { const i = o.indexOf(id); return i < 0 ? 1e6 : i; };
+  return gs.map((g, i) => [g, i]).sort((a, b) => (at(a[0].id) - at(b[0].id)) || (a[1] - b[1])).map(x => x[0]); };
+let gdrag = null;
+const gsecs = box => [...box.querySelectorAll(':scope > .gsec')];
+$('fam').addEventListener('pointerdown', e => {
+  const h = e.target.closest('.ggrip'); if (!h) return;
+  const sec = h.closest('.gsec'), box = sec.parentNode;
+  e.preventDefault(); h.setPointerCapture(e.pointerId);
+  const before = gsecs(box).map(x => x.dataset.g).join();
+  $('fam').classList.add('gdrag');   // every section folds to its heading while one moves, so they're easy to pass
+  const r = sec.getBoundingClientRect();
+  gdrag = { sec, box, before, off: Math.max(4, Math.min(e.clientY - r.top, r.height - 4)) };
+  sec.classList.add('lift');
+});
+$('fam').addEventListener('pointermove', e => {
+  if (!gdrag) return;
+  const { sec, box, off } = gdrag, y = e.clientY, sibs = gsecs(box).filter(x => x !== sec);
+  const at = sibs.find(s => { const r = s.getBoundingClientRect(); return y < r.top + r.height / 2; });
+  if (at) { if (at !== sec.nextElementSibling) box.insertBefore(sec, at); }
+  else if (sibs.length && sibs[sibs.length - 1].nextElementSibling !== sec) sibs[sibs.length - 1].after(sec);
+  sec.style.transform = ''; sec.style.transform = `translateY(${y - off - sec.getBoundingClientRect().top}px)`;
+  const m = $('fam').closest('main'), mr = m.getBoundingClientRect();
+  if (y < mr.top + 40) m.scrollTop -= 8; else if (y > mr.bottom - 40) m.scrollTop += 8;
+});
+const gdrop = () => {
+  if (!gdrag) return;
+  const { sec, box, before } = gdrag; gdrag = null;
+  sec.classList.remove('lift'); sec.style.transform = ''; $('fam').classList.remove('gdrag');
+  const ids = gsecs(box).map(x => x.dataset.g);
+  if (ids.join() !== before) { fst().gorder = ids; C.save(); }
+  paint();
+};
+$('fam').addEventListener('pointerup', gdrop);
+$('fam').addEventListener('pointercancel', gdrop);
 const byGroupTabs = () => new Set(D.members.filter(m => m.player_id === me()).map(m => m.group_id)).size > 1
   && D.tasks.filter(t => t.active && !t.removed_at && inGroup(t.group_id) && onToday(t) && mineOrFree(t)).length > 1;
 const byGroupOn = () => new Set(D.members.filter(m => m.player_id === me()).map(m => m.group_id)).size > 1 && fst().nowBy === 'group'
@@ -425,7 +462,7 @@ function todayPanel() {
   // two ways to see it: one line by time, or a line for each group
   const byGroup = byGroupOn();
   const body = !ts.length ? yd + `<div class="nownone"><b>Nothing set for today</b>Enjoy the day off.</div>`
-    : byGroup ? (yd ? `<div class="tl ydonly">${yd}</div>` : '') + D.groups.filter(g => inGroup(g.id)).map(g => groupFold(g, ts.filter(t => t.group_id === g.id))).join('')
+    : byGroup ? (yd ? `<div class="tl ydonly">${yd}</div>` : '') + (gs => gs.map(g => groupFold(g, ts.filter(t => t.group_id === g.id), gs.length > 1)).join(''))(gOrder(D.groups.filter(g => inGroup(g.id))))
     : timeline(ts, { pill: many, yd, late: true });
   const timed = D.tasks.some(t => t.active && !t.removed_at && inGroup(t.group_id) && t.opens) || pushState === 'on';
   return (byGroupTabs() ? `<div class="tabs view" role="group" aria-label="Show Today"><button data-nowby="time" aria-pressed="${!byGroup}">By time</button><button data-nowby="group" aria-pressed="${byGroup}">By group</button></div>` : '') + body;
@@ -632,7 +669,7 @@ async function undo(t, b, p = period(t)) {
 // ---------- drag to reorder (the admin) ----------
 let drag = null;
 $('fam').addEventListener('pointerdown', e => {
-  const h = e.target.closest('.grip'); if (!h || !admin()) return;
+  const h = e.target.closest('.grip:not(.ggrip)'); if (!h || !admin()) return;
   const li = h.closest('.chore'), r = li.getBoundingClientRect();
   e.preventDefault(); h.setPointerCapture(e.pointerId);
   drag = { li, ul: li.parentNode, off: e.clientY - r.top, before: [...li.parentNode.children].map(x => x.dataset.t) };
@@ -1097,7 +1134,7 @@ setInterval(() => {
   if (ukDay() !== lastDay) { lastDay = ukDay(); return load(); }
   // a window opening or closing moves chores between sections: redraw when that happens
   const now = !D ? '' : D.tasks.filter(t => t.active && (view === 'group' ? t.group_id === gid : inGroup(t.group_id))).map(t => t.id + phase(t)).join();
-  const busy = drag || document.querySelector('#fam :is(input,textarea), #fam .sure');
+  const busy = drag || gdrag || document.querySelector('#fam :is(input,textarea), #fam .sure');
   if (now !== phases) { const was = phases; phases = now; if (was && !busy) return paint(); }
   if (D && view !== 'join' && !busy && $('fam').querySelector('.nowl .tm')?.textContent !== ukNow()) paint();   // the now line and the countdowns
 }, 15000);

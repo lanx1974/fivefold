@@ -349,3 +349,8 @@ html.fit .fab{position:absolute}   /* pinned to the page, which reaches the scre
 .subs.pg li .sub{flex:1}
 .sgrip{height:44px;margin:0 2px 0 -8px}
 .subs li.lift{position:relative;z-index:3;box-shadow:0 8px 24px rgb(0 0 0/.14);border-radius:10px}
+/* By group: drag a section by its grip; while one moves, every section shows only its heading */
+.nowg .ggrip{margin:0 -4px 0 0}
+.gsec.lift{position:relative;z-index:3;background:var(--bg);border-radius:14px;box-shadow:0 10px 28px rgb(0 0 0/.18);cursor:grabbing}
+#fam.gdrag .gsec>:not(h3){display:none}
+#fam.gdrag .gsec .nowg{margin-top:6px;margin-bottom:6px}

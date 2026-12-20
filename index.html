@@ -10,7 +10,7 @@
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 79,
+  version: 80,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -316,7 +316,7 @@ a.card:active{transform:scale(.98)}
 .card .done svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .card.soon{opacity:.55}
 .card .soon{font-size:13px;color:var(--soft);flex:none}
-.hubcd{text-align:center;padding:0 0 18px}
+.hubcd{text-align:center;padding:4px 0 10px}
 /* the front page, for players in a group: Puzzles and Groups */
 .tile2{display:flex;align-items:center;gap:16px;padding:22px 18px 22px 20px;min-height:116px;border-radius:24px;background:var(--card);color:inherit;text-decoration:none;
  box-shadow:0 1px 2px rgb(0 0 0/.04),0 0 0 1px light-dark(rgb(0 0 0/.03),transparent);transition:transform .15s}
@@ -331,7 +331,7 @@ a.card:active{transform:scale(.98)}
 .tile2 .go{font-size:28px;color:var(--gone);flex:none;line-height:1}
 .hubttl{padding:2px 24px 0}
 /* the overall standings: a trophy under the puzzles, and the table it opens */
-.standb{display:flex;justify-content:center;padding:4px 0 10px}.standb[hidden]{display:none}
+.standb{display:flex;justify-content:center;padding:0 0 18px}.standb[hidden]{display:none}
 .stsub{color:var(--soft);font-size:14px;margin:0 0 6px}
 .stl li{min-height:70px}
 .stl .gp{display:flex;gap:4px;margin-top:5px}
@@ -340,6 +340,9 @@ a.card:active{transform:scale(.98)}
 .stl .sc b{display:block;color:var(--ink);font-size:17px;font-weight:600}
 .stl .sc small{display:block;font-size:12px}
 .stl .mv{font-weight:600}.stl .mv.up{color:var(--hit)}.stl .mv.dn{color:#c9372c}.stl .mv.nw{color:var(--a-search)}.stl .mv.eq{color:var(--soft)}
+.lbbtn{height:44px;padding:0 18px 0 14px;border-radius:14px;display:inline-flex;align-items:center;gap:8px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);font:inherit;font-size:15px;font-weight:600;border:0;cursor:pointer}
+.lbbtn:active{transform:scale(.97)}
+.lbbtn svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
@@ -352,11 +355,11 @@ a.card:active{transform:scale(.98)}
 <div class="ttl hubttl"><h1 class="bigt" id="hubT">Elevenses</h1><p class="ttls"><span id="hubDate"></span></p></div>
 <div class="prog" id="prog"></div>
 <main class="hub"><div class="cards" id="cards"></div></main>
-<div class="standb" id="standW" hidden><button class="rb" id="bStand" aria-label="Standings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 14v4M8.5 20h7"/></svg></button></div>
 <p class="cd hubcd">New puzzles in <span id="hubCd">--:--:--</span></p>
+<div class="standb" id="standW" hidden><button class="lbbtn" id="bStand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 14v4M8.5 20h7"/></svg>Leaderboard</button></div>
 
 <dialog id="dStand" class="full" aria-labelledby="stH"><div class="dc">
- <div class="dh"><h2 id="stH">Standings</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="dh"><h2 id="stH">Leaderboard</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
  <div class="tabs" role="group" aria-label="Standings period"><button data-st="today" aria-pressed="true">Today</button><button data-st="week" aria-pressed="false">Week</button><button data-st="trend" aria-pressed="false">Trending</button></div>
  <p class="stsub" id="stSub"></p>
  <ol class="lb stl" id="stList"></ol>
