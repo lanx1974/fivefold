@@ -70,12 +70,15 @@ everything outside it). Fix: `C.toast` moves `#toasts` into the topmost open dia
 denylist (app and `private.launch_ok`); the step page says **Save**, shows errors inline, and saves at once for an
 existing habit. Keep any new message UI inside the top dialog too.
 
-## Haptics on iPhone (v92)
+## Haptics on iPhone (v92, v93)
 
-`navigator.vibrate` does nothing on iPhone. Use `C.buzz(ms)` (core.js) for every haptic: it vibrates on Android and,
-on iOS 18+, flips a hidden `<input type="checkbox" switch>` to get the system's switch tick. Keep that switch in the top
-open dialog (a modal makes everything else inert), and its change event stops at the switch. Can't be checked in
-the container: confirm on a phone.
+`navigator.vibrate` does nothing on iPhone. From iOS 26.5, a switch flipped by script is silent too: only a real tap on a
+switch or its label ticks (confirmed by the user on device: v92's scripted switch gave nothing).
+- A button that should tick gets `${C.HAP}` inside it (an invisible label over it, with a switch in it). Core stops the
+  switch's own click/change, so the button's handler runs once. The button needs `position: relative`.
+- Anything that ignores presses on part of a button (like a step's tick square for press and hold) must test by
+  position now, since the target is the label.
+- `C.buzz(ms)`: Android, and iOS 18 to 26.4. Drags and holds can't tick on iOS 26.5+.
 
 ## Retired, don't bring back by accident
 

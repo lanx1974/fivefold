@@ -93,6 +93,9 @@ button.me .av{width:46px;height:46px;font-size:15px}
 #toasts{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:0;right:0;display:grid;justify-items:center;gap:6px;pointer-events:none;z-index:9}
 .toast{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:500;font-size:15px;animation:fade 1.6s forwards}
 .toast .tact{pointer-events:auto;background:none;border:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:10px 6px;margin:-10px -6px -10px 14px;cursor:pointer}
+.hap{position:absolute;inset:0;z-index:1;-webkit-tap-highlight-color:transparent;cursor:inherit}
+.hap input{position:absolute;top:0;left:0;margin:0;opacity:0;pointer-events:none}
+button:disabled .hap{pointer-events:none}
 @keyframes fade{0%{opacity:0;transform:translateY(-6px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
 /* screens and sheets */
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);max-width:none;max-height:none}
@@ -462,7 +465,7 @@ main{flex:1;display:grid;place-items:center;padding:4px 16px;overflow:hidden;con
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 92,
+  version: 93,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -537,13 +540,23 @@ function toast(msg, ms = 1600, act) {   // act: { label, fn }, a button in the m
   d.style.animationDuration = ms + 'ms';
   $('toasts').prepend(d); setTimeout(() => d.remove(), ms);
 }
+// Haptics on iPhone from iOS 26.5: only a real tap on a switch (or its label) ticks; a switch flipped by script is
+// silent. So buttons that should tick carry HAP: an invisible label over the button with a switch inside it. The
+// finger's tap lands on the label, which flips the switch (the tick) and bubbles to the button as its own click; the
+// switch's forwarded click and change stop at the switch, so the button acts once and no other handler sees them.
+const HAP = '<label class="hap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>';
+let hapTap = 0;
+for (const k of ['click', 'change', 'input']) document.addEventListener(k, e => {
+  const t = e.target; if (!t.closest?.('.hap')) return;
+  if (t.tagName === 'INPUT') e.stopImmediatePropagation(); else if (k === 'click') hapTap = Date.now();
+}, true);
 // a haptic tick. Android: the vibration API. iPhone (iOS 18+): Safari has no vibration API, but flipping a switch
 // control gives the system's own switch tick, so a hidden one is flipped. Best effort: silent where neither works.
 let hapEl = null;
 function buzz(ms = 10) {
   try { if (navigator.vibrate) { navigator.vibrate(ms); return; } } catch {}
-  if (!/iPhone|iPad/.test(navigator.userAgent)) return;
-  try {
+  if (!/iPhone|iPad/.test(navigator.userAgent) || Date.now() - hapTap < 400) return;   // a tap on a HAP button has already ticked
+  try {   // iOS 18 to 26.4 only (script-flipped switch)
     if (!hapEl) { hapEl = document.createElement('label'); hapEl.setAttribute('aria-hidden', 'true');
       hapEl.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;left:-9px;top:0';
       hapEl.innerHTML = '<input type="checkbox" switch tabindex="-1">'; hapEl.addEventListener('change', e => e.stopPropagation()); }
@@ -1074,7 +1087,7 @@ function start(game) {
     navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT }).catch(() => {});
 }
 
-window.Core = { openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
+window.Core = { openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
   maybeTip, markPlayed, keepToday, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
 }</script>
 <script>// Search: the daily puzzles. Written by tools/search-gen.js from tools/search-themes.js: edit those, not this.

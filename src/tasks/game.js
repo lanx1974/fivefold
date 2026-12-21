@@ -230,7 +230,7 @@ const canDo = t => { const o = ownerOf(t); return inGroup(t.group_id) && t.activ
 function stepList(t, cls) {   // a checklist; untickable ones (not yours, not today) just show
   const can = canDo(t), sol = solo(t.group_id), grip = cls === 'pg' && runs(t.group_id) && subs(t).length > 1;
   return `<ul class="subs ${cls}">${subs(t).map((s, i) => { const r = stepOf(t, s), by = r && !sol && r.player_id !== me() ? ` <em>${esc(who(r.player_id, t.group_id))}</em>` : '';
-    return `<li data-s="${i}"${grip ? ' data-drag="s"' : ''}>${can ? `<button class="sub" data-sub="${esc(t.id)}" data-si="${i}" aria-pressed="${!!r}">` : `<span class="sub" aria-disabled="true" data-on="${!!r}">`}<i>${TICK}</i><span>${esc(s)}${by}</span>${can ? '</button>' : '</span>'}${sLink(t, i) ? launchA({ id: t.id, name: s, launch: sLink(t, i) }, 'launchb sl') : ''}</li>`; }).join('')}</ul>`;
+    return `<li data-s="${i}"${grip ? ' data-drag="s"' : ''}>${can ? `<button class="sub" data-sub="${esc(t.id)}" data-si="${i}" aria-pressed="${!!r}">${C.HAP}` : `<span class="sub" aria-disabled="true" data-on="${!!r}">`}<i>${TICK}</i><span>${esc(s)}${by}</span>${can ? '</button>' : '</span>'}${sLink(t, i) ? launchA({ id: t.id, name: s, launch: sLink(t, i) }, 'launchb sl') : ''}</li>`; }).join('')}</ul>`;
 }
 async function tickStep(t, s, b) {
   if (!navigator.onLine || stale) { C.toast(`Steps need a signal. You can still tick the whole ${w1(t.group_id)}.`, 2800); return; }
@@ -328,8 +328,8 @@ function swOpen(li, o) {
   const a = o.acts(li); if (!a?.length) return false;
   swClose(true);
   const box = document.createElement('span'); box.className = 'swa'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Actions');
-  box.innerHTML = a.map(([k, label, cls, ic]) => `<button class="${cls || ''}" data-swk="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${SWI[ic || k]}</svg><span>${label}</span></button>`).join('');
-  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); C.buzz(10); o.act(li, b.dataset.swk, b); };
+  box.innerHTML = a.map(([k, label, cls, ic]) => `<button class="${cls || ''}" data-swk="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${SWI[ic || k]}</svg><span>${label}</span>${C.HAP}</button>`).join('');
+  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); C.buzz(10); o.act(li, b.dataset.swk, b); };   // C.buzz: Android, and iOS before 26.5
   li.append(box); li.classList.add('swo');
   SW.open = { li, box, w: box.offsetWidth };
   return true;
@@ -662,12 +662,12 @@ function tRow(t, o) {
     box = ph === 'off' ? '<span class="bx"></span>'   // not one of its days: nothing to tap but the row
       : ph === 'expired' ? `<span class="bx x" role="img" aria-label="Missed">${CROSS}</span>`
       : theirs ? `<span class="bx av" aria-hidden="true">${av(ow.id, g)}</span>`
-      : quick ? `<button class="go do bx" data-quick="${esc(t.id)}" aria-label="Mark ${esc(t.name)} done">${TICK}</button>`
+      : quick ? `<button class="go do bx" data-quick="${esc(t.id)}" aria-label="Mark ${esc(t.name)} done">${TICK}${C.HAP}</button>`
       : mem ? `<button class="go bx" data-see="${esc(t.id)}" aria-label="Open ${esc(t.name)}"></button>` : '<span class="bx"></span>';
   }
   const sn = subs(t).length, sd = sn && stepsN(t), can = sn && !d && mem && !theirs && ph === 'active', inl = can && !!(fst().stepsOpen || {})[t.id];
   if (t.launch && !d && mem && ph !== 'off' && t.active) meta.push(launchA(t, 'launchb'));
-  if (t.mini && !d && mem && !theirs && ph === 'active' && t.active) meta.push(`<button class="minib" data-mini="${esc(t.id)}" aria-label="Do the two-minute version: ${esc(t.mini)}">2 min</button>`);
+  if (t.mini && !d && mem && !theirs && ph === 'active' && t.active) meta.push(`<button class="minib" data-mini="${esc(t.id)}" aria-label="Do the two-minute version: ${esc(t.mini)}">2 min${C.HAP}</button>`);
   if (can) meta.push(`<button class="stepsb" data-tfold="${esc(t.id)}" aria-expanded="${inl}" aria-label="${sd} of ${sn} steps done: ${inl ? 'hide' : 'show'} them">${LIST}${sd}/${sn}${CHEV}</button>`);
   else if (sn) meta.push(`<span class="stepsn${sd === sn ? ' all' : ''}" aria-label="${sd} of ${sn} steps done">${LIST}${sd}/${sn}</span>`);
   if (n) meta.push(`<span class="nn" aria-label="${n} note${n > 1 ? 's' : ''}">${NOTE}${n > 1 ? n : ''}</span>`);
@@ -1041,8 +1041,8 @@ function drawChore() {
             : solo(t.group_id) ? (t.opens ? `Open${win}.` : 'Any time today.')
             : !o ? (P ? `First to do it${win} gets ${pts(t.points)}.` : `Anyone can do it${win}.`)
             : mine ? (P ? `It’s yours: ${pts(t.points)} when it’s done${win}.` : `It’s yours${win ? ' to do' + win : ''}.`) : `It’s ${esc(nameIn(o.id, t.group_id))}’s to do.`;
-          return `<span class="cw"><small>Today</small><b>${onToday(t) ? 'Not done yet' : 'Not today'}</b><small>${sub}</small></span>` + (can ? `<button class="claim" data-claim2="1">Done</button>` : '')
-            + (can && t.mini ? `<button class="minic" data-mini2="1"><b>Short on time?</b> Just the two-minute version: ${esc(t.mini)}</button>` : ''); })()}</div>
+          return `<span class="cw"><small>Today</small><b>${onToday(t) ? 'Not done yet' : 'Not today'}</b><small>${sub}</small></span>` + (can ? `<button class="claim" data-claim2="1">Done${C.HAP}</button>` : '')
+            + (can && t.mini ? `<button class="minic" data-mini2="1"><b>Short on time?</b> Just the two-minute version: ${esc(t.mini)}${C.HAP}</button>` : ''); })()}</div>
     ${turnHTML(t, d, member)}
     <h3 class="mgsec">Notes</h3>
     ${notes.length ? `<ul class="notes">${notes.map(noteLi).join('')}</ul>` : `<p class="chnone">${d ? 'No notes yet.' : `Notes can be added once the ${w1(cur && D.tasks.find(x => x.id === cur)?.group_id)} is done.`}</p>`}
@@ -1292,7 +1292,9 @@ const edSwipe = {   // the steps list in Edit and the + sheet
 };
 swipeRows($('ch'), edSwipe); swipeRows($('ad'), edSwipe);
 holdToMove($('ch'), {
-  pick: e => holdPick(e, '.subs.pg li[data-drag]', 'i, a'),
+  pick: e => { const li = holdPick(e, '.subs.pg li[data-drag]', 'i, a'); if (!li) return null;   // not on its tick square (under the haptic label, so by position)
+    const r = li.querySelector('.sub i')?.getBoundingClientRect(), on = r && e.clientX >= r.left - 6 && e.clientX <= r.right + 6 && e.clientY >= r.top - 6 && e.clientY <= r.bottom + 6;
+    return on ? null : li; },
   start: li => ({ ul: li.parentNode, before: [...li.parentNode.children].map(x => x.dataset.s).join(), items: () => [...li.parentNode.children] }),
   drop: async d => {
     const t = D.tasks.find(x => x.id === cur); if (!t) return;

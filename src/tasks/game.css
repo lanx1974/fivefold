@@ -449,3 +449,5 @@ main.fam,.dc{overflow-x:hidden}
 .pzl svg{width:13px;height:13px;fill:currentColor;flex:none}
 .pzl a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .subs.inl .swo::before{left:-8px}
+.sub,.minib,.claim,.minic,.swa button{position:relative}
+.tlr .go.bx .hap{inset:-11px}   /* the tick box's finger-sized target */

@@ -1,7 +1,7 @@
 // Offline support for the whole suite: the hub and every game.
 // Pages are fetched fresh from the network first (so updates arrive on the next launch) and fall back to the
 // saved copy when offline, when the server errors or when it's too slow. build.js sets VERSION from src/shared/suite.js; a new version clears the old cache.
-const VERSION = 'fivefold-v92';
+const VERSION = 'fivefold-v93';
 const PAGES = ['./', 'games/fivefold/', 'games/groups/', 'games/search/', 'games/logic/', 'games/path/', 'games/tasks/', 'games/guide/'];
 const FILES = [...PAGES, 'games/fivefold/defs.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'fonts/inter-normal.woff2', 'fonts/newsreader-normal.woff2', 'fonts/newsreader-italic.woff2'];

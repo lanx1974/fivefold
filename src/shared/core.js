@@ -63,13 +63,23 @@ function toast(msg, ms = 1600, act) {   // act: { label, fn }, a button in the m
   d.style.animationDuration = ms + 'ms';
   $('toasts').prepend(d); setTimeout(() => d.remove(), ms);
 }
+// Haptics on iPhone from iOS 26.5: only a real tap on a switch (or its label) ticks; a switch flipped by script is
+// silent. So buttons that should tick carry HAP: an invisible label over the button with a switch inside it. The
+// finger's tap lands on the label, which flips the switch (the tick) and bubbles to the button as its own click; the
+// switch's forwarded click and change stop at the switch, so the button acts once and no other handler sees them.
+const HAP = '<label class="hap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>';
+let hapTap = 0;
+for (const k of ['click', 'change', 'input']) document.addEventListener(k, e => {
+  const t = e.target; if (!t.closest?.('.hap')) return;
+  if (t.tagName === 'INPUT') e.stopImmediatePropagation(); else if (k === 'click') hapTap = Date.now();
+}, true);
 // a haptic tick. Android: the vibration API. iPhone (iOS 18+): Safari has no vibration API, but flipping a switch
 // control gives the system's own switch tick, so a hidden one is flipped. Best effort: silent where neither works.
 let hapEl = null;
 function buzz(ms = 10) {
   try { if (navigator.vibrate) { navigator.vibrate(ms); return; } } catch {}
-  if (!/iPhone|iPad/.test(navigator.userAgent)) return;
-  try {
+  if (!/iPhone|iPad/.test(navigator.userAgent) || Date.now() - hapTap < 400) return;   // a tap on a HAP button has already ticked
+  try {   // iOS 18 to 26.4 only (script-flipped switch)
     if (!hapEl) { hapEl = document.createElement('label'); hapEl.setAttribute('aria-hidden', 'true');
       hapEl.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;left:-9px;top:0';
       hapEl.innerHTML = '<input type="checkbox" switch tabindex="-1">'; hapEl.addEventListener('change', e => e.stopPropagation()); }
@@ -600,6 +610,6 @@ function start(game) {
     navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT }).catch(() => {});
 }
 
-window.Core = { openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
+window.Core = { openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
   maybeTip, markPlayed, keepToday, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
 }
