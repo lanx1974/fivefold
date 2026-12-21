@@ -424,3 +424,18 @@ dialog.win h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.4px}
 .subs li{display:flex;align-items:center;gap:6px}.subs li .sub{flex:1;min-width:0}
 .subs .launchb.sl{flex:none}
 .fine.err{color:#c9372c;font-weight:500}
+/* swipe left on a tile or a step (v91): the row slides, its actions sit just past its right edge */
+.chore,.subs li,.stl li{touch-action:pan-y}
+.swo{position:relative;transition:transform .2s ease}
+.swo.swd{transition:none}
+.swc{overflow-x:clip}
+.swa{position:absolute;top:0;bottom:0;left:100%;display:flex;padding-left:10px}
+.swa button{min-width:76px;padding:0 10px;border:0;font:inherit;font-size:14px;font-weight:600;color:#fff;background:#8a8a8e;display:grid;place-items:center;cursor:pointer}
+.swa button:first-child{border-radius:12px 0 0 12px}.swa button:last-child{border-radius:0 12px 12px 0}
+.swa .sp{background:#c98a00}.swa .srm{background:#c9372c}
+.swa .srm.sure{background:#9e1f15}
+.subs .swa button,.stl .swa button{min-width:68px;font-size:13px}
+/* Today: the groups you run with paused habits, a quiet way back to them */
+.pzl{display:flex;align-items:center;justify-content:center;gap:6px;margin:18px 0 4px;font-size:13px;color:var(--soft)}
+.pzl svg{width:13px;height:13px;fill:currentColor;flex:none}
+.pzl a{color:inherit;text-decoration:underline;text-underline-offset:3px}

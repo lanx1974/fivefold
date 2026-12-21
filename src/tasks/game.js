@@ -274,6 +274,7 @@ function holdToMove(root, o) {   // o: pick(e) -> the element to move, or null; 
   });
   function lift() {
     const { el, id, y } = p; clearTimeout(p.pt); el.classList.remove('press'); p = null;
+    swClose(true);
     const ctx = o.start(el); if (!ctx) return;
     const r = el.getBoundingClientRect();
     LD.on = { ...ctx, el, off: Math.max(4, Math.min(y - r.top, r.height - 4)), o };
@@ -304,9 +305,62 @@ function holdToMove(root, o) {   // o: pick(e) -> the element to move, or null; 
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
   root.addEventListener('contextmenu', e => { if (p || LD.on) e.preventDefault(); });
 }
-document.addEventListener('touchmove', e => { if (LD.on) e.preventDefault(); }, { passive: false });   // while moving, the page doesn't scroll
+document.addEventListener('touchmove', e => { if (LD.on || document.querySelector('.swd')) e.preventDefault(); }, { passive: false });   // while moving, the page doesn't scroll
 document.addEventListener('click', e => { if (LD.swallow && Date.now() - LD.swallow < 500) { LD.swallow = 0; e.stopPropagation(); e.preventDefault(); } }, true);
 const holdPick = (e, item, keep) => { const el = e.target.closest(item); return el && !e.target.closest(keep) ? el : null; };
+// ---------- swipe left on a tile or a step (v91): its actions slide in from the right ----------
+// Habits: Edit, Pause (Switch on, when paused), Remove. Steps: Edit, Remove. Only for whoever runs the group.
+// Left only, and only once the finger is clearly moving sideways, so scrolling, ticking, the Opens pill and press and
+// hold keep working. Remove asks for a second tap. A tap on the row or anywhere else puts it back.
+const SW = { open: null };
+function swClose(now) {
+  const o = SW.open; if (!o) return; SW.open = null;
+  const { li, box } = o; li.classList.remove('swd'); li.style.transform = '';
+  const end = () => { if (SW.open?.li === li) return; box.remove(); li.classList.remove('swo'); li.parentNode?.classList.remove('swc'); };
+  if (now) end(); else setTimeout(end, 220);
+}
+function swOpen(li, o) {
+  const a = o.acts(li); if (!a?.length) return false;
+  swClose(true);
+  const box = document.createElement('span'); box.className = 'swa'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Actions');
+  box.innerHTML = a.map(([k, label, cls]) => `<button class="${cls || ''}" data-swk="${k}">${label}</button>`).join('');
+  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); o.act(li, b.dataset.swk, b); };
+  li.append(box); li.classList.add('swo'); li.parentNode.classList.add('swc');
+  SW.open = { li, box, w: box.offsetWidth };
+  return true;
+}
+function swipeRows(root, o) {   // o: pick(e) -> the row, or null; acts(row) -> [[key, label, class]] or null; act(row, key, button)
+  let s = null;
+  root.addEventListener('pointerdown', e => {
+    if (LD.on || e.button > 0 || !e.isPrimary || e.target.closest('.swa')) return;
+    const li = o.pick(e); if (!li) return;
+    s = { li, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, dx: 0, base: SW.open?.li === li ? -SW.open.w : 0 };
+  });
+  addEventListener('pointermove', e => {
+    if (!s || e.pointerId !== s.id) return;
+    if (LD.on) { s = null; return; }
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { s = null; return; }   // a scroll
+      if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+      if (!s.base && dx > 0) { s = null; return; }   // rightwards on a closed row: nothing
+      if (!s.base && !swOpen(s.li, o)) { s = null; return; }
+      s.on = true; s.w = SW.open.w; s.li.classList.add('swd');
+    }
+    s.dx = dx; s.li.style.transform = `translateX(${Math.max(-s.w - 30, Math.min(0, s.base + dx))}px)`;
+  });
+  const up = () => {
+    const d = s; s = null; if (!d?.on) return;
+    d.li.classList.remove('swd'); SW.eat = true;   // letting go isn't a tap (a mouse sends a click after the drag)
+    if (d.base + d.dx < -d.w * 0.4 && SW.open?.li === d.li) d.li.style.transform = `translateX(${-d.w}px)`; else swClose();
+  };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}
+// a touch anywhere else puts an open row back (and does nothing else); so does a tap on the row itself
+document.addEventListener('pointerdown', e => { SW.eat = false; const o = SW.open; if (!o || e.target.closest('.swa') || o.li.contains(e.target)) return; swClose(); LD.swallow = Date.now(); }, true);
+document.addEventListener('click', e => { const o = SW.open; if (SW.eat) { SW.eat = false; e.stopPropagation(); e.preventDefault(); return; } if (o && o.li.contains(e.target) && !e.target.closest('.swa')) { e.stopPropagation(); e.preventDefault(); swClose(); } }, true);
+const swSure = (b, label = 'Remove') => { if (b.classList.contains('sure')) return true;
+  b.classList.add('sure'); b.textContent = 'Confirm'; setTimeout(() => { b.classList.remove('sure'); b.textContent = label; }, 4000); return false; };
 // ---------- the end of the day: the moment the last one's ticked off (once a day, only right after your own tick) ----------
 let leftWas = null;
 function allDone(left, ts) {
@@ -325,6 +379,7 @@ function allDone(left, ts) {
 // ---------- the page ----------
 function paintSub() { $('fDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); }
 function paint(msg) {
+  if (SW.open && $('fam').contains(SW.open.li)) swClose(true);   // the rows are about to be redrawn
   if (LD.on) { LD.on.later = true; return; }   // never redraw under a finger mid-move
   const F = $('fam');
   paintFoot();
@@ -359,10 +414,11 @@ function paint(msg) {
       // one line down the day: what's done and missed since the morning, now, then what's left by its deadline
       : timeline(today, { yd: yday(tasks, !all), grip: runs(gid), late: true })
         + (offs.length ? `<h2 class="fh" data-sec="off">Not today<span>Other days</span></h2><ul class="chores tlr" data-sec="off">${offs.map(t => tRow(t, {})).join('')}</ul>` : ''))
-    + (paused.length ? `<h2 class="fh" data-sec="paused">Paused<span>Open one to switch it back on</span></h2><ul class="chores tlr paused" data-sec="paused">${paused.map(t => tRow(t, {})).join('')}</ul>` : '')
+    + (paused.length ? `<h2 class="fh" data-sec="paused">Paused<span>Swipe one left, or open it, to switch it back on</span></h2><ul class="chores tlr paused" data-sec="paused">${paused.map(t => tRow(t, {})).join('')}</ul>` : '')
     + (sugs.length ? `<p class="sugw">Waiting for the organiser: ${sugs.map(t => esc(t.name)).join(', ')}</p>` : '')
     + (one ? streaks() : (showPts(gid) ? scores() : '') + (member ? nickRow(g) : ''))
     + (g.owner && own(gid) ? `<p class="nick"><button class="link" id="bOwn">${esc(g.name)} settings</button></p>` : '');
+  if (toPaused) { toPaused = false; requestAnimationFrame(() => F.querySelector('h2[data-sec="paused"]')?.scrollIntoView({ block: 'start' })); }
 }
 // the Groups homepage: every group you're in, with how its chores stand today
 function paintList(F) {
@@ -404,7 +460,7 @@ async function seCommit(msg, then) {
   if (b) b.disabled = true;
   try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) }); }
   catch { if (b) b.disabled = false; return C.toast('Couldn’t save the step. Check your connection.', 2600); }
-  Object.assign(t, body); C.toast(msg, 1400); then?.(); paint(); saveCopy();
+  Object.assign(t, body); then?.(); C.toast(msg, 1400); paint(); saveCopy();
 }
 const seRead = id => { const r = SE && SE.id === id ? SE.rows : [];
   return { subtasks: r.length ? r.map(x => x.t) : null, step_links: r.some(x => x.o) ? r.map(x => x.o || null) : null }; };
@@ -447,12 +503,17 @@ async function stepSave(del) {
   } else rows.splice(c.i, 1);
   if (c.editor) { seDraw(); if (!(c.editor === 'chSted' && SE.key && D.tasks.some(x => x.id === SE.key))) return $('dStep').close();
     return seCommit(del ? 'Step removed' : c.i < 0 ? 'Step added' : 'Step saved', () => $('dStep').close()); }
-  // added from the habit's page: saved straight away
-  const body = { subtasks: rows.length ? rows.map(r => r.t) : null, step_links: rows.some(r => r.o) ? rows.map(r => r.o || null) : null };
+  // from the habit's page or Today: saved straight away
   $('stGo').disabled = true;
+  if (!await stepsPut(t, rows, del ? 'Step removed' : c.i < 0 ? 'Step added' : 'Step saved', () => $('dStep').close())) $('stGo').disabled = false;
+}
+// save a habit's steps now (from its page, Today or a swipe); then?.() runs before the message, so it shows on top
+async function stepsPut(t, rows, msg, then) {
+  const body = { subtasks: rows.length ? rows.map(r => r.t) : null, step_links: rows.some(r => r.o) ? rows.map(r => r.o || null) : null };
   try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) }); }
-  catch { $('stGo').disabled = false; return C.toast('Couldn’t save the step. Check your connection.', 2400); }
-  Object.assign(t, body); $('dStep').close(); C.toast('Step added', 1400); drawChore(); paint(); saveCopy();
+  catch { C.toast('Couldn’t save the step. Check your connection.', 2400); return false; }
+  Object.assign(t, body); then?.(); C.toast(msg, 1400);
+  if ($('dChore').open && cur === t.id && editing !== t.id) drawChore(); paint(); saveCopy(); return true;
 }
 $('stp').onclick = e => { const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'stGo') return stepSave(false);
@@ -626,6 +687,7 @@ function timeline(ts, o = {}) {
 }
 // running late: move your own timed tasks later, for today only. The database decides what moves (run_late);
 // this mirrors it for the preview: yours, timed, not done, not closed yet, never past midnight.
+let toPaused = false;   // set by Today's paused link: the group's page opens at its Paused list
 let late = 0;   // 0 closed · -1 open · 30, 60 or 120: the move chosen
 const lateCan = ts => ts.filter(t => t.active && !t.removed_at && t.o0 && hm(t.o0) < hm(t.c0) && onToday(t) && inGroup(t.group_id) && !doneOf(t)
   && (own(t.group_id) || ownerOf(t)?.id === me()) && mins(hm(t.closes)) > mins(ukNow()) && 1439 - mins(hm(t.c0)) > (t.moved || 0));
@@ -698,7 +760,9 @@ function todayPanel() {
     : byGroup ? (yd ? `<div class="tl ydonly">${yd}</div>` : '') + (gs => gs.map(g => groupFold(g, ts.filter(t => t.group_id === g.id), gs.length > 1)).join(''))(gOrder(D.groups.filter(g => inGroup(g.id))))
     : timeline(ts, { pill: many, yd, late: true });
   const timed = D.tasks.some(t => t.active && !t.removed_at && inGroup(t.group_id) && t.opens) || pushState === 'on';
-  return (byGroupTabs() ? `<div class="tabs view" role="group" aria-label="Show Today"><button data-nowby="time" aria-pressed="${!byGroup}">By time</button><button data-nowby="group" aria-pressed="${byGroup}">By group</button></div>` : '') + body;
+  const pz = D.groups.filter(g => inGroup(g.id) && runs(g.id)).map(g => [g, D.tasks.filter(t => t.group_id === g.id && !t.active && !t.removed_at && !t.suggested_by).length]).filter(x => x[1]);
+  const pzl = pz.length ? `<p class="pzl">${PAUSE}<span>${pz.map(([g, n]) => `<a href="#g=${esc(g.id)}" data-pz="1">${n} paused${many ? ` in ${esc(g.name)}` : ''}</a>`).join(' · ')}</span></p>` : '';
+  return (byGroupTabs() ? `<div class="tabs view" role="group" aria-label="Show Today"><button data-nowby="time" aria-pressed="${!byGroup}">By time</button><button data-nowby="group" aria-pressed="${byGroup}">By group</button></div>` : '') + body + pzl;
 }
 // ---------- reminders: a push notification when a timed task opens ----------
 const VAPID = 'BBiXyKapL-kz00b-l6_ZeBzzNjKG6uLKzOcDXtsHg9DHND-vIWX7nRWwhOQBnD4cQeuICM-Sig0J1oUl45lNS4s';
@@ -818,7 +882,7 @@ const manageLink = g => !admin() ? '' : `<p class="nick"><button class="link" id
 
 const famClick = async e => {
   const b = e.target.closest('button');
-  if (!b) { if (e.target.closest('a[href]')) return; const li = e.target.closest('.chore'); if (li) openChore(li.dataset.t); return; }
+  if (!b) { if (e.target.closest('a[data-pz]')) toPaused = true; if (e.target.closest('a[href]')) return; const li = e.target.closest('.chore'); if (li) openChore(li.dataset.t); return; }
   if (b.dataset.b) { board = b.dataset.b; return paint(); }
   if (b.dataset.v) { fst().all = b.dataset.v === 'all' ? 1 : 0; C.save(); return paint(); }
   if (b.dataset.gfold) { const m = shut(); if (m[b.dataset.gfold]) delete m[b.dataset.gfold]; else m[b.dataset.gfold] = 1; C.save(); return paint(); }
@@ -1167,6 +1231,52 @@ $('ch').onclick = async e => {
 };
 // press and hold a step's words to move it (whoever runs the group); its tick square keeps its tap; today's ticks go with their steps
 holdToMove($('ch'), seHold);
+// swipe left (v91): a habit's tile on Today or its group's page; a step on Today, the habit's page or in its editor
+const patchTask = (t, ch) => C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(ch) });
+async function setActive(t, on, undo) {
+  try { await patchTask(t, { active: on }); } catch { return C.toast('Couldn’t change it. Check your connection.', 2400); }
+  t.active = on; paint(); saveCopy();
+  if (on) C.toast(`${t.name} is back on`, 1800);
+  else C.toast(`Paused ${t.name}`, 4500, undo && { label: 'Undo', fn: () => setActive(t, true) });
+}
+swipeRows($('fam'), {
+  pick: e => e.target.closest('.subs li') ? null : e.target.closest('li.chore'),
+  acts: li => { const t = D?.tasks.find(x => x.id === li.dataset.t);
+    return t && runs(t.group_id) && !t.removed_at && !(t.suggested_by && !t.active) ? [['edit', 'Edit'], ['pause', t.active ? 'Pause' : 'Switch on', 'sp'], ['rm', 'Remove', 'srm']] : null; },
+  async act(li, k, b) {
+    const t = D.tasks.find(x => x.id === li.dataset.t); if (!t) return swClose();
+    if (k === 'edit') { swClose(true); await openChore(t.id); if (cur !== t.id) return; editing = t.id; SE = null; drawChore(); $('chName')?.focus(); return; }
+    if (k === 'pause') { swClose(); return setActive(t, !t.active, true); }
+    if (!swSure(b)) return;
+    swClose();
+    try { await patchTask(t, { removed_at: new Date().toISOString(), active: false }); } catch { return C.toast('Couldn’t remove it. Check your connection.', 2400); }
+    t.removed_at = new Date().toISOString(); t.active = false; C.toast(`Removed ${t.name}`, 1800); paint(); saveCopy(); load();
+  },
+});
+const stepT = li => D?.tasks.find(x => x.id === (li.closest('.chore')?.dataset.t || cur));
+const stepSwipe = {
+  pick: e => e.target.closest('.subs li'),
+  acts: li => { const t = stepT(li); return t && runs(t.group_id) && !t.removed_at && editing !== t.id ? [['edit', 'Edit'], ['rm', 'Remove', 'srm']] : null; },
+  act(li, k, b) {
+    const t = stepT(li), i = +li.dataset.s; if (!t) return swClose();
+    if (k === 'edit') { swClose(true); return stepOpen({ page: t.id }, i); }
+    if (!swSure(b)) return;
+    swClose(true); const rows = seRows(t); rows.splice(i, 1); stepsPut(t, rows, 'Step removed');
+  },
+};
+swipeRows($('fam'), stepSwipe); swipeRows($('ch'), stepSwipe);
+const edSwipe = {   // the steps list in Edit and the + sheet
+  pick: e => SE && e.target.closest('.stl li'),
+  acts: () => SE ? [['edit', 'Edit'], ['rm', 'Remove', 'srm']] : null,
+  act(li, k, b) {
+    const i = +li.dataset.se; if (!SE) return swClose();
+    if (k === 'edit') { swClose(true); return stepOpen({ editor: SE.id }, i); }
+    if (!swSure(b)) return;
+    swClose(true); SE.rows.splice(i, 1); seDraw();
+    if (SE.id === 'chSted' && D.tasks.some(x => x.id === SE.key)) seCommit('Step removed');
+  },
+};
+swipeRows($('ch'), edSwipe); swipeRows($('ad'), edSwipe);
 holdToMove($('ch'), {
   pick: e => holdPick(e, '.subs.pg li[data-drag]', 'i, a'),
   start: li => ({ ul: li.parentNode, before: [...li.parentNode.children].map(x => x.dataset.s).join(), items: () => [...li.parentNode.children] }),

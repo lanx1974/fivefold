@@ -47,6 +47,7 @@ button.me .av{width:46px;height:46px;font-size:15px}
 .sublink b{font-weight:500;color:var(--ink)}
 #toasts{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:0;right:0;display:grid;justify-items:center;gap:6px;pointer-events:none;z-index:9}
 .toast{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:500;font-size:15px;animation:fade 1.6s forwards}
+.toast .tact{pointer-events:auto;background:none;border:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:10px 6px;margin:-10px -6px -10px 14px;cursor:pointer}
 @keyframes fade{0%{opacity:0;transform:translateY(-6px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
 /* screens and sheets */
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);max-width:none;max-height:none}

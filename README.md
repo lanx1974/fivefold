@@ -92,7 +92,17 @@ Each part, once answered, stays away until next Sunday (`gstate.rev`, on this ph
 
 ### Pause (v86)
 
-A habit's ••• menu (for whoever runs the group) has **Pause** (switch it off: it leaves Today and the reminders) and, on a paused one, **Switch back on**. Paused habits wait under **Paused**, faded, at the foot of their group's page for whoever runs it, so a group of one's owner can always get them back. (Admins can still switch them in Manage too.)
+A habit's ••• menu (for whoever runs the group) has **Pause** (switch it off: it leaves Today and the reminders) and, on a paused one, **Switch back on**. Paused habits wait under **Paused**, faded, at the foot of their group's page for whoever runs it, so a group of one's owner can always get them back. (Admins can still switch them in Manage too.) Since v91 a swipe left on the tile does the same, with Undo, and Today links to the Paused list (below).
+
+### Swipe left: Edit, Pause, Remove (v91)
+
+Whoever runs a group can swipe a habit's tile left (on Today or the group's page, Paused list included) for **Edit**, **Pause** (or **Switch on**) and **Remove**, and swipe a step left (on Today's checklist, the habit's page, or the steps list in Edit and the + sheet) for **Edit** and **Remove**. `swipeRows(root, {pick, acts, act})` in `src/tasks/game.js`.
+- Left only, and only once the finger is clearly moving sideways (14px, mostly horizontal), so scrolling, ticking, the Opens pill and press and hold keep working. Rows have `touch-action: pan-y`. The actions are a `.swa` box just past the row's right edge; the row slides by its width, and its list clips sideways (`.swc`) while it's open.
+- A tap on the open row or anywhere else puts it back and does nothing else; a redraw closes it. One open at a time.
+- **Remove** turns into **Confirm** for 4 s. A habit's removal is the same as Remove in Edit (`removed_at`): off every list, history and points kept. A step's removal and edits save at once.
+- **Pause** shows "Paused …" with **Undo** (`C.toast(msg, ms, {label, fn})`, a button in the message).
+- Today shows a quiet **"2 paused"** line (per group when you're in several) for the groups you run; it opens the group's page at its Paused list.
+- No archive state beyond Pause: Pause is the archive (kept, can come back), Remove is delete (history kept).
 
 ### Open an app or page from a tile (v86)
 

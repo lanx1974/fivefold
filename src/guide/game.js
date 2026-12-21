@@ -48,7 +48,7 @@ const CH = [
       <li><b>Days</b> and an optional <b>time window</b>, when it opens and closes.</li>
       <li><b>Opens</b>: a link, or a Siri Shortcut, to open straight from the habit. See the next topic.</li>
       <li><b>Two-minute version</b> and <b>Steps</b>: see the topics after that.</li></ul>
-      <p>Change any of it later from the habit's page: <b>•••</b> › Edit. Not the right time for one? <b>•••</b> › <b>Pause</b> takes it off Today; it waits under <b>Paused</b> on its group's page until you switch it back on. On a group's own page, whoever runs it can press and hold a habit with no set time, then drag it into a new order. A quick tap still opens it, and its tick box is never part of the hold.</p>`,
+      <p>Change any of it later from the habit's page: <b>•••</b> › Edit. Or <b>swipe a habit left</b>, on Today or its group's page, for <b>Edit</b>, <b>Pause</b> and <b>Remove</b> (Remove asks for a second tap; the days you ticked stay in your history). Not the right time for one? <b>Pause</b> takes it off Today, with a moment to Undo; it waits under <b>Paused</b> on its group's page until you switch it back on, and Today shows a small <b>paused</b> link to find it. On a group's own page, whoever runs it can press and hold a habit with no set time, then drag it into a new order. A quick tap still opens it, and its tick box is never part of the hold.</p>`,
     demo: el => demoMake(el) },
 
   { id: 'launch', t: 'Open an app from a habit', s: 'Audiobook, music or a Shortcut in one tap',
@@ -63,7 +63,7 @@ const CH = [
 
   { id: 'steps', t: 'Steps: habit stacking', s: 'A routine, one step at a time',
     h: `<p>Give a habit <b>Steps</b> (up to 12) and it becomes a routine: Morning routine › water, stretch, shower.</p>
-      <ul class="pts"><li>When adding a habit, or in Edit, tap <b>+ Add a step</b> for each one. Tap a step to change its words, give it a link, or remove it. Press and hold one to move it.</li>
+      <ul class="pts"><li>When adding a habit, or in Edit, tap <b>+ Add a step</b> for each one. Tap a step to change its words, give it a link, or remove it. Press and hold one to move it. Swipe a step left for <b>Edit</b> and <b>Remove</b>, here, on the habit's page or on Today.</li>
       <li>Whoever runs the group can also tap <b>+ Add a step</b> right on the habit's page; it's saved straight away.</li>
       <li>A step can <b>open</b> something of its own: a playlist, an audiobook, a Siri Shortcut. Its pill sits beside it; opening it is a separate tap from ticking it.</li>
       <li>Tap a step to change its words or what it opens, then <b>Save</b>. When you’re editing a habit that already exists, each step saves straight away.</li>

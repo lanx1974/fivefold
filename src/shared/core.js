@@ -56,9 +56,10 @@ const fmtTime = ms => { if (ms == null) return '–'; const t = Math.round(ms / 
 // in the page would never be seen (v90). When a dialog closes, they move back down to whatever is showing.
 function toastHost() { const t = $('toasts'); if (!t) return; const h = [...document.querySelectorAll('dialog[open]')].pop() || document.body; if (t.parentNode !== h) h.appendChild(t); }
 document.addEventListener('close', () => setTimeout(toastHost, 0), true);
-function toast(msg, ms = 1600) {
+function toast(msg, ms = 1600, act) {   // act: { label, fn }, a button in the message (Undo)
   toastHost();
   const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
+  if (act) { const b = document.createElement('button'); b.className = 'tact'; b.textContent = act.label; b.onclick = () => { d.remove(); act.fn(); }; d.append(b); }
   d.style.animationDuration = ms + 'ms';
   $('toasts').prepend(d); setTimeout(() => d.remove(), ms);
 }

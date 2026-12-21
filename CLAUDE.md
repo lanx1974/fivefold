@@ -53,9 +53,10 @@ feature area, each with a pretend-data demo. Whenever a feature is added, change
 Where things live:
 - `start`: what Elevenses is, putting it on the Home Screen. `puzzles`: the five puzzles, daily reset. `board`: leaderboards and the
   overall Leaderboard (standings). `today`: the timeline, ticking, Undo, yesterday line (tap = fresh start), By time / By group, folding.
-- `make`: the + button, after… cues, days, time windows, Opens, editing, Pause / Paused, press-and-hold reorder on a group page.
+- `make`: the + button, after… cues, days, time windows, Opens, editing, Pause / Paused (and Today's paused link), swipe left
+  (Edit, Pause, Remove), press-and-hold reorder on a group page.
   `launch`: opening a link or Siri Shortcut from a tile. `steps`: steps (habit stacking), the steps list and step page,
-  links on steps, + Add a step on the habit page, press-and-hold step order.
+  links on steps, + Add a step on the habit page, press-and-hold step order, swipe a step left (Edit, Remove).
   `bad`: the two-minute version, missed yesterday, fresh start, Running late. `chain`: the chain of dots, streaks.
   `week`: the Sunday review card (slipped most, move to when you actually do it).
 - `together`: shared groups, turns, points, claims, notes, invites, group order (press and hold). `end`: All done for today, ticking offline.
