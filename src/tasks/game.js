@@ -343,16 +343,19 @@ const SWB = 54;   // each action's width
 const SPR = k => getComputedStyle(document.documentElement).getPropertyValue('--spr-' + k).trim() || 'ease-out';
 const DUR = k => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur-' + k)) || 300;
 function swSet(o, p) {   // the row at p px from home: the row, its clip, the actions' width and how far they've grown in
-  const { li, box, T, gap } = o, f = Math.max(0, Math.min(1, p / Math.max(1, T)));
+  // v95: the actions are held at the screen's edge (counter-moved against the row), so they grow out of the edge and
+  // shrink back into it, never pulling away from it while the row slides home
+  const { li, box, T, gap, A } = o, f = Math.max(0, Math.min(1, p / Math.max(1, T)));
   li.style.transform = p ? `translateX(${-p}px)` : '';
-  li.style.clipPath = p ? `inset(-2px -${p + gap + 40}px -2px ${p}px)` : '';
+  li.style.clipPath = p ? `inset(-2px -${p + gap + 2}px -2px ${p}px)` : '';
   li.style.setProperty('--swf', f.toFixed(3));
-  box.style.width = (p ? p + gap : 0) + 'px';
+  box.style.right = -gap + 'px'; box.style.transform = `translateX(${p}px)`;
+  box.style.width = (p <= T ? p * A / Math.max(1, T) : p + gap) + 'px';
 }
 function swClose(now) {
   const o = SW.open; if (!o) return; SW.open = null;
   const { li, box } = o; li.classList.remove('swd', 'swfull'); swSet(o, 0); box.classList.remove('full');
-  const end = () => { if (SW.open?.li === li) return; box.remove(); li.classList.remove('swo'); li.style.clipPath = ''; li.style.removeProperty('--swf'); };
+  const end = () => { if (SW.open?.li === li) return; box.remove(); li.classList.remove('swo'); li.style.clipPath = ''; li.style.removeProperty('--swf'); if (SW.later && !SW.open) { SW.later = false; paint(); } };
   if (now) end(); else setTimeout(end, DUR('snappy'));
 }
 function swOpen(li, o) {
@@ -444,7 +447,7 @@ function allDone(left, ts) {
 const SKEL = '<div class="skel" aria-label="Loading" role="status"><i></i><i></i><i></i><i></i><i></i></div>';   // the page's shape while the first copy loads
 function paintSub() { $('fDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); }
 function paint(msg) {
-  if (SW.open && $('fam').contains(SW.open.li)) swClose(true);   // the rows are about to be redrawn
+  if (SW.open && $('fam').contains(SW.open.li)) { SW.later = true; return; }   // v95: a row is swiped open: redraw once it's shut, not under the finger
   if (LD.on) { LD.on.later = true; return; }   // never redraw under a finger mid-move
   const F = $('fam');
   paintFoot();
@@ -896,7 +899,10 @@ const manageSub = g => (n => n ? `${n} suggestion${n > 1 ? 's' : ''} waiting` : 
 // the big title scrolls away with the page; the bar then shows it small
 // v94: the + button tucks smaller while the list scrolls down, and comes back as soon as it scrolls up
 let lastY = 0;
-document.querySelector('main.fam').addEventListener('scroll', e => { const y = e.target.scrollTop; $('tbar').classList.toggle('scrolled', y > 76);
+// v95: the fade at the foot only shows while there's more below; at the end the last rows read clearly
+const fadeEnd = () => { const m = document.querySelector('main.fam'); m.classList.toggle('atend', m.scrollTop + m.clientHeight >= m.scrollHeight - 4); };
+new ResizeObserver(fadeEnd).observe($('fam'));
+document.querySelector('main.fam').addEventListener('scroll', e => { const y = e.target.scrollTop; $('tbar').classList.toggle('scrolled', y > 76); fadeEnd();
   if (Math.abs(y - lastY) > 6) { $('bAdd').classList.toggle('tuck', y > lastY && y > 40); lastY = y; } }, { passive: true });
 // reminders live in Settings (the suite's Settings page, opened from •••); Groups adds the row when it opens
 function remindSet() {
@@ -1155,7 +1161,7 @@ function drawChore() {
 }
 // the chain: the last 30 days (or 12 weeks) as dots, and how many in a row; today's own tick counts as soon as it's made
 function chainHTML(t) {
-  if (!chainP) return '';
+  if (!chainP) return '<div class="chain wait" aria-hidden="true"><div class="cdots">' + '<i class="off"></i>'.repeat(30) + '</div><p><b>&nbsp;</b></p></div>';   // v95: the chain's room is kept while it loads, so nothing jumps
   const today = ukDay(), born = (t.created_at || '').slice(0, 10), done = new Map(chainP);
   D.done.filter(d => d.task_id === t.id).forEach(d => done.set(d.period, !!d.mini));
   const n = 30, cells = [];
@@ -1459,7 +1465,7 @@ holdToMove($('ch'), {
   },
 });
 $('dChore').addEventListener('close', () => { if ($('dManage').open && mg) drawManage(); });
-$('dChore').addEventListener('close', () => { flushEdits().then(() => load()); cur = null; hist = null; editing = null; if ($('dStep').open) $('dStep').close(); if (SE?.id === 'chSted') SE = null; try { if (history.state?.chore) history.back(); } catch {} });
+$('dChore').addEventListener('close', () => { setTimeout(() => { if (document.activeElement?.closest?.('#fam')) document.activeElement.blur(); }, 0); flushEdits().then(() => load()); cur = null; hist = null; editing = null; if ($('dStep').open) $('dStep').close(); if (SE?.id === 'chSted') SE = null; try { if (history.state?.chore) history.back(); } catch {} });
 addEventListener('popstate', () => { if ($('dChore').open) $('dChore').close(); });
 
 // ---------- the admin's screen ----------
@@ -1675,7 +1681,7 @@ setInterval(() => {
   if (ukDay() !== lastDay) { lastDay = ukDay(); return load(); }
   // a window opening or closing moves chores between sections: redraw when that happens
   const now = !D ? '' : D.tasks.filter(t => t.active && (view === 'group' ? t.group_id === gid : inGroup(t.group_id))).map(t => t.id + phase(t)).join();
-  const busy = LD.on || document.querySelector('#fam :is(input,textarea), #fam .sure');
+  const busy = LD.on || SW.open || document.querySelector('#fam :is(input,textarea), #fam .sure');   // v95: never shut a swiped-open row for a clock tick
   if (now !== phases) { const was = phases; phases = now; if (was && !busy) return paint(); }
   if (D && view !== 'join' && !busy && $('fam').querySelector('.nowl .tm')?.textContent !== ukNow()) paint();   // the now line and the countdowns
 }, 15000);

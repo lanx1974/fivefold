@@ -297,7 +297,10 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 body:has(main.fam){padding-bottom:0}
 /* v94: no extra room at the foot. The list fades out under the + button instead, so the button floats above it */
 main.fam{padding-bottom:calc(env(safe-area-inset-bottom) + 28px);
- -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 120px),rgb(0 0 0/.35) calc(100% - 40px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 120px),rgb(0 0 0/.35) calc(100% - 40px),transparent)}
+ --fadeH:84px;transition:--fadeH var(--dur-smooth) var(--spr-smooth);
+ -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - var(--fadeH)),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - var(--fadeH)),transparent)}
+@property --fadeH{syntax:'<length>';inherits:false;initial-value:84px}
+main.fam.atend{--fadeH:0px}   /* v95: at the end of the list the fade lifts, so the last rows read clearly */
 .fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,calc(env(safe-area-inset-bottom) + 8px));z-index:5;width:56px;height:56px;border-radius:50%;
  background:var(--a-tasks);display:grid;place-items:center;box-shadow:0 6px 18px rgb(0 0 0/.18)}
 .fab[hidden]{display:none}
@@ -444,7 +447,7 @@ main.fam,.dc{overflow-x:hidden}
 .swo::before{content:'';position:absolute;z-index:-1;top:0;bottom:0;right:0;left:calc(-1 * var(--swx,16px));background:var(--bg);box-shadow:inset 0 1px 0 var(--rule),inset 0 -1px 0 var(--rule)}
 .stl .swo::before{left:0;background:var(--card)}
 .dc{--swx:24px}dialog.sheet .dc{--swx:20px}
-.swa{position:absolute;top:0;bottom:0;left:100%;width:0;display:flex;overflow:hidden;transition:width var(--dur-snappy) var(--spr-snappy)}
+.swa{position:absolute;top:0;bottom:0;right:0;width:0;display:flex;overflow:hidden;transition:width var(--dur-snappy) var(--spr-snappy),transform var(--dur-snappy) var(--spr-snappy)}
 .swd .swa{transition:none}
 .swa button{flex:1 1 0;min-width:0;padding:0;border:0;color:#fff;background:#8a8a8e;display:grid;place-items:center;cursor:pointer;
  transition:flex-grow var(--dur-snappy) var(--spr-snappy),background-color .2s}
@@ -520,3 +523,7 @@ dialog.stsheet .dc{padding-top:8px;overflow:auto}
 /* arriving from the front page: its Today tile's title becomes this page's title, and the tile grows into the page */
 body:not(.ingroup) #fTitle{view-transition-name:today-t}
 body:not(.ingroup) main.fam{view-transition-name:today-card}
+/* v95 */
+.chain.wait .cdots i{animation:breathe 1.4s ease-in-out infinite}
+.wd{background:color-mix(in srgb,var(--ink) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 12%,transparent)}
+.wd.later{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent)}

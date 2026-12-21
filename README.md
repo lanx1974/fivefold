@@ -117,6 +117,15 @@ One motion system for the whole suite: three springs in `base.css` (`--spr-snapp
 - **Habit page:** the chain reads "Done 2 of the last 3 days"; missed days and days before it began are easier to see; today's square glows until done. Tapping Done runs a ripple along the chain into today.
 - **Hub:** the front page's second tile is called **Today**, matching the page it opens (the ••• menu still says Groups). Cards sit under the date rather than mid-screen. Pages move with view transitions where the browser has them: Puzzles' tile title and dots become the Puzzles title and progress strip; the Today tile grows into Today, its title travelling (`@view-transition`, `view-transition-name`).
 
+### Fixes after trying v94 on a phone (v95)
+
+- Swipe: the actions are held at the screen's edge (counter-moved against the row: `right: -gap`, `translateX(p)`), so they grow out of the edge and shrink back into it; before, they pulled away from the edge while the row slid home. A row that's open is never shut by a redraw (the clock tick, a fresh load): `paint()` waits (`SW.later`) and redraws once it's shut.
+- The fade at the foot of the list lifts at the end of the list (`main.fam.atend`, an animated `--fadeH`), so the last rows read clearly; it's 84 px while there's more below.
+- No white box on the row you came back to after closing a habit page (the restored focus is dropped).
+- The habit page keeps the chain's room while it loads (a breathing placeholder), so the steps and Today card don't jump down.
+- Moving between pages, the old page steps aside in 110 ms, so it doesn't ghost over the new one.
+- This week's squares on a group page are easier to see.
+
 ### Open an app or page from a tile (v86)
 
 A habit can carry one thing to open (`tasks.launch`), set in **Opens** when adding or editing it: an `https://` link (an Audible book, an Apple Music or Spotify playlist, a YouTube video, any page; iOS opens the app itself through its universal link when it's installed) or the name of a Siri Shortcut, saved as `shortcuts://run-shortcut?name=…`. Since v90 it can also be an app link (`audible://`, `spotify:…` style `scheme://…`, including x-callback-url links such as `drafts://x-callback-url/create?…` or `things:///add?…`) or a full Shortcuts link (`shortcuts://[x-callback-url/]run-shortcut|open-shortcut?name=…`). The app (`readLaunch`) and the database (`private.launch_ok`, `tasks_launch`, `tasks_step_links`) both refuse `http:`, any scheme that can run code or reach files (`javascript`, `vbscript`, `data`, `file`, `blob`, `about`, `intent`, `filesystem`, `view-source`, `chrome`, `ftp`, `ws`), and Shortcuts import or gallery links. There's no "c-url" standard; x-callback-url is the convention. Its `x-success` can't return to a Home Screen web app, so we don't add one: people switch back themselves. App links open without a new tab and are labelled by app (Audible, Spotify, Music, Overcast…, otherwise the scheme's name).
