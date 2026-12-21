@@ -67,8 +67,8 @@ Where things live:
 Symptom: typing `audible://` into a step's Opens and pressing Done seemed to do nothing.
 Causes: app links were refused, and the error toast was shown *under* the open sheet (a modal `<dialog>` hides
 everything outside it). Fix: `C.toast` moves `#toasts` into the topmost open dialog; app links are allowed with a
-denylist (app and `private.launch_ok`); the step page says **Save**, shows errors inline, and saves at once for an
-existing habit. Keep any new message UI inside the top dialog too.
+denylist (app and `private.launch_ok`); the step page shows errors inline and saves at once for an existing habit
+(v94: it's a sheet that saves as you type, with no Save button). Keep any new message UI inside the top dialog too.
 
 ## Haptics on iPhone (v92, v93)
 
