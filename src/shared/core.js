@@ -60,7 +60,7 @@ function toast(msg, ms = 1600, act) {   // act: { label, fn }, a button in the m
   toastHost();
   const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
   if (act) { const b = document.createElement('button'); b.className = 'tact'; b.textContent = act.label; b.onclick = () => { d.remove(); act.fn(); }; d.append(b); }
-  d.style.animationDuration = ms + 'ms';
+  d.style.setProperty('--toastEnd', Math.max(0, ms - 260) + 'ms');   // it sinks away in the last quarter second
   $('toasts').prepend(d); setTimeout(() => d.remove(), ms);
 }
 // Haptics on iPhone from iOS 26.5: only a real tap on a switch (or its label) ticks; a switch flipped by script is

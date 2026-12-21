@@ -55,6 +55,17 @@
 --a-search:light-dark(#3d6fd1,#5a86db);--t-search:light-dark(#e9effb,#1f2b44);--a-logic:light-dark(#d2603f,#d8735a);--t-logic:light-dark(#fbede8,#38241e);
 --a-path:light-dark(#2e8a86,#3a9c97);--t-path:light-dark(#e5f2f1,#1b3331);
 --a-tasks:light-dark(#2f7fe0,#4b97ee);--t-tasks:light-dark(#e7f0fc,#1e2d44);--scrim:rgb(0 0 0/.32);--serif:Newsreader,Georgia,'Times New Roman',serif}
+/* one motion system (v94): three springs, used for everything that moves. Snappy for swipes, toggles and small
+   controls; smooth for sheets, pages and rows reflowing; playful only for rewards. Made from real spring maths
+   (response, damping): snappy 0.3 s, 0.85; smooth 0.45 s, 0.9; playful 0.5 s, 0.7. */
+:root{--spr-snappy:linear(0,0.035,0.119,0.228,0.345,0.459,0.564,0.657,0.736,0.802,0.855,0.897,0.929,0.954,0.972,0.985,0.994,1,1.003,1.005,1.006,1.006,1.006,1.005,1.005,1.004,1.003,1.003,1);--dur-snappy:380ms;
+--spr-smooth:linear(0,0.019,0.067,0.133,0.21,0.291,0.372,0.45,0.523,0.591,0.652,0.707,0.755,0.797,0.833,0.863,0.89,0.911,0.93,0.945,0.957,0.967,0.975,0.982,0.987,0.991,0.994,0.996,1);--dur-smooth:420ms;
+--spr-play:linear(0,0.046,0.156,0.297,0.446,0.587,0.712,0.815,0.896,0.956,0.998,1.025,1.039,1.045,1.045,1.041,1.035,1.029,1.022,1.016,1.011,1.006,1.003,1.001,0.999,0.998,0.998,0.998,1);--dur-play:720ms}
+@media (prefers-reduced-motion:reduce){:root{--dur-snappy:1ms;--dur-smooth:1ms;--dur-play:1ms}}
+/* moving between pages of the suite: the browser cross-fades, and named parts (a tile's title, say) travel */
+@view-transition{navigation:auto}
+::view-transition-group(*){animation-duration:var(--dur-smooth);animation-timing-function:var(--spr-smooth)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:240ms}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -91,8 +102,14 @@ button.me .av{width:46px;height:46px;font-size:15px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .sublink{font:inherit;color:inherit;display:inline-flex;align-items:center;gap:5px;min-height:20px}
 .sublink b{font-weight:500;color:var(--ink)}
-#toasts{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:0;right:0;display:grid;justify-items:center;gap:6px;pointer-events:none;z-index:9}
-.toast{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:500;font-size:15px;animation:fade 1.6s forwards}
+/* messages: at the foot of the screen, clear of the + button, never over a title or a row being read (v94).
+   They rise on the smooth spring and sink away. Kept for Undo and for errors; quiet saves show in the field. */
+#toasts{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 92px);left:16px;right:16px;display:flex;flex-direction:column-reverse;align-items:center;gap:6px;pointer-events:none;z-index:9}
+html.fit body>#toasts{position:absolute}   /* pinned to the page, which reaches the screen's foot (see fitScreen) */
+.toast{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:500;font-size:15px;max-width:400px;text-align:center;box-shadow:0 8px 24px rgb(0 0 0/.22);
+ animation:toastIn var(--dur-smooth) var(--spr-smooth) both,toastOut .26s ease-in forwards;animation-delay:0s,var(--toastEnd,1.34s)}
+@keyframes toastIn{from{opacity:0;transform:translateY(16px) scale(.96)}}
+@keyframes toastOut{to{opacity:0;transform:translateY(8px) scale(.98)}}
 .toast .tact{pointer-events:auto;background:none;border:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:10px 6px;margin:-10px -6px -10px 14px;cursor:pointer}
 .hap{position:absolute;inset:0;z-index:1;-webkit-tap-highlight-color:transparent;cursor:inherit}
 .hap input{position:absolute;top:0;left:0;margin:0;opacity:0;pointer-events:none}
@@ -521,7 +538,7 @@ window.splashDone = new Promise(done => {
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 93,
+  version: 94,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -593,7 +610,7 @@ function toast(msg, ms = 1600, act) {   // act: { label, fn }, a button in the m
   toastHost();
   const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
   if (act) { const b = document.createElement('button'); b.className = 'tact'; b.textContent = act.label; b.onclick = () => { d.remove(); act.fn(); }; d.append(b); }
-  d.style.animationDuration = ms + 'ms';
+  d.style.setProperty('--toastEnd', Math.max(0, ms - 260) + 'ms');   // it sinks away in the last quarter second
   $('toasts').prepend(d); setTimeout(() => d.remove(), ms);
 }
 // Haptics on iPhone from iOS 26.5: only a real tap on a switch (or its label) ticks; a switch flipped by script is

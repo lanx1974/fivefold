@@ -2,7 +2,7 @@
 <html lang="en" data-root="{{ROOT}}">
 <head>
 <meta charset="utf-8">
-<title>Groups</title>
+<title>Today</title>
 <meta name="description" content="Tasks, habits and points, for a group or just you.">
 <meta name="robots" content="noindex">
 <!--@ shared/head.html -->
@@ -19,7 +19,7 @@
  <button class="rb" id="bMore" aria-label="More" aria-haspopup="true" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
  <button class="me" id="bMe" hidden><span class="av" id="meAv"></span></button>
 </header>
-<main class="fam"><div class="fwrap ttl"><h1 class="bigt" id="fTitle">Groups</h1><p class="ttls"><span id="fDate"></span><span id="fProg"></span></p></div><div class="fwrap" id="fam"><p class="note">Loading…</p></div></main>
+<main class="fam"><div class="fwrap ttl"><h1 class="bigt" id="fTitle">Today</h1><p class="ttls"><span id="fDate"></span><span id="fProg"></span></p></div><div class="fwrap" id="fam"><div class="skel" aria-label="Loading" role="status"><i></i><i></i><i></i><i></i><i></i></div></div></main>
 <div class="ffoot" id="fFoot" hidden></div>
 <button class="fab" id="bAdd" aria-label="Add" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 
@@ -29,9 +29,9 @@
  <div id="ad" class="steps2 edit"></div>
 </div></dialog>
 
-<dialog id="dStep" class="full" aria-labelledby="stpH"><div class="dc">
- <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
- <div class="ttl dttl"><h2 class="bigt" id="stpH">Step</h2><p class="ttls" id="stpSub"></p></div>
+<dialog id="dStep" class="sheet stsheet" aria-labelledby="stpH"><div class="dc">
+ <div class="grab" aria-hidden="true"></div>
+ <div class="sthd"><h2 id="stpH">Step</h2><button class="btn sm" id="stDone">Done</button></div>
  <div id="stp" class="steps2 edit"></div>
 </div></dialog>
 
@@ -55,7 +55,7 @@
  <button class="btn wide" data-close>Nice</button>
 </div></dialog>
 <dialog id="dChore" class="full" aria-labelledby="chH"><div class="dc">
- <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="tbt" id="chT"></span><button class="rb dots" id="chMore" aria-label="More" aria-haspopup="true" aria-expanded="false" aria-controls="chMenu" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button></div>
+ <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="tbt" id="chT"></span><button class="rb txt" id="chDone" hidden>Done</button><button class="rb dots" id="chMore" aria-label="More" aria-haspopup="true" aria-expanded="false" aria-controls="chMenu" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button></div>
  <div class="more" id="chMenu" role="menu" aria-label="More" hidden></div>
  <div class="ttl dttl"><h2 class="bigt" id="chH"></h2></div>
  <div id="ch"></div>

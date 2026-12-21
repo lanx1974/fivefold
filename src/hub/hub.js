@@ -20,6 +20,7 @@ function draw() {
   if (!view) pickView();
   $('hubDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   const front = view === 'front';
+  document.body.classList.toggle('vfront', front); document.body.classList.toggle('vgames', !front);
   $('hubT').textContent = front || !member() ? 'Elevenses' : 'Puzzles';
   $('hubBk').hidden = front || !member();
   $('prog').hidden = front; $('hubCd').parentNode.hidden = front; $('standW').hidden = front;
@@ -43,7 +44,7 @@ function drawFront() {
   const dots = live.map(g => { const t = S.g?.[g.id]?.today, done = t && t.day === today && t.done; return `<i style="background:var(--a-${g.id});opacity:${done ? 1 : .3}"></i>`; }).join('');
   const gtext = !gs ? 'Tasks, habits and points, alone or together' : `${gs.n === 1 ? '1 group' : gs.n + ' groups'}${gs.total ? ' · ' + (gs.left ? `${gs.left} to do` : 'all done') : ''}${gs.mine ? ` · ${gs.mine} yours` : ''}`;
   $('cards').innerHTML = `<a class="tile2" href="#puzzles" id="tPuzzles"><span class="dots" aria-hidden="true">${dots}</span><span><span class="nm">Puzzles</span><span class="ds">${solved} of ${live.length} solved today${streak ? ` · ${streak}-day streak` : ''}</span></span><span class="go" aria-hidden="true">›</span></a>`
-    + `<a class="tile2" href="games/tasks/" id="tGroups"><span class="mk" style="background:var(--t-tasks)"><svg viewBox="0 0 24 24" aria-hidden="true">${PEOPLE('var(--a-tasks)')}</svg></span><span><span class="nm">Groups</span><span class="ds">${esc(gtext)}</span></span><span class="go" aria-hidden="true">›</span></a>`;
+    + `<a class="tile2" href="games/tasks/" id="tGroups"><span class="mk" style="background:var(--t-tasks)"><svg viewBox="0 0 24 24" aria-hidden="true">${PEOPLE('var(--a-tasks)')}</svg></span><span><span class="nm">Today</span><span class="ds">${esc(gtext)}</span></span><span class="go" aria-hidden="true">›</span></a>`;
 }
 async function groupSummary() {   // the Groups tile: how many groups, and how the chores stand
   const S = C.store(), uid = S.auth?.uid; if (!C.online() || !uid || !S.inGroup) return;
@@ -142,7 +143,9 @@ function drawStandings() {
 }
 $('bStand').onclick = openStandings;
 $('hubBk').onclick = e => { e.preventDefault(); if (fromFront) history.back(); else { history.replaceState(null, '', location.pathname); pickView(); draw(); } };
-addEventListener('hashchange', () => { fromFront = location.hash === '#puzzles'; pickView(); draw(); });
+// v94: moving between the front page and Puzzles is one change, drawn as a view transition where the browser has them
+const swap = () => { pickView(); draw(); };
+addEventListener('hashchange', () => { fromFront = location.hash === '#puzzles'; document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches ? document.startViewTransition(swap) : swap(); });
 const cd = () => { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), t = Math.max(0, m - n) / 1000 | 0;
   $('hubCd').textContent = [t / 3600, t / 60 % 60, t % 60].map(x => String(x | 0).padStart(2, '0')).join(':'); };
 let day;

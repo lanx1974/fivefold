@@ -34,12 +34,13 @@ const CH = [
     demo: el => demoBoard(el) },
 
   { id: 'today', t: 'Today in Groups', s: 'Your day as one timeline',
-    h: `<p>Open <b>Groups</b> and you land on <b>Today</b>: everything from every group you're in, in the order it opens.</p>
-      <ul class="pts"><li>The red line is <b>now</b>. Above it is what's done or missed; below it is what's left.</li>
+    h: `<p>Tap <b>Today</b> on the front page (it's also <b>Groups</b> in the ••• menu): everything from every group you're in, in the order it opens. It opens straight away with what this phone saw last, then freshens up.</p>
+      <ul class="pts"><li>The red line is <b>now</b>. Above it is what's done or missed; below it is what's left. In <b>By group</b>, the time shows on the first group's line only.</li>
       <li>The left column is when each one opens; under its name, when it closes. In its last hour that turns red.</li>
       <li>Faded with a dashed box: not open yet. <b>By bed</b>: any time before midnight.</li>
       <li>Tap the box to tick it off. Tap the name for its page: instructions, notes, history. Made a mistake? <b>Undo</b>.</li>
-      <li>At the top, <b>yesterday</b>: what was missed. Tap that line to put it behind you and start today fresh.</li></ul>`,
+      <li>At the top, <b>yesterday</b>: what was missed. Tap that line to put it behind you and start today fresh; the small <b>Fresh start</b> card that follows can be put away with <b>×</b>.</li>
+      <li>The list fades out under the <b>+</b> button, which tucks smaller while you scroll down.</li></ul>`,
     demo: el => demoToday(el) },
 
   { id: 'make', t: 'Making a habit', s: 'The + button, cues and times',
@@ -48,7 +49,7 @@ const CH = [
       <li><b>Days</b> and an optional <b>time window</b>, when it opens and closes.</li>
       <li><b>Opens</b>: a link, or a Siri Shortcut, to open straight from the habit. See the next topic.</li>
       <li><b>Two-minute version</b> and <b>Steps</b>: see the topics after that.</li></ul>
-      <p>Change any of it later from the habit's page: <b>•••</b> › Edit. Or <b>swipe a habit left</b>, on Today or its group's page, for <b>Edit</b>, <b>Pause</b> and <b>Remove</b> (Remove asks for a second tap; the days you ticked stay in your history). Not the right time for one? <b>Pause</b> takes it off Today, with a moment to Undo; it waits under <b>Paused</b> on its group's page until you switch it back on, and Today shows a small <b>paused</b> link to find it. On a group's own page, whoever runs it can press and hold a habit with no set time, then drag it into a new order. A quick tap still opens it, and its tick box is never part of the hold.</p>`,
+      <p>Change any of it later from the habit's page: <b>•••</b> › Edit. Editing happens on the page itself: the words turn into fields, every change saves as you make it (a small tick shows by the field), and <b>Done</b> at the top puts it back. Or <b>swipe a habit left</b>, on Today or its group's page, for <b>Edit</b>, <b>Pause</b> and <b>Remove</b>. Remove takes it off at once with a moment to <b>Undo</b>; a long swipe all the way across does the same. The days you ticked stay in your history. Not the right time for one? <b>Pause</b> takes it off Today, with a moment to Undo; it waits under <b>Paused</b> on its group's page until you switch it back on, and Today shows a small <b>paused</b> link to find it. On a group's own page, whoever runs it can press and hold a habit with no set time, then drag it into a new order. A quick tap still opens it, and its tick box is never part of the hold.</p>`,
     demo: el => demoMake(el) },
 
   { id: 'launch', t: 'Open an app from a habit', s: 'Audiobook, music or a Shortcut in one tap',
@@ -63,13 +64,13 @@ const CH = [
 
   { id: 'steps', t: 'Steps: habit stacking', s: 'A routine, one step at a time',
     h: `<p>Give a habit <b>Steps</b> (up to 12) and it becomes a routine: Morning routine › water, stretch, shower.</p>
-      <ul class="pts"><li>When adding a habit, or in Edit, tap <b>+ Add a step</b> for each one. Tap a step to change its words, give it a link, or remove it. Press and hold one to move it. Swipe a step left for <b>Edit</b> and <b>Remove</b>, here, on the habit's page or on Today.</li>
+      <ul class="pts"><li>When adding a habit, or in Edit, tap <b>+ Add a step</b> for each one. Tap a step to change its words, give it a link, or remove it. Press and hold one to move it. Swipe a step left for <b>Edit</b> and <b>Remove</b>, here, on the habit's page or on Today. Remove has a moment to <b>Undo</b>.</li>
       <li>Whoever runs the group can also tap <b>+ Add a step</b> right on the habit's page; it's saved straight away.</li>
       <li>A step can <b>open</b> something of its own: a playlist, an audiobook, a Siri Shortcut. Its pill sits beside it; opening it is a separate tap from ticking it.</li>
-      <li>Tap a step to change its words or what it opens, then <b>Save</b>. When you’re editing a habit that already exists, each step saves straight away.</li>
+      <li>Tap a step and a small sheet grows out of it: change its words or what it opens and it saves as you type. Tap <b>Done</b>, or anywhere above the sheet, and it shrinks back into the step. A new step is added when you close its sheet.</li>
       <li>Tick steps one at a time; a part-done day is fine. Ticking the last step ticks the habit, and you can tick the habit without every step.</li>
       <li>On Today the row shows a count, <b>1/3</b>; tap it to open the checklist there, links and all.</li>
-      <li>On the habit's page, whoever runs the group can press and hold a step's words to move it. A quick tap still ticks it.</li></ul>`,
+      <li>On the habit's page, whoever runs the group can press and hold a step's words to move it: it lifts, the others make room, and a faint slot shows where it will land. A quick tap still ticks it.</li></ul>`,
     demo: el => demoSteps(el) },
 
   { id: 'bad', t: 'Bad days', s: 'The two-minute version, and never missing twice',
@@ -81,8 +82,8 @@ const CH = [
     demo: el => demoBad(el) },
 
   { id: 'chain', t: 'The chain', s: 'See your streak build',
-    h: `<p>Each habit's page shows the last 30 days as dots: <b>filled</b> done, <b>lighter</b> the two-minute version, <b>outlined</b> missed, <b>small</b> not one of its days, and today with a blue outline until it's done.</p>
-      <p>Above them: how many in a row. Days it isn't on don't break a run, and today counts the moment you tick it.</p>`,
+    h: `<p>Each habit's page shows the last 30 days as dots: <b>filled</b> done, <b>lighter</b> the two-minute version, <b>outlined</b> missed, <b>small</b> not one of its days, and today with a blue outline, gently glowing, until it's done. Tap <b>Done</b> and a ripple runs along the chain into today.</p>
+      <p>Above them: how many in a row, and how many of its days you've done lately. Days it isn't on don't break a run, and today counts the moment you tick it.</p>`,
     demo: el => demoChain(el) },
 
   { id: 'week', t: 'Your week', s: 'A short review on Sunday',

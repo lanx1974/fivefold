@@ -2,7 +2,7 @@
 <html lang="en" data-root="../../">
 <head>
 <meta charset="utf-8">
-<title>Groups</title>
+<title>Today</title>
 <meta name="description" content="Tasks, habits and points, for a group or just you.">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
@@ -55,6 +55,17 @@
 --a-search:light-dark(#3d6fd1,#5a86db);--t-search:light-dark(#e9effb,#1f2b44);--a-logic:light-dark(#d2603f,#d8735a);--t-logic:light-dark(#fbede8,#38241e);
 --a-path:light-dark(#2e8a86,#3a9c97);--t-path:light-dark(#e5f2f1,#1b3331);
 --a-tasks:light-dark(#2f7fe0,#4b97ee);--t-tasks:light-dark(#e7f0fc,#1e2d44);--scrim:rgb(0 0 0/.32);--serif:Newsreader,Georgia,'Times New Roman',serif}
+/* one motion system (v94): three springs, used for everything that moves. Snappy for swipes, toggles and small
+   controls; smooth for sheets, pages and rows reflowing; playful only for rewards. Made from real spring maths
+   (response, damping): snappy 0.3 s, 0.85; smooth 0.45 s, 0.9; playful 0.5 s, 0.7. */
+:root{--spr-snappy:linear(0,0.035,0.119,0.228,0.345,0.459,0.564,0.657,0.736,0.802,0.855,0.897,0.929,0.954,0.972,0.985,0.994,1,1.003,1.005,1.006,1.006,1.006,1.005,1.005,1.004,1.003,1.003,1);--dur-snappy:380ms;
+--spr-smooth:linear(0,0.019,0.067,0.133,0.21,0.291,0.372,0.45,0.523,0.591,0.652,0.707,0.755,0.797,0.833,0.863,0.89,0.911,0.93,0.945,0.957,0.967,0.975,0.982,0.987,0.991,0.994,0.996,1);--dur-smooth:420ms;
+--spr-play:linear(0,0.046,0.156,0.297,0.446,0.587,0.712,0.815,0.896,0.956,0.998,1.025,1.039,1.045,1.045,1.041,1.035,1.029,1.022,1.016,1.011,1.006,1.003,1.001,0.999,0.998,0.998,0.998,1);--dur-play:720ms}
+@media (prefers-reduced-motion:reduce){:root{--dur-snappy:1ms;--dur-smooth:1ms;--dur-play:1ms}}
+/* moving between pages of the suite: the browser cross-fades, and named parts (a tile's title, say) travel */
+@view-transition{navigation:auto}
+::view-transition-group(*){animation-duration:var(--dur-smooth);animation-timing-function:var(--spr-smooth)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:240ms}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -91,8 +102,14 @@ button.me .av{width:46px;height:46px;font-size:15px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .sublink{font:inherit;color:inherit;display:inline-flex;align-items:center;gap:5px;min-height:20px}
 .sublink b{font-weight:500;color:var(--ink)}
-#toasts{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:0;right:0;display:grid;justify-items:center;gap:6px;pointer-events:none;z-index:9}
-.toast{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:500;font-size:15px;animation:fade 1.6s forwards}
+/* messages: at the foot of the screen, clear of the + button, never over a title or a row being read (v94).
+   They rise on the smooth spring and sink away. Kept for Undo and for errors; quiet saves show in the field. */
+#toasts{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 92px);left:16px;right:16px;display:flex;flex-direction:column-reverse;align-items:center;gap:6px;pointer-events:none;z-index:9}
+html.fit body>#toasts{position:absolute}   /* pinned to the page, which reaches the screen's foot (see fitScreen) */
+.toast{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:500;font-size:15px;max-width:400px;text-align:center;box-shadow:0 8px 24px rgb(0 0 0/.22);
+ animation:toastIn var(--dur-smooth) var(--spr-smooth) both,toastOut .26s ease-in forwards;animation-delay:0s,var(--toastEnd,1.34s)}
+@keyframes toastIn{from{opacity:0;transform:translateY(16px) scale(.96)}}
+@keyframes toastOut{to{opacity:0;transform:translateY(8px) scale(.98)}}
 .toast .tact{pointer-events:auto;background:none;border:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:10px 6px;margin:-10px -6px -10px 14px;cursor:pointer}
 .hap{position:absolute;inset:0;z-index:1;-webkit-tap-highlight-color:transparent;cursor:inherit}
 .hap input{position:absolute;top:0;left:0;margin:0;opacity:0;pointer-events:none}
@@ -339,12 +356,17 @@ main.fam{flex:1;overflow:auto;padding:4px 16px 24px;-webkit-overflow-scrolling:t
 .chore:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 [data-drag],[data-drag] .nowg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* holding: the tile settles a little, then lifts out of the list when it can move */
-[data-drag]{transition:transform .18s ease,box-shadow .18s ease}
+[data-drag]{transition:box-shadow .18s ease}
 .chore.press,.subs li.press,.gsec.press>.nowg{transform:scale(.985)}
-.lift{position:relative;z-index:3;cursor:grabbing;transition:box-shadow .18s ease;box-shadow:0 12px 30px rgb(0 0 0/.22);animation:liftin .22s ease-out}
+.lift{position:relative;z-index:3;cursor:grabbing;background:var(--card);transition:box-shadow .18s ease;box-shadow:0 12px 30px rgb(0 0 0/.22);animation:liftin .22s ease-out}
 @keyframes liftin{from{box-shadow:0 0 0 rgb(0 0 0/0)}}
 html.moving,html.moving *{cursor:grabbing}
-html.moving .chore:not(.lift),html.moving .subs li:not(.lift),html.moving .gsec:not(.lift){transition:transform .15s ease}
+/* v94: the others slide apart on a spring (from script); the gap left behind is a dimmed slot */
+.dbox{position:relative}
+.dph{position:absolute;z-index:0;border-radius:12px;background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 10%,transparent);pointer-events:none;
+ transition:top var(--dur-snappy) var(--spr-snappy),height var(--dur-snappy) var(--spr-snappy),opacity .2s;animation:phin .2s ease-out}
+.dph.out{opacity:0}
+@keyframes phin{from{opacity:0}}
 .nn{display:inline-flex;align-items:center;gap:2px;vertical-align:-2px;margin-left:4px;color:var(--a-tasks);font-weight:600}
 .ni{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .undo.sure,.undo2.sure{background:#c9372c;color:var(--on);text-decoration:none;border-radius:16px;padding:6px 10px}
@@ -584,12 +606,16 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 /* the list runs to the bottom edge, under the home bar: no empty strip below it. Its own padding lets the last
    row scroll up clear of the + button and the home bar. */
 body:has(main.fam){padding-bottom:0}
-main.fam{padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
+/* v94: no extra room at the foot. The list fades out under the + button instead, so the button floats above it */
+main.fam{padding-bottom:calc(env(safe-area-inset-bottom) + 28px);
+ -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 120px),rgb(0 0 0/.35) calc(100% - 40px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 120px),rgb(0 0 0/.35) calc(100% - 40px),transparent)}
 .fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,calc(env(safe-area-inset-bottom) + 8px));z-index:5;width:56px;height:56px;border-radius:50%;
  background:var(--a-tasks);display:grid;place-items:center;box-shadow:0 6px 18px rgb(0 0 0/.18)}
 .fab[hidden]{display:none}
 .fab svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
-.fab:active{transform:scale(.94)}
+.fab{transition:transform var(--dur-play) var(--spr-play),box-shadow .3s;box-shadow:0 10px 28px rgb(0 0 0/.28),0 2px 6px rgb(0 0 0/.18)}
+.fab:active{transform:scale(.92);transition-duration:var(--dur-snappy)}
+.fab.tuck{transform:scale(.78) translateY(8px)}
 #ad .acts{display:flex;justify-content:flex-end;margin-top:8px}
 #ad select.inp{height:48px;font-size:16px;appearance:auto}
 .nowl .lateb{flex:none;min-height:0;padding:2px 0 2px 10px;font-size:13px;font-weight:600;color:var(--soft);background:var(--bg)}
@@ -706,7 +732,7 @@ dialog.win h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.4px}
 .sted{margin:2px 0 6px}
 .stl{list-style:none;margin:0 0 8px;padding:0;border-radius:14px;background:var(--card);overflow:hidden}
 .stl li+li{border-top:1px solid var(--rule)}
-.stl li.lift{border-radius:12px}
+.stl li.lift{border-radius:12px;background:var(--card);box-shadow:0 0 0 6px var(--card),0 12px 28px 4px rgb(0 0 0/.24)}
 .ste{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 12px;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ste .stn{width:22px;height:22px;flex:none;border-radius:11px;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--a-tasks);background:var(--t-tasks)}
 .ste .stt{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -718,25 +744,31 @@ dialog.win h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.4px}
 .subs li{display:flex;align-items:center;gap:6px}.subs li .sub{flex:1;min-width:0}
 .subs .launchb.sl{flex:none}
 .fine.err{color:#c9372c;font-weight:500}
-/* swipe left on a tile or a step (v91, v92): the row is a solid strip with a line above and below, running to the
-   screen's left edge, and slides as one piece; its actions are joined to its right side and stop in line with the
-   page's right edge (the ••• button, the cards). Past the full width they stretch, as the row drags heavily. */
+/* swipe left on a tile or a step (v91, reworked v94): the row is a solid strip with a line above and below and
+   slides as one piece, clipped at its own left edge so it never runs into the page's margin. Its actions are icons
+   joined to its right side; open, the last one ends flush with the screen's edge. They share whatever's uncovered,
+   each icon growing in as it shows. A long swipe stretches Remove across the row. */
 main.fam,.dc{overflow-x:hidden}
 .chore,.subs li,.stl li{touch-action:pan-y}
-.swo{position:relative;z-index:2;transition:transform .34s cubic-bezier(.2,.9,.25,1)}
+.swo{position:relative;z-index:2;transition:transform var(--dur-snappy) var(--spr-snappy),clip-path var(--dur-snappy) var(--spr-snappy)}
 .swo.swd{transition:none}
 .swo::before{content:'';position:absolute;z-index:-1;top:0;bottom:0;right:0;left:calc(-1 * var(--swx,16px));background:var(--bg);box-shadow:inset 0 1px 0 var(--rule),inset 0 -1px 0 var(--rule)}
 .stl .swo::before{left:0;background:var(--card)}
 .dc{--swx:24px}dialog.sheet .dc{--swx:20px}
-.swa{position:absolute;top:0;bottom:0;left:100%;display:flex;border-radius:0 12px 12px 0;overflow:hidden;transition:width .34s cubic-bezier(.2,.9,.25,1)}
+.swa{position:absolute;top:0;bottom:0;left:100%;width:0;display:flex;overflow:hidden;transition:width var(--dur-snappy) var(--spr-snappy)}
 .swd .swa{transition:none}
-.swa button{flex:1 0 auto;min-width:72px;padding:0 8px;border:0;font:inherit;font-size:13px;font-weight:600;color:#fff;background:#8a8a8e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
-.swa svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.swa button{flex:1 1 0;min-width:0;padding:0;border:0;color:#fff;background:#8a8a8e;display:grid;place-items:center;cursor:pointer;
+ transition:flex-grow var(--dur-snappy) var(--spr-snappy),background-color .2s}
+.swa svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+ opacity:var(--swf,1);transform:scale(calc(.8 + .2 * var(--swf,1)))}
 .swa [data-swk=pause] svg{fill:currentColor;stroke:none}
 .swa .sp{background:#c98a00}.swa .srm{background:#c9372c}
-.swa .srm.sure{background:#9e1f15}
-.subs .swa button,.stl .swa button{min-width:64px;font-size:12px;flex-direction:row;gap:5px}
-.subs .swa svg,.stl .swa svg{width:16px;height:16px}
+/* the long swipe: Remove takes the whole strip, its icon riding at the row's edge */
+.swa.full button:not(.srm){flex-grow:0}
+.swa.full .srm{flex-grow:1;place-items:center start;padding-left:22px}
+.subs .swa svg,.stl .swa svg{width:19px;height:19px}
+/* the row's own pills and counts fade out of the way as it moves */
+.swo :is(.launchb,.minib,.stepsb,.stepsn,.sto,.undo){opacity:calc(1 - var(--swf,0) * 1.4)}
 @media (min-width:600px){dialog.full .dc{--swx:28px}}
 /* Today: the groups you run with paused habits, a quiet way back to them */
 .pzl{display:flex;align-items:center;justify-content:center;gap:6px;margin:18px 0 4px;font-size:13px;color:var(--soft)}
@@ -745,6 +777,60 @@ main.fam,.dc{overflow-x:hidden}
 .subs.inl .swo::before{left:-8px}
 .sub,.minib,.claim,.minic,.swa button{position:relative}
 .tlr .go.bx .hap{inset:-11px}   /* the tick box's finger-sized target */
+
+/* ---------- v94 ---------- */
+/* the first moment: the page's shape, quietly breathing, until the first copy arrives */
+.skel{display:grid;gap:18px;padding:22px 0 0 76px}
+.skel i{display:block;height:34px;border-radius:10px;background:var(--key);animation:breathe 1.4s ease-in-out infinite}
+.skel i:nth-child(2n){width:72%}.skel i:nth-child(3n){width:84%}
+@keyframes breathe{50%{opacity:.45}}
+/* now, quietly, in every section after the first (By group): no time, a softer line */
+.nowl.quiet .tm{visibility:hidden}
+.nowl.quiet i{opacity:.4}
+/* yesterday: no day name beside it; put away for the day with × */
+.yday{position:relative}
+.ydx{flex:none;width:36px;height:36px;margin:-6px -6px 0 4px;border-radius:18px;display:grid;place-items:center;color:var(--soft)}
+.ydx svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.ydcard{display:flex;align-items:flex-start;gap:8px;margin:4px 0 10px;padding:12px 10px 12px 16px;border-radius:16px;background:var(--t-tasks);animation:pop2 var(--dur-smooth) var(--spr-smooth)}
+.ydcard .ct{flex:1;min-width:0}.ydcard b{display:block;font-size:15px;color:var(--ink)}.ydcard small{display:block;font-size:13px;color:var(--soft);margin-top:2px}
+@keyframes pop2{from{opacity:0;transform:translateY(6px) scale(.98)}}
+/* editing: Done in the bar, the fields arriving, a quiet tick when a field saves, and why one can't yet */
+.dbar .rb.txt{width:auto;padding:0 16px;font-weight:600;font-size:16px;color:var(--a-tasks)}
+.chmeta.edm{color:var(--soft);font-size:14px}
+.steps2.editin>*{animation:fieldin var(--dur-smooth) var(--spr-smooth) both}
+.steps2.editin>:nth-child(n+6){animation-delay:40ms}.steps2.editin>:nth-child(n+12){animation-delay:80ms}
+@keyframes fieldin{from{opacity:0;transform:translateY(8px)}}
+.svd{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:6px;vertical-align:-3px;border-radius:8px;background:var(--a-tasks);opacity:0;transform:scale(.4)}
+.svd svg{width:12px;height:12px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.svd.on{animation:svd 1.6s both}
+@keyframes svd{0%{opacity:0;transform:scale(.4)}18%{opacity:1;transform:scale(1.15)}28%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:scale(1)}}
+.ferr{margin:4px 4px 0;font-size:13px;color:#c9372c;font-weight:500}.ferr[hidden]{display:none}
+.stdel{margin-top:28px;padding-top:16px;border-top:1px solid var(--rule);display:flex;justify-content:center}
+.stdel .rm{min-height:44px;padding:0 18px;font-size:15px}
+/* the step's sheet: grows out of its row; a grab handle, its title and Done */
+dialog.stsheet{max-height:70dvh;overflow:hidden}
+dialog.stsheet[open]{animation:none}
+dialog.stsheet .dc{padding-top:8px;overflow:auto}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sthd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.sthd h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.3px}
+#stp .stdel{margin-top:18px}
+/* the chain: missed days and the days before it began are easier to see; today glows until it's done */
+.cdots i.miss{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--soft) 70%,transparent)}
+.cdots i.off{background:var(--line);opacity:1;transform:scale(.42)}
+.cdots i.now{animation:glow 2.2s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:inset 0 0 0 1.5px var(--a-tasks),0 0 0 4px color-mix(in srgb,var(--a-tasks) 25%,transparent)}}
+/* Done: a ripple along the chain into today's square, then the card fills */
+.chain.cele .cdots i{animation:ripple var(--dur-play) var(--spr-play) both;animation-delay:var(--d,0ms)}
+.chain.cele .cdots i:last-child{animation:landT var(--dur-play) var(--spr-play) both;animation-delay:var(--d,0ms)}
+@keyframes landT{0%{transform:scale(.3);opacity:.2}60%{transform:scale(1.25);opacity:1}100%{transform:none}}
+@keyframes ripple{0%{transform:scale(1)}35%{transform:scale(1.35)}100%{transform:scale(1)}}
+.cdots i.off{animation:none!important}
+.chain.cele ~ .chcard.got{animation:fill var(--dur-play) var(--spr-play) both;animation-delay:200ms}
+@keyframes fill{from{transform:scale(.97);background:var(--card)}}
+/* arriving from the front page: its Today tile's title becomes this page's title, and the tile grows into the page */
+body:not(.ingroup) #fTitle{view-transition-name:today-t}
+body:not(.ingroup) main.fam{view-transition-name:today-card}
 </style>
 </head>
 <body>
@@ -754,7 +840,7 @@ main.fam,.dc{overflow-x:hidden}
  <button class="rb" id="bMore" aria-label="More" aria-haspopup="true" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
  <button class="me" id="bMe" hidden><span class="av" id="meAv"></span></button>
 </header>
-<main class="fam"><div class="fwrap ttl"><h1 class="bigt" id="fTitle">Groups</h1><p class="ttls"><span id="fDate"></span><span id="fProg"></span></p></div><div class="fwrap" id="fam"><p class="note">Loading…</p></div></main>
+<main class="fam"><div class="fwrap ttl"><h1 class="bigt" id="fTitle">Today</h1><p class="ttls"><span id="fDate"></span><span id="fProg"></span></p></div><div class="fwrap" id="fam"><div class="skel" aria-label="Loading" role="status"><i></i><i></i><i></i><i></i><i></i></div></div></main>
 <div class="ffoot" id="fFoot" hidden></div>
 <button class="fab" id="bAdd" aria-label="Add" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 
@@ -764,9 +850,9 @@ main.fam,.dc{overflow-x:hidden}
  <div id="ad" class="steps2 edit"></div>
 </div></dialog>
 
-<dialog id="dStep" class="full" aria-labelledby="stpH"><div class="dc">
- <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
- <div class="ttl dttl"><h2 class="bigt" id="stpH">Step</h2><p class="ttls" id="stpSub"></p></div>
+<dialog id="dStep" class="sheet stsheet" aria-labelledby="stpH"><div class="dc">
+ <div class="grab" aria-hidden="true"></div>
+ <div class="sthd"><h2 id="stpH">Step</h2><button class="btn sm" id="stDone">Done</button></div>
  <div id="stp" class="steps2 edit"></div>
 </div></dialog>
 
@@ -790,7 +876,7 @@ main.fam,.dc{overflow-x:hidden}
  <button class="btn wide" data-close>Nice</button>
 </div></dialog>
 <dialog id="dChore" class="full" aria-labelledby="chH"><div class="dc">
- <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="tbt" id="chT"></span><button class="rb dots" id="chMore" aria-label="More" aria-haspopup="true" aria-expanded="false" aria-controls="chMenu" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button></div>
+ <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="tbt" id="chT"></span><button class="rb txt" id="chDone" hidden>Done</button><button class="rb dots" id="chMore" aria-label="More" aria-haspopup="true" aria-expanded="false" aria-controls="chMenu" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button></div>
  <div class="more" id="chMenu" role="menu" aria-label="More" hidden></div>
  <div class="ttl dttl"><h2 class="bigt" id="chH"></h2></div>
  <div id="ch"></div>
@@ -897,7 +983,7 @@ main.fam,.dc{overflow-x:hidden}
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 93,
+  version: 94,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -969,7 +1055,7 @@ function toast(msg, ms = 1600, act) {   // act: { label, fn }, a button in the m
   toastHost();
   const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
   if (act) { const b = document.createElement('button'); b.className = 'tact'; b.textContent = act.label; b.onclick = () => { d.remove(); act.fn(); }; d.append(b); }
-  d.style.animationDuration = ms + 'ms';
+  d.style.setProperty('--toastEnd', Math.max(0, ms - 260) + 'ms');   // it sinks away in the last quarter second
   $('toasts').prepend(d); setTimeout(() => d.remove(), ms);
 }
 // Haptics on iPhone from iOS 26.5: only a real tap on a switch (or its label) ticks; a switch flipped by script is
@@ -4098,18 +4184,30 @@ function holdToMove(root, o) {   // o: pick(e) -> the element to move, or null; 
     swClose(true);
     const ctx = o.start(el); if (!ctx) return;
     const r = el.getBoundingClientRect();
-    LD.on = { ...ctx, el, off: Math.max(4, Math.min(y - r.top, r.height - 4)), o };
+    // the gap it leaves: a dimmed slot where it will land, which moves as the others make room
+    const box = el.parentNode, ph = document.createElement('div'); ph.className = 'dph'; ph.setAttribute('aria-hidden', 'true');
+    box.classList.add('dbox'); box.append(ph);
+    LD.on = { ...ctx, el, ph, box, off: Math.max(4, Math.min(y - r.top, r.height - 4)), o };
     try { el.setPointerCapture(id); } catch {}
     el.classList.add('lift'); document.documentElement.classList.add('moving'); C.buzz(15);
     place(y);
   }
+  const sibsOf = d => d.items().filter(x => x !== d.el && !x.classList.contains('dph'));
   function place(y) {
-    const d = LD.on, { el, off } = d, sibs = d.items().filter(x => x !== el);
+    const d = LD.on, { el, off, ph } = d, sibs = sibsOf(d);
     const at = sibs.find(x => { const r = x.getBoundingClientRect(); return y < r.top + r.height / 2; });
-    if (at) { if (at !== el.nextElementSibling) at.before(el); }
-    else if (sibs.length && sibs[sibs.length - 1].nextElementSibling !== el) sibs[sibs.length - 1].after(el);
-    el.style.transform = ''; el.style.transform = `translateY(${y - off - el.getBoundingClientRect().top}px) scale(1.02)`;
-    const m = root.closest('main, .dc'), mr = m?.getBoundingClientRect();   // near an edge: scroll
+    const move = at ? (at !== el.nextElementSibling && at !== el ? () => at.before(el) : null)
+      : sibs.length && sibs[sibs.length - 1].nextElementSibling !== el ? () => sibs[sibs.length - 1].after(el) : null;
+    if (move) {   // the others slide apart on the snappy spring rather than jumping (FLIP), with a tick per place passed
+      const before = new Map(sibs.map(x => [x, x.getBoundingClientRect().top]));
+      move();
+      for (const x of sibs) { const dy = before.get(x) - x.getBoundingClientRect().top;
+        if (dy) x.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: DUR('snappy'), easing: SPR('snappy'), composite: 'add' }); }
+      C.buzz(6);
+    }
+    ph.style.top = el.offsetTop + 'px'; ph.style.height = el.offsetHeight + 'px'; ph.style.left = el.offsetLeft + 'px'; ph.style.width = el.offsetWidth + 'px';
+    el.style.transform = ''; d.dy = y - off - el.getBoundingClientRect().top; el.style.transform = `translateY(${d.dy}px) scale(1.03)`;
+    const m = d.box.closest('main, .dc'), mr = m?.getBoundingClientRect();   // near an edge: scroll
     if (m) { if (y < mr.top + 48) m.scrollTop -= 10; else if (y > mr.bottom - 48) m.scrollTop += 10; }
   }
   // on the window, not the root: the moving tile changes places in the page, which can drop a pointer capture
@@ -4119,9 +4217,14 @@ function holdToMove(root, o) {   // o: pick(e) -> the element to move, or null; 
   });
   const up = () => {
     clear(); const d = LD.on; if (!d || d.o !== o) return;   // several engines share a root: only the one that lifted it drops it
-    LD.on = null; d.el.classList.remove('lift'); d.el.style.transform = ''; document.documentElement.classList.remove('moving');
+    LD.on = null; document.documentElement.classList.remove('moving');
     LD.swallow = Date.now();   // the click that follows letting go isn't a tap
-    o.drop(d);
+    // it settles into its slot on the playful spring, then the new order is saved
+    const el = d.el; el.style.transform = '';
+    const a = el.animate([{ transform: `translateY(${d.dy || 0}px) scale(1.03)` }, { transform: 'none' }], { duration: DUR('play'), easing: SPR('play') });
+    d.ph.classList.add('out'); setTimeout(() => { d.ph.remove(); d.box.classList.remove('dbox'); }, 200);
+    setTimeout(() => el.classList.remove('lift'), Math.round(DUR('play') * .45));
+    setTimeout(() => { a.cancel(); el.classList.remove('lift'); o.drop(d); }, Math.round(DUR('play') * .55));
   };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
   root.addEventListener('contextmenu', e => { if (p || LD.on) e.preventDefault(); });
@@ -4129,37 +4232,57 @@ function holdToMove(root, o) {   // o: pick(e) -> the element to move, or null; 
 document.addEventListener('touchmove', e => { if (LD.on || document.querySelector('.swd')) e.preventDefault(); }, { passive: false });   // while moving, the page doesn't scroll
 document.addEventListener('click', e => { if (LD.swallow && Date.now() - LD.swallow < 500) { LD.swallow = 0; e.stopPropagation(); e.preventDefault(); } }, true);
 const holdPick = (e, item, keep) => { const el = e.target.closest(item); return el && !e.target.closest(keep) ? el : null; };
-// ---------- swipe left on a tile or a step (v91): its actions slide in from the right ----------
+// ---------- swipe left on a tile or a step (v91, reworked v94) ----------
 // Habits: Edit, Pause (Switch on, when paused), Remove. Steps: Edit, Remove. Only for whoever runs the group.
 // Left only, and only once the finger is clearly moving sideways, so scrolling, ticking, the Opens pill and press and
-// hold keep working. Remove asks for a second tap. A tap on the row or anywhere else puts it back.
+// hold keep working. The actions are icons, flush with the screen's edge: the row moves only as far as that needs,
+// so its tick box and most of its words stay in view, and it never slides into the page's left margin (it's clipped
+// at its own left edge). Each icon grows in as it's uncovered. Past the end the row resists; a long swipe past about
+// half the row stretches Remove across it (a tick), and letting go there removes it, with Undo. Tapping Remove does
+// the same. A tap on the row, a scroll or a touch anywhere else puts it back.
 const SW = { open: null };
 const SWI = {   // icons for the actions
   edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   pause: '<rect x="6.5" y="5" width="3.5" height="14" rx="1"/><rect x="14" y="5" width="3.5" height="14" rx="1"/>',
   on: '<path d="M8 5.5v13l11-6.5z"/>',
   rm: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>' };
+const SWB = 54;   // each action's width
+const SPR = k => getComputedStyle(document.documentElement).getPropertyValue('--spr-' + k).trim() || 'ease-out';
+const DUR = k => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur-' + k)) || 300;
+function swSet(o, p) {   // the row at p px from home: the row, its clip, the actions' width and how far they've grown in
+  const { li, box, T, gap } = o, f = Math.max(0, Math.min(1, p / Math.max(1, T)));
+  li.style.transform = p ? `translateX(${-p}px)` : '';
+  li.style.clipPath = p ? `inset(-2px -${p + gap + 40}px -2px ${p}px)` : '';
+  li.style.setProperty('--swf', f.toFixed(3));
+  box.style.width = (p ? p + gap : 0) + 'px';
+}
 function swClose(now) {
   const o = SW.open; if (!o) return; SW.open = null;
-  const { li, box } = o; li.classList.remove('swd'); li.style.transform = ''; box.style.width = '';
-  const end = () => { if (SW.open?.li === li) return; box.remove(); li.classList.remove('swo'); };
-  if (now) end(); else setTimeout(end, 340);
+  const { li, box } = o; li.classList.remove('swd', 'swfull'); swSet(o, 0); box.classList.remove('full');
+  const end = () => { if (SW.open?.li === li) return; box.remove(); li.classList.remove('swo'); li.style.clipPath = ''; li.style.removeProperty('--swf'); };
+  if (now) end(); else setTimeout(end, DUR('snappy'));
 }
 function swOpen(li, o) {
   const a = o.acts(li); if (!a?.length) return false;
   swClose(true);
   const box = document.createElement('span'); box.className = 'swa'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Actions');
-  box.innerHTML = a.map(([k, label, cls, ic]) => `<button class="${cls || ''}" data-swk="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${SWI[ic || k]}</svg><span>${label}</span>${C.HAP}</button>`).join('');
+  box.innerHTML = a.map(([k, label, cls, ic]) => `<button class="${cls || ''}" data-swk="${k}" aria-label="${esc(label)}"><svg viewBox="0 0 24 24" aria-hidden="true">${SWI[ic || k]}</svg>${C.HAP}</button>`).join('');
   box.onclick = e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); C.buzz(10); o.act(li, b.dataset.swk, b); };   // C.buzz: Android, and iOS before 26.5
   li.append(box); li.classList.add('swo');
-  SW.open = { li, box, w: box.offsetWidth };
+  const r = li.getBoundingClientRect(), gap = Math.max(0, Math.round(document.documentElement.clientWidth - r.right)), A = a.length * SWB;
+  SW.open = { li, box, gap, A, T: Math.max(24, A - gap), W: r.width, full: a.some(x => x[0] === 'rm') };
   return true;
 }
-// the row follows the finger with some weight (0.8), then drags heavily once its actions are all showing; past
-// halfway there's a tick, and letting go there (or a flick) leaves it open
-const SWK = 0.8;
-const swPos = (raw, w) => { const r = Math.max(0, raw), full = w / SWK; return r <= full ? r * SWK : w + Math.min(70, (r - full) * 0.22); };
-function swipeRows(root, o) {   // o: pick(e) -> the row, or null; acts(row) -> [[key, label, class, icon]] or null; act(row, key, button)
+// the row follows the finger with some weight (0.85) until its actions are all showing, then resists; where Remove
+// can take the whole row, it follows on (at half speed) towards the long swipe
+const SWK = 0.85;
+function swPos(raw, o) {
+  const r = Math.max(0, raw), T = o.T, reach = T / SWK;
+  if (r <= reach) return r * SWK;
+  return o.full ? T + (r - reach) * 0.55 : T + Math.min(70, (r - reach) * 0.22);
+}
+const swFullAt = o => Math.max(o.T + 60, o.W * 0.55);
+function swipeRows(root, o) {   // o: pick(e) -> the row, or null; acts(row) -> [[key, label, class, icon]] or null; act(row, key, button, long)
   let s = null;
   root.addEventListener('pointerdown', e => {
     if (LD.on || e.button > 0 || !e.isPrimary || e.target.closest('.swa')) return;
@@ -4175,27 +4298,40 @@ function swipeRows(root, o) {   // o: pick(e) -> the row, or null; acts(row) -> 
       if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
       if (!s.open && dx > 0) { s = null; return; }   // rightwards on a closed row: nothing
       if (!s.open && !swOpen(s.li, o)) { s = null; return; }
-      s.on = true; s.w = SW.open.w; s.ax = e.clientX; s.li.classList.add('swd'); s.past = s.open; s.v = 0; s.t = e.timeStamp; s.lx = e.clientX;
+      s.on = true; s.o = SW.open; s.ax = e.clientX; s.li.classList.add('swd'); s.past = s.open; s.long = false; s.v = 0; s.t = e.timeStamp; s.lx = e.clientX;
     }
-    const raw = (s.open ? s.w / SWK : 0) - (e.clientX - s.ax), p = swPos(raw, s.w);
+    const O = s.o, raw = (s.open ? O.T / SWK : 0) - (e.clientX - s.ax), p = swPos(raw, O);
     const dt = Math.max(1, e.timeStamp - s.t); s.v = 0.6 * s.v + 0.4 * (e.clientX - s.lx) / dt; s.t = e.timeStamp; s.lx = e.clientX;
-    s.p = p; s.li.style.transform = `translateX(${-p}px)`; SW.open.box.style.width = Math.max(s.w, p) + 'px';
-    const past = p > s.w * 0.5; if (past !== s.past) { s.past = past; C.buzz(8); }   // the detent
+    s.p = p; swSet(O, p);
+    const past = p > O.T * 0.5; if (past !== s.past) { s.past = past; C.buzz(8); }   // the detent
+    const long = O.full && p > swFullAt(O); if (long !== s.long) { s.long = long; O.box.classList.toggle('full', long); s.li.classList.toggle('swfull', long); C.buzz(long ? 18 : 8); }
   });
   const up = () => {
     const d = s; s = null; if (!d?.on) return;
     d.li.classList.remove('swd'); SW.eat = true;   // letting go isn't a tap (a mouse sends a click after the drag)
-    const keep = d.v < -0.45 ? true : d.v > 0.45 ? false : d.p > d.w * 0.5;   // a flick wins, else where it is
-    if (keep && SW.open?.li === d.li) { d.li.style.transform = `translateX(${-d.w}px)`; SW.open.box.style.width = ''; } else swClose();
+    if (d.long && SW.open?.li === d.li) { const b = d.o.box.querySelector('[data-swk=rm]'); return o.act(d.li, 'rm', b, true); }
+    const keep = d.v < -0.45 ? true : d.v > 0.45 ? false : d.p > d.o.T * 0.5;   // a flick wins, else where it is
+    if (keep && SW.open?.li === d.li) swSet(d.o, d.o.T); else swClose();
   };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }
 // a touch anywhere else puts an open row back (and does nothing else); so does a tap on the row itself
 document.addEventListener('pointerdown', e => { SW.eat = false; const o = SW.open; if (!o || e.target.closest('.swa') || o.li.contains(e.target)) return; swClose(); LD.swallow = Date.now(); }, true);
 document.addEventListener('click', e => { const o = SW.open; if (SW.eat) { SW.eat = false; e.stopPropagation(); e.preventDefault(); return; } if (o && o.li.contains(e.target) && !e.target.closest('.swa')) { e.stopPropagation(); e.preventDefault(); swClose(); } }, true);
-const swSure = b => { if (b.classList.contains('sure')) return true;
-  const l = b.querySelector('span'); b.classList.add('sure'); l.textContent = 'Confirm'; C.buzz(15);
-  setTimeout(() => { b.classList.remove('sure'); l.textContent = 'Remove'; }, 4000); return false; };
+addEventListener('scroll', () => { if (SW.open && !SW.open.li.classList.contains('swd')) swClose(); }, true);
+// a removed row: Remove sweeps across it, then it folds away on the smooth spring; resolves once it's gone
+function swGone(li) {
+  return new Promise(res => {
+    const o = SW.open?.li === li ? SW.open : null;
+    if (o) { o.box.classList.add('full'); li.classList.add('swfull'); swSet(o, Math.max(o.W, o.T)); }
+    const h = li.offsetHeight; SW.open = null;
+    setTimeout(() => {
+      const a = li.animate([{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0, paddingTop: 0, paddingBottom: 0, marginTop: 0, marginBottom: 0 }],
+        { duration: DUR('smooth'), easing: SPR('smooth'), fill: 'forwards' });
+      li.style.overflow = 'hidden'; a.onfinish = res; a.oncancel = res;
+    }, o ? 140 : 0);
+  });
+}
 // ---------- the end of the day: the moment the last one's ticked off (once a day, only right after your own tick) ----------
 let leftWas = null;
 function allDone(left, ts) {
@@ -4212,6 +4348,7 @@ function allDone(left, ts) {
   setTimeout(() => C.show($('dWin')), 450);   // let the tick land first
 }
 // ---------- the page ----------
+const SKEL = '<div class="skel" aria-label="Loading" role="status"><i></i><i></i><i></i><i></i><i></i></div>';   // the page's shape while the first copy loads
 function paintSub() { $('fDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); }
 function paint(msg) {
   if (SW.open && $('fam').contains(SW.open.li)) swClose(true);   // the rows are about to be redrawn
@@ -4220,9 +4357,10 @@ function paint(msg) {
   paintFoot();
   paintSub();
   if (view === 'join') { $('bAdd').hidden = true; return paintJoin(F); }
-  if (!D) { F.innerHTML = `<p class="fempty">${esc(msg || 'Loading…')}</p>`; return; }
+  if (!D) { F.innerHTML = msg ? `<p class="fempty">${esc(msg)}</p>` : SKEL; return; }
   const g = view === 'group' && D.groups.find(x => x.id === gid);
   $('fTitle').textContent = $('tbT').textContent = g ? g.name : 'Today';
+  document.body.classList.toggle('ingroup', !!g);
   $('bAdd').hidden = false;
   // the line under the title, like the hub's "2 of 5 solved"
   const live = id => D.tasks.filter(t => t.group_id === id && t.active && !t.removed_at && (onToday(t) || doneOf(t))), mineG = D.groups.filter(x => inGroup(x.id) || admin());
@@ -4289,71 +4427,115 @@ function seList() {
     + (r.length < 12 ? `<button class="sadd" data-seadd="1">${PLUS}Add a step</button>` : '<p class="fine">12 steps is the most.</p>');
 }
 const seDraw = () => { const el = SE && $(SE.id); if (el) el.innerHTML = seList(); };
-// in a habit that already exists, step changes are saved as they're made (the habit's other fields wait for its Save)
-async function seCommit(msg, then) {
-  const t = D.tasks.find(x => x.id === SE.key), body = seRead('chSted'), b = $('stGo');
-  if (b) b.disabled = true;
+// in a habit that already exists, every change is saved as it's made (v94: the habit's other fields too)
+const seLive = () => SE?.id === 'chSted' && D.tasks.some(x => x.id === SE.key);
+async function seCommit() {
+  const t = D.tasks.find(x => x.id === SE.key), body = seRead('chSted');
   try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) }); }
-  catch { if (b) b.disabled = false; return C.toast('Couldn’t save the step. Check your connection.', 2600); }
-  Object.assign(t, body); then?.(); C.toast(msg, 1400); paint(); saveCopy();
+  catch { return C.toast('Couldn’t save the steps. Check your connection.', 2600); }
+  Object.assign(t, body); savedTick('steps'); paint(); saveCopy();
 }
 const seRead = id => { const r = SE && SE.id === id ? SE.rows : [];
   return { subtasks: r.length ? r.map(x => x.t) : null, step_links: r.some(x => x.o) ? r.map(x => x.o || null) : null }; };
 function seClick(b) {
-  if (b.dataset.sei) { stepOpen({ editor: SE.id }, +b.dataset.sei); return true; }
-  if (b.dataset.seadd) { stepOpen({ editor: SE.id }, -1); return true; }
+  if (b.dataset.sei) { stepOpen({ editor: SE.id }, +b.dataset.sei, b); return true; }
+  if (b.dataset.seadd) { stepOpen({ editor: SE.id }, -1, b); return true; }
   return false;
 }
 const seHold = {
   pick: e => holdPick(e, '.stl li[data-drag]', '.sadd'),
-  start: li => ({ ul: li.parentNode, before: [...li.parentNode.children].map(x => x.dataset.se).join(), items: () => [...li.parentNode.children] }),
-  drop: d => { const idx = [...d.ul.children].map(x => +x.dataset.se); if (idx.join() === d.before) return seDraw();
-    SE.rows = idx.map(i => SE.rows[i]); seDraw(); if (SE.id === 'chSted' && D.tasks.some(x => x.id === SE.key)) seCommit('Order saved'); },
+  start: li => ({ ul: li.parentNode, before: [...li.parentNode.children].filter(x => x.dataset.se).map(x => x.dataset.se).join(), items: () => [...li.parentNode.children].filter(x => x.dataset.se) }),
+  drop: d => { const idx = [...d.ul.children].filter(x => x.dataset.se).map(x => +x.dataset.se); if (idx.join() === d.before) return seDraw();
+    SE.rows = idx.map(i => SE.rows[i]); seDraw();
+    // the numbers count over to their new places
+    idx.forEach((was, i) => { if (was !== i) $(SE.id)?.querySelector(`[data-se="${i}"] .stn`)?.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: DUR('play'), easing: SPR('play'), delay: 40 * Math.abs(was - i) }); });
+    if (seLive()) seCommit(); },
 };
-// the step's own page: its words and what it opens
-let stCtx = null;   // { editor: id } or { page: taskId }, and i (-1 for a new one)
-function stepOpen(where, i) {
+// a quiet "saved": a small tick fades in beside the field's label, then away. No message over the page.
+function savedTick(key) {
+  const el = document.querySelector(`[data-svd="${key}"]`); if (!el) return;
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+}
+const SVD = k => `<span class="svd" data-svd="${k}" aria-hidden="true">${TICK}</span>`;
+// the step's own sheet (v94): it grows out of the row that was tapped and shrinks back into it, which then shows the
+// change. Its words and what it opens save as they're typed; a new step is added when the sheet closes with words in it.
+let stCtx = null;   // { editor: id } or { page: taskId }, i (-1 for a new one) and from (the row it grew from)
+function stepRows(c) { return c.editor ? SE?.rows : seRows(D.tasks.find(x => x.id === c.page) || {}); }
+function stepOpen(where, i, from) {
   const rows = where.editor ? SE.rows : seRows(D.tasks.find(x => x.id === where.page) || {}), x = rows[i] || { t: '', o: null };
-  stCtx = { ...where, i };
+  stCtx = { ...where, i, from: from || null, t0: x.t, o0: x.o || null };
   const lo = x.o && launchOf({ launch: x.o });
-  $('stpH').textContent = i < 0 ? 'New step' : x.t;
-  $('stpSub').textContent = i < 0 ? `Step ${rows.length + 1}` : `Step ${i + 1} of ${rows.length}`;
-  $('stp').innerHTML = `<label class="fld" for="stName">Step</label><input class="inp" id="stName" maxlength="60" value="${esc(x.t)}" placeholder="e.g. Fill water bottle" autocomplete="off">
-    <label class="fld" for="stOpen">Opens <small>(optional: a web or app link, or a Siri Shortcut’s name)</small></label><input class="inp" id="stOpen" maxlength="500" value="${esc(x.o ? (lo?.sc && !lo?.full ? lo.name : x.o) : '')}" placeholder="e.g. audible://, a playlist link, or Morning news" autocomplete="off" autocapitalize="off" spellcheck="false">
+  $('stpH').textContent = i < 0 ? 'New step' : `Step ${i + 1} of ${rows.length}`;
+  $('stp').innerHTML = `<label class="fld" for="stWhat">Step${SVD('st')}</label><input class="inp" id="stWhat" name="hz-step" maxlength="60" value="${esc(x.t)}" placeholder="e.g. Fill water bottle" autocomplete="off" data-1p-ignore enterkeyhint="done">
+    <label class="fld" for="stOpen">Opens <small>(optional: a web or app link, or a Siri Shortcut’s name)</small></label><input class="inp" id="stOpen" maxlength="500" value="${esc(x.o ? (lo?.sc && !lo?.full ? lo.name : x.o) : '')}" placeholder="e.g. audible://, a playlist link, or Morning news" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
     <p class="fine err" id="stErr" role="alert" hidden></p>
-    <p class="fine">Ticking the step and opening its link are separate taps: the link never ticks it.</p>
-    <div class="acts">${i < 0 ? '' : '<button class="rm" id="stDel">Remove step</button>'}<button class="btn sm" id="stGo">${i < 0 ? 'Add step' : 'Save'}</button></div>`;
-  C.show($('dStep')); setTimeout(() => { if (i < 0) $('stName')?.focus(); }, 60);
+    <p class="fine">Ticking the step and opening its link are separate taps: the link never ticks it.${i < 0 ? ' It’s added when you close this.' : ' Changes save as you type.'}</p>
+    ${i < 0 ? '' : '<div class="stdel"><button class="rm" id="stDel">Remove step</button></div>'}`;
+  const d = $('dStep'); C.show(d); sheetGrow(d, from);
+  if (i < 0) setTimeout(() => $('stWhat')?.focus(), 80);
 }
-async function stepSave(del) {
-  const c = stCtx; if (!c) return;
-  const t = c.page && D.tasks.find(x => x.id === c.page);
-  const rows = c.editor ? SE.rows : t ? seRows(t) : null; if (!rows) return;
-  if (!del) {
-    const name = $('stName').value.trim().replace(/\s+/g, ' ').slice(0, 60).trim(); if (!name) return $('stName').focus();
-    const err = (m, f) => { $('stErr').textContent = m; $('stErr').hidden = false; $(f).focus(); };
-    if (rows.some((r, j) => j !== c.i && r.t === name)) return err('There’s already a step with those words.', 'stName');
-    const La = readLaunch($('stOpen').value); if (La.bad) return err(`That link: ${La.bad}. Use a web link (https://…), an app link (like audible://…) or a Shortcut’s name.`, 'stOpen');
-    if (c.i < 0) rows.push({ t: name, o: La.v }); else rows[c.i] = { t: name, o: La.v };
-  } else rows.splice(c.i, 1);
-  if (c.editor) { seDraw(); if (!(c.editor === 'chSted' && SE.key && D.tasks.some(x => x.id === SE.key))) return $('dStep').close();
-    return seCommit(del ? 'Step removed' : c.i < 0 ? 'Step added' : 'Step saved', () => $('dStep').close()); }
-  // from the habit's page or Today: saved straight away
-  $('stGo').disabled = true;
-  if (!await stepsPut(t, rows, del ? 'Step removed' : c.i < 0 ? 'Step added' : 'Step saved', () => $('dStep').close())) $('stGo').disabled = false;
+// grow a sheet out of a row: it starts as the row's own shape, where the row is, and opens on the smooth spring
+function sheetGrow(d, from) {
+  const box = d.getBoundingClientRect(), r = from?.getBoundingClientRect?.();
+  if (!r || !r.height) return d.animate([{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: DUR('smooth'), easing: SPR('smooth') });
+  const dy = r.top - box.top, cut = Math.max(0, box.height - r.height);
+  d.animate([{ transform: `translateY(${dy}px)`, clipPath: `inset(0 ${Math.max(0, box.right - r.right)}px ${cut}px ${Math.max(0, r.left - box.left)}px round 12px)`, opacity: .4 },
+    { transform: 'none', clipPath: 'inset(0 0 0 0 round 26px 26px 0 0)', opacity: 1 }], { duration: DUR('smooth'), easing: SPR('smooth') });
 }
-// save a habit's steps now (from its page, Today or a swipe); then?.() runs before the message, so it shows on top
-async function stepsPut(t, rows, msg, then) {
+let stClosing = false;
+async function stepClose() {   // save what's there, shrink back into the row, then close
+  const d = $('dStep'); if (!d.open || stClosing) return; stClosing = true;
+  clearTimeout(stTimer); const ok = await stepCommit(true);
+  if (!ok) { stClosing = false; return; }
+  const c = stCtx, from = c?.from && document.contains(c.from) ? c.from : null, r = from?.getBoundingClientRect(), box = d.getBoundingClientRect();
+  if (r?.height) {
+    const a = d.animate([{ transform: 'none', clipPath: 'inset(0 0 0 0 round 26px 26px 0 0)', opacity: 1 },
+      { transform: `translateY(${r.top - box.top}px)`, clipPath: `inset(0 ${Math.max(0, box.right - r.right)}px ${Math.max(0, box.height - r.height)}px ${Math.max(0, r.left - box.left)}px round 12px)`, opacity: 0 }],
+      { duration: Math.round(DUR('smooth') * .75), easing: SPR('smooth') });
+    await new Promise(res => { a.onfinish = res; a.oncancel = res; });
+  }
+  d.close(); stClosing = false;
+}
+// save the sheet's step: as it's typed (an existing one), or on closing (a new one). false: something needs fixing first.
+async function stepCommit(closing) {
+  const c = stCtx; if (!c) return true;
+  const rows = stepRows(c); if (!rows) return true;
+  const name = $('stWhat').value.trim().replace(/\s+/g, ' ').slice(0, 60).trim(), err = $('stErr');
+  const bad = (m, f) => { err.textContent = m; err.hidden = false; if (closing) $(f).focus(); return false; };
+  if (c.i < 0 && !name) return true;   // a new step left empty: nothing to add
+  if (!name) return closing ? bad('A step needs some words.', 'stWhat') : false;
+  if (rows.some((r, j) => j !== c.i && r.t === name)) return bad('There’s already a step with those words.', 'stWhat');
+  const La = readLaunch($('stOpen').value); if (La.bad) return bad(`That link: ${La.bad}. Use a web link (https://…), an app link (like audible://…) or a Shortcut’s name.`, 'stOpen');
+  err.hidden = true;
+  if (c.i >= 0 && rows[c.i]?.t === name && (rows[c.i]?.o || null) === (La.v || null)) return true;   // nothing changed
+  if (c.i < 0) { if (!closing) return true; rows.push({ t: name, o: La.v }); c.i = rows.length - 1; } else rows[c.i] = { t: name, o: La.v };
+  if (c.editor) { seDraw(); if (seLive()) await seCommit(); }
+  else { const t = D.tasks.find(x => x.id === c.page); if (!t || !await stepsPut(t, rows)) return false; }
+  if (!closing) savedTick('st');
+  if (c.from && !document.contains(c.from)) c.from = document.querySelector(c.editor ? `#${c.editor} [data-se="${c.i}"]` : `#ch .subs [data-s="${c.i}"], #fam .chore[data-t="${c.page}"] .subs [data-s="${c.i}"]`);
+  return true;
+}
+// save a habit's steps now (from its page, Today, a swipe or Undo); then?.() runs after it's saved
+async function stepsPut(t, rows, then) {
   const body = { subtasks: rows.length ? rows.map(r => r.t) : null, step_links: rows.some(r => r.o) ? rows.map(r => r.o || null) : null };
   try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) }); }
   catch { C.toast('Couldn’t save the step. Check your connection.', 2400); return false; }
-  Object.assign(t, body); then?.(); C.toast(msg, 1400);
+  Object.assign(t, body); then?.();
   if ($('dChore').open && cur === t.id && editing !== t.id) drawChore(); paint(); saveCopy(); return true;
 }
-$('stp').onclick = e => { const b = e.target.closest('button'); if (!b) return;
-  if (b.id === 'stGo') return stepSave(false);
-  if (b.id === 'stDel') { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap again to remove'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Remove step'; }, 4000); return; } return stepSave(true); } };
-$('stp').onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); stepSave(false); } };
+let stTimer = 0;
+$('stp').addEventListener('input', () => { if (!stCtx || stCtx.i < 0) return; clearTimeout(stTimer); stTimer = setTimeout(() => stepCommit(false), 500); });
+$('stp').onclick = async e => { const b = e.target.closest('button'); if (!b || b.id !== 'stDel') return;
+  const c = stCtx; if (!c || c.i < 0) return; clearTimeout(stTimer);
+  const rows = stepRows(c), back = rows.map(r => ({ ...r })); rows.splice(c.i, 1);
+  stCtx = null; $('dStep').close();
+  if (c.editor) { const ed = SE; seDraw(); if (seLive()) seCommit();
+    C.toast('Step removed', 5000, { label: 'Undo', fn: () => { if (SE !== ed) return; SE.rows = back; seDraw(); if (seLive()) seCommit(); } }); }
+  else { const t = D.tasks.find(x => x.id === c.page); if (t) stepGone(t, back, rows); } };
+$('stp').onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); stepClose(); } };
+$('stDone').onclick = () => stepClose();
+$('dStep').addEventListener('cancel', e => { e.preventDefault(); stepClose(); });
+$('dStep').addEventListener('click', e => { if (e.target === $('dStep')) { e.stopImmediatePropagation(); stepClose(); } }, true);   // the dimmed page behind: close, saving
 $('dStep').addEventListener('close', () => { stCtx = null; });
 // ---------- the weekly review (v86): on Sunday and Monday, one quiet card on Today, for the groups you run ----------
 // What slipped most in the last 7 days (change it, pause it or keep it), and a habit you keep doing outside its time
@@ -4405,7 +4587,7 @@ async function revAct(b) {
   if (k === 'keep') { st.slip = 1; C.save(); C.toast('Kept. Never miss twice.', 1800); return paint(); }
   if (k === 'nomove') { st.move = 1; C.save(); return paint(); }
   if (!t) return;
-  if (k === 'edit') { st.slip = 1; C.save(); paint(); await openChore(t.id); editing = t.id; drawChore(); $('chName')?.focus(); return; }
+  if (k === 'edit') { st.slip = 1; C.save(); paint(); await openChore(t.id); return editMode(true); }
   b.disabled = true;
   const body = k === 'pause' ? { active: false } : { opens: b.dataset.ro, closes: b.dataset.rc };
   try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) }); }
@@ -4459,7 +4641,7 @@ function tRow(t, o) {
   if (d) {
     tm = hhmm(d.done_at); cls = ' got';
     box = `<span class="tick${d.player_id === me() ? ' me' : ''}${d.mini ? ' mini' : ''}" role="img" aria-label="Done by ${esc(who(d.player_id, g))}${d.mini ? ', the two-minute version' : ''}">${TICK}</span>`;
-    meta.push(esc(who(d.player_id, g)));
+    meta.push(d.player_id === me() ? 'Done' : esc(who(d.player_id, g)));
     if (d.mini) meta.push('<span class="minid">two-minute version</span>');
     if (d.pending) meta.push('<span class="moved">not sent yet</span>');
     else if (showPts(g)) meta.push(pts(d.points));
@@ -4515,7 +4697,7 @@ function timeline(ts, o = {}) {
   const ul = (k, list, grip) => list.length ? `<ul class="chores tlr" data-sec="${k}">${list.map(t => tRow(t, { pill: o.pill, grip: grip && list.length > 1 })).join('')}</ul>` : '';
   const left = soon.length + bed.length;
   return `<div class="tl">${o.yd || ''}${ul('past', past.map(x => x[1]))}`
-    + `<div class="nowl" role="separator" aria-label="Now, ${ukNow()}"><span class="tm">${ukNow()}</span><i></i>${o.late && (lateCan(ts).length || ts.some(t => t.moved)) && !late ? '<button class="link lateb" id="bLate">Running late?</button>' : ''}</div>`
+    + `<div class="nowl${o.quiet ? ' quiet' : ''}" role="separator" aria-label="Now, ${ukNow()}"><span class="tm">${o.quiet ? '' : ukNow()}</span><i></i>${o.late && (lateCan(ts).length || ts.some(t => t.moved)) && !late ? '<button class="link lateb" id="bLate">Running late?</button>' : ''}</div>`
     + (o.late && late ? latePanel(ts) : '')
     + ul('soon', soon) + ul('bed', bed, o.grip)
     + (!left ? `<p class="tlend">${past.length ? 'Nothing left for today' : 'Nothing set for today'}</p>` : '') + '</div>';
@@ -4553,21 +4735,22 @@ function yday(ts, mineOnly) {
   const miss = on.filter(t => !doneY(t)), day = new Date(y + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
   const names = miss.slice(0, 3).map(t => esc(t.name)).join(', ') + (miss.length > 3 ? ` and ${miss.length - 3} more` : '');
   const fresh = miss.length && fst().fresh === ukDay();
-  if (miss.length && !fresh) return `<button class="yday bad" data-fresh="1" aria-label="Yesterday: ${miss.length} missed. Tap to put ${miss.length === 1 ? 'it' : 'them'} behind you"><span class="tm">${day}</span>`
+  if (miss.length && !fresh) return `<button class="yday bad" data-fresh="1" aria-label="Yesterday: ${miss.length} missed. Tap to put ${miss.length === 1 ? 'it' : 'them'} behind you"><span class="tm"></span>`
     + `<span class="bx x" aria-hidden="true">${CROSS}</span><span class="ct"><b>Yesterday: <span class="late">${miss.length} missed</span></b><small>${names} · ${on.length - miss.length} of ${on.length} done</small><small class="fresh">Tap to put ${miss.length === 1 ? 'it' : 'them'} behind you</small></span></button>`;
-  return `<div class="yday"><span class="tm">${day}</span>`
-    + (fresh ? `<span class="bx" aria-hidden="true"></span><span class="ct"><b>Fresh start</b><small>Yesterday’s ${miss.length} missed ${miss.length === 1 ? 'is' : 'are'} behind you. Today counts.</small></span>`
-      : `<span class="tick me" aria-hidden="true">${TICK}</span><span class="ct"><b>Yesterday: all ${on.length} done</b><small>Nothing missed</small></span>`) + '</div>';
+  // v94: once seen, either line can be put away for the day (×); the fresh start is a small card, not a timeline row
+  if (fst().ydHide === ukDay()) return '';
+  return fresh ? `<div class="ydcard"><span class="ct"><b>Fresh start</b><small>Yesterday’s ${miss.length} missed ${miss.length === 1 ? 'is' : 'are'} behind you. Today counts.</small></span><button class="ydx" data-ydx="1" aria-label="Put this away for today">${CROSS}</button></div>`
+    : `<div class="yday"><span class="tm"></span><span class="tick me" aria-hidden="true">${TICK}</span><span class="ct"><b>Yesterday: all ${on.length} done</b><small>Nothing missed</small></span><button class="ydx" data-ydx="1" aria-label="Put this away for today">${CROSS}</button></div>`;
 }
 // the Groups homepage: today across every group you're in, mine and anyone's
 // By group: each group's section folds away to its heading and a one-line summary (remembered on this phone)
 const shut = () => fst().shut || (fst().shut = {});
-function groupFold(g, ts, grip) {
+function groupFold(g, ts, grip, quiet) {
   const open = !shut()[g.id], left = ts.filter(t => !doneOf(t) && !['expired', 'off'].includes(phase(t))).length;
   const miss = ts.filter(t => !doneOf(t) && phase(t) === 'expired').length, done = ts.filter(t => doneOf(t)).length;
   const sum = [left ? `${left} left` : 'nothing left', miss ? `<span class="late">${miss} missed</span>` : '', done ? `${done} done` : ''].filter(Boolean).join(' · ');
   return `<section class="gsec" data-g="${esc(g.id)}"${grip ? ' data-drag="g"' : ''}><h3 class="nowg"><button class="fold" data-gfold="${esc(g.id)}" aria-expanded="${open}">${CHEV}<span>${esc(g.name)}</span>${open ? '' : `<small>${ts.length ? sum : 'nothing today'}</small>`}</button>`
-    + `<a class="gopen" href="#g=${esc(g.id)}" aria-label="Open ${esc(g.name)}">${CHEV}</a></h3>${open ? timeline(ts) : ''}</section>`;
+    + `<a class="gopen" href="#g=${esc(g.id)}" aria-label="Open ${esc(g.name)}">${CHEV}</a></h3>${open ? timeline(ts, { quiet }) : ''}</section>`;
 }
 // your own order for the By group sections: press and hold a heading to move it (kept on this phone, for whoever plays here)
 const gOrder = gs => { const o = fst().gorder || [], at = id => { const i = o.indexOf(id); return i < 0 ? 1e6 : i; };
@@ -4590,9 +4773,9 @@ function todayPanel() {
   const ts = all.filter(t => onToday(t) && mineOrFree(t));
   const yd = yday(all, true);
   // two ways to see it: one line by time, or a line for each group
-  const byGroup = byGroupOn();
+  const byGroup = byGroupOn();   // By group: the time on the now line shows once, on the first open section
   const body = !ts.length ? yd + `<div class="nownone"><b>Nothing set for today</b>Enjoy the day off.</div>`
-    : byGroup ? (yd ? `<div class="tl ydonly">${yd}</div>` : '') + (gs => gs.map(g => groupFold(g, ts.filter(t => t.group_id === g.id), gs.length > 1)).join(''))(gOrder(D.groups.filter(g => inGroup(g.id))))
+    : byGroup ? (yd ? `<div class="tl ydonly">${yd}</div>` : '') + (gs => { let seen = false; return gs.map(g => { const q = seen; if (!shut()[g.id]) seen = true; return groupFold(g, ts.filter(t => t.group_id === g.id), gs.length > 1, q); }).join(''); })(gOrder(D.groups.filter(g => inGroup(g.id))))
     : timeline(ts, { pill: many, yd, late: true });
   const timed = D.tasks.some(t => t.active && !t.removed_at && inGroup(t.group_id) && t.opens) || pushState === 'on';
   const pz = D.groups.filter(g => inGroup(g.id) && runs(g.id)).map(g => [g, D.tasks.filter(t => t.group_id === g.id && !t.active && !t.removed_at && !t.suggested_by).length]).filter(x => x[1]);
@@ -4618,7 +4801,10 @@ const saveSub = sub => { const j = sub.toJSON(); return C.api('rpc/push_on', { m
 // the ••• menu is the suite's (core.js); Manage opens here, and says how many suggestions are waiting
 const manageSub = g => (n => n ? `${n} suggestion${n > 1 ? 's' : ''} waiting` : 'Members, tasks and invites')(D ? D.tasks.filter(t => t.suggested_by && !t.active && !t.removed_at && (!g || t.group_id === g.id) && !grp(t.group_id)?.owner).length : 0);
 // the big title scrolls away with the page; the bar then shows it small
-document.querySelector('main.fam').addEventListener('scroll', e => { $('tbar').classList.toggle('scrolled', e.target.scrollTop > 76); }, { passive: true });
+// v94: the + button tucks smaller while the list scrolls down, and comes back as soon as it scrolls up
+let lastY = 0;
+document.querySelector('main.fam').addEventListener('scroll', e => { const y = e.target.scrollTop; $('tbar').classList.toggle('scrolled', y > 76);
+  if (Math.abs(y - lastY) > 6) { $('bAdd').classList.toggle('tuck', y > lastY && y > 40); lastY = y; } }, { passive: true });
 // reminders live in Settings (the suite's Settings page, opened from •••); Groups adds the row when it opens
 function remindSet() {
   const tip = 'A nudge when a timed task opens, on this phone';
@@ -4740,7 +4926,9 @@ const famClick = async e => {
   if (b.id === 'lateGo') return runLate(b, late);
   if (b.id === 'lateBack') return runLate(b, 0);
   if (b.dataset.rv) return revAct(b);
-  if (b.dataset.fresh) { fst().fresh = ukDay(); C.save(); C.toast('Fresh start. Today counts.', 1800); return paint(); }
+  if (b.dataset.fresh) { fst().fresh = ukDay(); C.save(); return paint(); }
+  if (b.dataset.ydx) { const card = b.closest('.ydcard, .yday'); fst().ydHide = ukDay(); C.save();
+    if (!card) return paint(); const a = card.animate([{ opacity: 1, height: card.offsetHeight + 'px' }, { opacity: 0, height: '0px', marginTop: 0, marginBottom: 0, paddingTop: 0, paddingBottom: 0 }], { duration: DUR('smooth'), easing: SPR('smooth'), fill: 'forwards' }); card.style.overflow = 'hidden'; a.onfinish = () => paint(); return; }
   // Chores are marked done only on their own page, where the instructions are, so Open goes there.
   if (b.dataset.see) return openChore(b.dataset.see);
   const t = D.tasks.find(x => x.id === b.dataset.undo); if (t) undo(t, b);
@@ -4754,7 +4942,7 @@ async function quickDone(t, b, mini) {
   b.disabled = true; b.classList.add('ing'); C.buzz(12);
   try {
     await C.api('task_done', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id, ...(mini ? { mini: true } : {}) }]) });
-    C.toast(mini ? 'Two-minute version done. The chain holds.' : showPts(t.group_id) ? `+${pts(t.points)}` : 'Done', mini ? 2200 : 1600);
+    if (mini || showPts(t.group_id)) C.toast(mini ? 'Two-minute version done. The chain holds.' : `+${pts(t.points)}`, mini ? 2200 : 1600);
     D.done.push({ task_id: t.id, period: period(t), player_id: me(), points: mini ? 0 : t.points, done_at: new Date().toISOString(), outside: false, mini: !!mini });
     paint(); document.querySelector(`[data-t="${t.id}"]`)?.classList.add('pop');
   } catch (err) { if (netErr(err)) return saveTick(t, b, mini); C.toast(doneErr(err, t), 2400); b.disabled = false; b.classList.remove('ing'); }
@@ -4802,9 +4990,9 @@ async function undo(t, b, p = period(t)) {
 // ---------- press and hold to reorder the untimed ones (whoever runs the group) ----------
 holdToMove($('fam'), {
   pick: e => holdPick(e, '.chore[data-drag]', 'button, a, input, textarea, .bx, .subs, .undo'),   // the tile's body, never its box or buttons
-  start: li => runs(gid) ? { ul: li.parentNode, before: [...li.parentNode.children].map(x => x.dataset.t).join(), items: () => [...li.parentNode.children] } : null,
+  start: li => runs(gid) ? { ul: li.parentNode, before: [...li.parentNode.children].map(x => x.dataset.t).join(), items: () => [...li.parentNode.querySelectorAll(':scope > [data-t]')] } : null,
   drop: async d => {
-    const ids = [...d.ul.children].map(x => x.dataset.t);
+    const ids = [...d.ul.children].filter(x => x.dataset.t).map(x => x.dataset.t);
     if (ids.join() === d.before) { if (d.later) paint(); return; }
     // the section's chores take their new order within the places they already hold in the group's order;
     // every other chore keeps its place, and the whole group is numbered afresh so nothing ties
@@ -4812,13 +5000,13 @@ holdToMove($('fam'), {
     all.map(t => { if (!ids.includes(t.id)) return t; const id = next.shift(); return D.tasks.find(x => x.id === id); })
       .forEach((t, i) => { if (t.sort !== i) { t.sort = i; ch.push(t); } });
     D.tasks.sort(byOrder); paint();
-    try { await Promise.all(ch.map(t => C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ sort: t.sort }) }))); C.toast('Order saved', 1200); }
+    try { await Promise.all(ch.map(t => C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ sort: t.sort }) }))); }
     catch { C.toast('Couldn’t save the order. Check your connection.', 2400); load(); }
   },
 });
 
 // ---------- a chore's own page ----------
-let cur = null, hist = null, chainP = null;   // chainP: the periods it was done in, the last 12 weeks
+let cur = null, hist = null, chainP = null, celeb = null;   // chainP: the periods it was done in, the last 12 weeks
 let _unused_chain;   // the chore showing, and its recent days: [{ period, player_id, points, done_at, notes }]
 async function openChore(id) {
   const t = D.tasks.find(x => x.id === id); if (!t) return;
@@ -4845,9 +5033,9 @@ function drawChore() {
   const noteLi = n => `<li><span class="av">${av(n.player_id, t.group_id)}</span><span class="nb"><span class="nh"><b>${esc(who(n.player_id, t.group_id))}</b> <small>${esc(when(n.created_at))}</small></span>${esc(n.body)}</span>${n.player_id === me() || admin() ? `<button class="rm" data-dn="${esc(n.id)}">Delete</button>` : ''}</li>`;
   const now = period(t), past = (hist || []).filter(h => h.period !== now);
   $('chH').textContent = t.name; $('chT').textContent = t.name;
-  $('chMore').hidden = !runs(t.group_id) || editing === t.id; chMenu(false);
+  $('chMore').hidden = !runs(t.group_id) || editing === t.id; $('chDone').hidden = editing !== t.id; chMenu(false);
   const P = showPts(t.group_id);
-  $('ch').innerHTML = (editing === t.id ? '' : `<p class="chmeta"><span>${P ? pts(t.points) + ' · ' : ''}${daysText(t.days)}${t.cue ? ', after ' + esc(t.cue) : ''}${t.opens ? ', ' + span(t) + (t.moved ? ` (moved ${dur(t.moved)} later today)` : '') : ''}${t.active ? '' : t.suggested_by ? ' · suggested, waiting for the organiser' : ' · switched off'}</span></p>`) + `
+  $('ch').innerHTML = (editing === t.id ? '<p class="chmeta edm">Changes save as you make them</p>' : `<p class="chmeta"><span>${P ? pts(t.points) + ' · ' : ''}${daysText(t.days)}${t.cue ? ', after ' + esc(t.cue) : ''}${t.opens ? ', ' + span(t) + (t.moved ? ` (moved ${dur(t.moved)} later today)` : '') : ''}${t.active ? '' : t.suggested_by ? ' · suggested, waiting for the organiser' : ' · switched off'}</span></p>`) + `
     ${editing === t.id || !t.launch || t.removed_at ? '' : `<p class="launchp">${launchA(t, 'btn alt sm', l => l.sc && !l.app ? `Run “${l.name}”` : `Open ${l.name}`)}</p>`}
     ${editing === t.id ? '' : chainHTML(t)}
     ${steps(t)}
@@ -4886,26 +5074,30 @@ function chainHTML(t) {
   for (let i = cells.length - 1; i >= 0; i--) { const c = cells[i]; if (c.k === 'on') run++; else if (c.k === 'off' || c.k === 'now') continue; else break; }
   const got = cells.filter(c => c.k === 'on').length, of = cells.filter(c => c.k !== 'off').length, unit = 'day';
   const lab = c => `${dayName(c.p)}: ${{ on: 'done', miss: 'missed', now: 'not done yet', off: 'not on' }[c.k]}`;
-  return `<div class="chain"><div class="cdots" role="img" aria-label="${got} of ${of} ${unit}s done in the last ${n} ${unit}s">${cells.map(c => `<i class="${c.k}${c.mini ? ' mini' : ''}" title="${esc(lab(c))}${c.mini ? ' (two-minute version)' : ''}"></i>`).join('')}</div>`
-    + `<p><b>${run ? `${run} ${unit}${run > 1 ? 's' : ''} in a row` : 'Start a chain today'}</b><span>${got} of ${of} in the last ${n} ${unit}s</span></p></div>`;
+  const cel = celeb === t.id; if (cel) celeb = null;
+  // v94: on Done, a ripple runs along the chain, oldest first, and lands in today's square
+  return `<div class="chain${cel ? ' cele' : ''}"><div class="cdots" role="img" aria-label="${got} of ${of} ${unit}s done in the last ${n} ${unit}s">${cells.map((c, i) => `<i class="${c.k}${c.mini ? ' mini' : ''}"${cel ? ` style="--d:${Math.round(i * 22)}ms"` : ''} title="${esc(lab(c))}${c.mini ? ' (two-minute version)' : ''}"></i>`).join('')}</div>`
+    + `<p><b>${run ? `${run} ${unit}${run > 1 ? 's' : ''} in a row` : 'Start a chain today'}</b><span>${of ? `Done ${got} of the last ${of} ${unit}${of > 1 ? 's' : ''}` : 'Nothing to count yet'}</span></p></div>`;
 }
 function steps(t) {   // the chore's details and standing instructions: everyone reads them; the admin edits them all here
   const txt = (t.instructions || '').trim();
-  if (runs(t.group_id) && editing === t.id) return `<div class="steps2 edit">
-    <label class="fld" for="chName">Name</label><input class="inp" id="chName" maxlength="60" value="${esc(t.name)}" autocomplete="off">
-    ${showPts(t.group_id) ? `<div class="erow"><span><label class="fld" for="chPts">Points</label><input class="pts" id="chPts" type="number" inputmode="numeric" min="1" max="1000" value="${t.points}"></span>
-      </div>` : ''}
-    <span class="fld">Days</span>${dayGrid(t.days)}
-    <label class="fld" for="chSteps">Instructions</label><textarea class="inp" id="chSteps" rows="4" maxlength="1000" placeholder="Steps or tips, e.g. 1 scoop of food with warm water. Check the water bowl.">${esc(txt)}</textarea>
-    <label class="fld" for="chCue">After <small>(optional: something you already do)</small></label><input class="inp" id="chCue" maxlength="66" value="${esc(t.cue || '')}" placeholder="e.g. morning coffee" autocomplete="off">
-    <label class="fld" for="chLaunch">Opens <small>(optional: a web or app link, or a Siri Shortcut’s name)</small></label><input class="inp" id="chLaunch" maxlength="500" value="${esc(t.launch ? (launchOf(t)?.sc && !launchOf(t)?.full ? launchOf(t).name : t.launch) : '')}" placeholder="e.g. an Audible link, or Play audiobook" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <label class="fld" for="chMini">Two-minute version <small>(optional: for days you’re short on time)</small></label><input class="inp" id="chMini" maxlength="60" value="${esc(t.mini || '')}" placeholder="e.g. Put on running shoes" autocomplete="off">
-    <span class="fld">Steps <small>(tap one to change it or give it a link; press and hold to move it. Steps save as you change them.)</small></span>${seHTML('chSted', seRows(t), t.id)}
+  if (runs(t.group_id) && editing === t.id) {
+    const F = (k, label, small = '') => `<label class="fld" for="ch${k}">${label}${small ? ` <small>${small}</small>` : ''}${SVD(k)}</label>`, E = k => `<p class="ferr" data-ferr="${k}" role="alert" hidden></p>`;
+    return `<div class="steps2 edit editin">
+    ${F('What', cap(w1(t.group_id)))}<input class="inp" id="chWhat" name="hz-what" maxlength="60" value="${esc(t.name)}" autocomplete="off" data-1p-ignore enterkeyhint="done">${E('What')}
+    ${showPts(t.group_id) ? `<div class="erow"><span>${F('Pts', 'Points')}<input class="pts" id="chPts" type="number" inputmode="numeric" min="1" max="1000" value="${t.points}">${E('Pts')}</span></div>` : ''}
+    <span class="fld">Days${SVD('Days')}</span>${dayGrid(t.days)}
+    ${F('Steps', 'Instructions')}<textarea class="inp" id="chSteps" rows="4" maxlength="1000" placeholder="Steps or tips, e.g. 1 scoop of food with warm water. Check the water bowl.">${esc(txt)}</textarea>
+    ${F('Cue', 'After', '(optional: something you already do)')}<input class="inp" id="chCue" maxlength="66" value="${esc(t.cue || '')}" placeholder="e.g. morning coffee" autocomplete="off">
+    ${F('Launch', 'Opens', '(optional: a web or app link, or a Siri Shortcut’s name)')}<input class="inp" id="chLaunch" maxlength="500" value="${esc(t.launch ? (launchOf(t)?.sc && !launchOf(t)?.full ? launchOf(t).name : t.launch) : '')}" placeholder="e.g. an Audible link, or Play audiobook" autocomplete="off" autocapitalize="off" spellcheck="false">${E('Launch')}
+    ${F('Mini', 'Two-minute version', '(optional: for days you’re short on time)')}<input class="inp" id="chMini" maxlength="60" value="${esc(t.mini || '')}" placeholder="e.g. Put on running shoes" autocomplete="off">
+    <span class="fld">Steps <small>(tap one to change it or give it a link; press and hold to move it)</small>${SVD('steps')}</span>${seHTML('chSted', seRows(t), t.id)}
     <p class="fine">Each can be ticked off on its own. The ${w1(t.group_id)} can still be ticked without them all.</p>
-    ${winFields('ch', { opens: t.o0, closes: t.c0 })}
-    <label class="fld" for="chLinks">Links</label><textarea class="inp" id="chLinks" rows="3" placeholder="One per line: a label, then the web address, e.g. Vet booking https://…">${esc(linksText(t))}</textarea>
-    <p class="fine">Changing the points only affects it from now on; points already earned stay as they were.</p>
-    <div class="acts">${own(t.group_id) ? `<button class="rm" data-steps="remove">Remove</button>` : ''}<button class="btn alt sm" data-steps="cancel">Cancel</button><button class="btn sm" data-steps="save">Save</button></div></div>`;
+    ${winFields('ch', { opens: t.o0, closes: t.c0 }).replace('<span class="fld">Only between (optional, UK time)</span>', `<span class="fld">Only between <small>(optional, UK time)</small>${SVD('win')}</span>`)}
+    ${F('Links', 'Links')}<textarea class="inp" id="chLinks" rows="3" placeholder="One per line: a label, then the web address, e.g. Vet booking https://…">${esc(linksText(t))}</textarea>${E('Links')}
+    ${showPts(t.group_id) ? '<p class="fine">Changing the points only affects it from now on; points already earned stay as they were.</p>' : ''}
+    ${own(t.group_id) ? `<div class="stdel"><button class="rm" data-steps="remove">Remove ${esc(w1(t.group_id))}</button></div>` : ''}</div>`;
+  }
   const ls = (t.links || []).filter(l => /^https?:\/\//i.test(l.url));
   return (txt ? `<div class="steps2"><p class="stx">${esc(txt)}</p></div>` : '')
     + (ls.length ? `<ul class="links">${ls.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${LINK}<span><b>${esc(l.label || host(l.url))}</b>${l.label ? `<small>${esc(host(l.url))}</small>` : ''}</span></a></li>`).join('')}</ul>` : '');
@@ -4959,6 +5151,56 @@ function winHint(id, loud) {
 }
 document.addEventListener('input', e => { const m = (e.target.id || '').match(/^(.*)(Opens|Closes)$/); if (m) winHint(m[1]); });
 let editing = null;
+// ---------- editing a habit (v94): a mode of its own page, and every change saves as it's made ----------
+// The page's words turn into fields where they are; the Today card, notes and history step aside; ••• becomes Done.
+// Each field saves half a second after typing stops (days at once), and a small tick by its label says so. A field
+// that isn't right yet says why underneath and waits. Done, Back and closing the page save anything still waiting.
+const ED = {};   // waiting saves: key -> { t, timer }
+const EDK = { What: 'chWhat', Pts: 'chPts', Steps: 'chSteps', Cue: 'chCue', Launch: 'chLaunch', Mini: 'chMini', Links: 'chLinks' };
+async function editMode(on) {
+  const t = D?.tasks.find(x => x.id === cur); if (!t) return;
+  const box = $('ch'), out = box.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(6px)' }], { duration: 140, easing: 'ease-in', fill: 'forwards' });
+  if (!on) await flushEdits();
+  await new Promise(r => { out.onfinish = r; out.oncancel = r; });
+  editing = on ? t.id : null; SE = null; drawChore(); out.cancel();
+  box.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: DUR('smooth'), easing: SPR('smooth') });
+  if (on) $('dChore').querySelector('.dc').scrollTo({ top: 0, behavior: 'smooth' }); else load();
+}
+function editSoon(k, ms = 500) {
+  const t = D?.tasks.find(x => x.id === editing); if (!t) return;
+  clearTimeout(ED[k]?.timer); ED[k] = { t, timer: setTimeout(() => editSave(k), ms) };
+}
+function flushEdits() { return Promise.all(Object.keys(ED).map(k => { clearTimeout(ED[k].timer); return editSave(k); })); }
+const ferr = (k, m) => { const e = document.querySelector(`[data-ferr="${k}"]`); if (e) { e.textContent = m || ''; e.hidden = !m; } return !m; };
+async function editSave(k) {
+  const w = ED[k]; delete ED[k]; if (!w) return; const t = w.t, v = id => $(id)?.value ?? '';
+  let ch = null;
+  if (k === 'What') { const n = v('chWhat').trim().replace(/\s+/g, ' '); if (!ferr(k, n ? '' : 'It needs a name.')) return; ch = { name: n }; }
+  else if (k === 'Pts') { const n = Math.round(+v('chPts')); if (!ferr(k, n >= 1 && n <= 1000 ? '' : 'Points go from 1 to 1000.')) return; ch = { points: n }; }
+  else if (k === 'Steps') ch = { instructions: v('chSteps').trim() || null };
+  else if (k === 'Cue') ch = { cue: readCue(v('chCue')) };
+  else if (k === 'Mini') ch = { mini: readMini(v('chMini')) };
+  else if (k === 'Launch') { const La = readLaunch(v('chLaunch')); if (!ferr(k, La.bad ? `That link: ${La.bad}. Use a web link (https://…), an app link (like audible://…) or a Shortcut’s name.` : '')) return; ch = { launch: La.v }; }
+  else if (k === 'Links') { const L = parseLinks(v('chLinks')); if (!ferr(k, L.bad ? `That doesn’t look right: ${L.bad}` : '')) return; ch = { links: L.links }; }
+  else if (k === 'Days') { const box = $('ch').querySelector('.dgrid'); if (!box) return; ch = { days: readDays(box) }; }
+  else if (k === 'win') { const o = v('chOpens'), c = v('chCloses');
+    if ((!o) !== (!c) || (o && o === c)) return;   // the hint under the times says what's missing; it saves once it's whole
+    ch = { opens: o || null, closes: c || null }; }
+  if (!ch) return;
+  const same = Object.keys(ch).every(x => JSON.stringify(x === 'opens' ? hm(t.o0) || null : x === 'closes' ? hm(t.c0) || null : t[x] ?? null) === JSON.stringify(ch[x] ?? null));
+  if (same) return;
+  try { await patchTask(t, ch); } catch { return C.toast('Couldn’t save that. Check your connection.', 2400); }
+  Object.assign(t, ch); if ('opens' in ch) { t.o0 = ch.opens; t.c0 = ch.closes; t.moved = 0; }
+  if (k === 'What') { $('chH').textContent = $('chT').textContent = t.name; }
+  savedTick(k); paint(); saveCopy();
+}
+$('ch').addEventListener('input', e => {
+  if (!editing) return; const id = e.target.id;
+  const k = Object.keys(EDK).find(x => EDK[x] === id) || (id === 'chOpens' || id === 'chCloses' ? 'win' : null);
+  if (k) editSoon(k, k === 'win' ? 300 : 500);
+});
+$('ch').addEventListener('keydown', e => { if (editing && e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); e.target.blur(); } });
+$('chDone').onclick = () => editMode(false);
 function turnHTML(t, d, member) {
   if (solo(t.group_id)) return '';   // on your own, everything's yours
   const o = ownerOf(t), op = o && D.players[o.id], mine = o?.id === me();
@@ -5005,7 +5247,7 @@ $('chMenu').onclick = async e => {
     try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ active: on }) }); }
     catch { return C.toast('Couldn’t change it. Check your connection.', 2400); }
     t.active = on; C.toast(on ? `${t.name} is back on` : `Paused ${t.name}`, 1800); drawChore(); return load(); }
-  if (!e.target.closest('[data-chedit]')) return; chMenu(false); editing = cur; drawChore(); $('dChore').querySelector('.dc').scrollTop = 0; $('chName')?.focus(); };
+  if (!e.target.closest('[data-chedit]')) return; chMenu(false); editMode(true); };
 $('dChore').addEventListener('pointerdown', e => { if (!$('chMenu').hidden && !e.target.closest('#chMenu,#chMore')) chMenu(false); });
 $('ch').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -5013,29 +5255,10 @@ $('ch').onclick = async e => {
   if (b.dataset.undo2) return undo(t, b, b.dataset.undo2);
   if (b.dataset.sub) return tickStep(t, subs(t)[+b.dataset.si], b);
   if (seClick(b)) return;
-  if (b.dataset.seaddp) return stepOpen({ page: t.id }, -1);
-  if (b.dataset.steps === 'edit') { editing = t.id; drawChore(); $('chName')?.focus(); return; }
-  if (b.dataset.day) return toggleDay(b);
-  if (b.dataset.steps === 'cancel') { editing = null; SE = null; return drawChore(); }
-  if (b.dataset.steps === 'remove') {   // your own group's: off the list for good (two taps)
-    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap again to remove'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Remove'; }, 4000); return; }
-    b.disabled = true;
-    try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ removed_at: new Date().toISOString(), active: false }) }); C.toast(`Removed ${t.name}`, 1800); editing = null; $('dChore').close(); }
-    catch { C.toast('Couldn’t remove it. Check your connection.', 2400); b.disabled = false; return; }
-    return load(); }
-  if (b.dataset.steps === 'save') {
-    const name = $('chName').value.trim(), points = $('chPts') ? Math.round(+$('chPts').value) : t.points, instructions = $('chSteps').value.trim() || null;
-    const every = 'day', days = readDays($('ch').querySelector('.dgrid'));
-    if (!name) return $('chName').focus(); if (!(points >= 1 && points <= 1000)) return $('chPts').focus();
-    const w = readWin('ch'); if (!w) return;
-    const L = parseLinks($('chLinks').value); if (L.bad) { C.toast(`That link doesn’t look right: ${L.bad}`, 3000); return $('chLinks').focus(); }
-    const La = readLaunch($('chLaunch').value); if (La.bad) { C.toast(`What it opens: ${La.bad}.`, 3000); return $('chLaunch').focus(); }
-    const ch = { name, points, every, days, instructions, ...w, links: L.links, ...seRead('chSted'), cue: readCue($('chCue').value), mini: readMini($('chMini').value), launch: La.v };
-    b.disabled = true;
-    try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(ch) });
-      Object.assign(t, ch); editing = null; SE = null; C.toast('Saved', 1400); }
-    catch { C.toast('Couldn’t save them. Check your connection.', 2400); b.disabled = false; return; }
-    await load(); return openChore(t.id); }
+  if (b.dataset.seaddp) return stepOpen({ page: t.id }, -1, b);
+  if (b.dataset.steps === 'edit') return editMode(true);
+  if (b.dataset.day) { toggleDay(b); return editing === t.id && editSoon('Days', 0); }
+  if (b.dataset.steps === 'remove') { await flushEdits(); editing = null; SE = null; $('dChore').close(); return removeTask(t); }
   if (b.dataset.take) { b.disabled = true;
     try { await C.api('task_claims', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id }]) }); C.toast(`It’s yours ${turn(t)}. Nobody else can take its points.`, 2600); }
     catch { C.toast('Someone got there first', 2200); }
@@ -5050,7 +5273,8 @@ $('ch').onclick = async e => {
     await load(); return openChore(t.id); }
   if (b.dataset.claim2) { if (!navigator.onLine || stale) return saveTick(t, b); b.disabled = true;
     try { await C.api('task_done', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id }]) });
-      C.toast(!showPts(t.group_id) ? 'Done' : inWin(t) ? `+${pts(t.points)}` : `Done. Outside its time (${span(t)}), so no points.`, inWin(t) ? 1800 : 3000); }
+      celeb = t.id; C.buzz(25);
+      if (showPts(t.group_id)) C.toast(inWin(t) ? `+${pts(t.points)}` : `Done. Outside its time (${span(t)}), so no points.`, inWin(t) ? 1800 : 3000); }
     catch (err) { if (netErr(err)) return saveTick(t, b); C.toast(doneErr(err, t), 2400); }
     await load(); return openChore(t.id); }
   if (b.id === 'chAdd') { const body = $('chNote').value.trim(), d = doneOf(t); if (!body) return $('chNote').focus(); if (!d) return;
@@ -5074,41 +5298,56 @@ async function setActive(t, on, undo) {
   if (on) C.toast(`${t.name} is back on`, 1800);
   else C.toast(`Paused ${t.name}`, 4500, undo && { label: 'Undo', fn: () => setActive(t, true) });
 }
+// Remove, from a swipe (a tap on Remove or a long swipe): the row folds away and a message offers Undo
+async function removeTask(t, li) {
+  const was = t.active;
+  if (li) await swGone(li);
+  try { await patchTask(t, { removed_at: new Date().toISOString(), active: false }); } catch { paint(); return C.toast('Couldn’t remove it. Check your connection.', 2400); }
+  t.removed_at = new Date().toISOString(); t.active = false; paint(); saveCopy();
+  C.toast(`Removed ${t.name}`, 5000, { label: 'Undo', fn: async () => {
+    try { await patchTask(t, { removed_at: null, active: was }); } catch { return C.toast('Couldn’t bring it back. Check your connection.', 2400); }
+    t.removed_at = null; t.active = was; paint(); saveCopy(); load(); } });
+  load();
+}
 swipeRows($('fam'), {
   pick: e => e.target.closest('.subs li') ? null : e.target.closest('li.chore'),
   acts: li => { const t = D?.tasks.find(x => x.id === li.dataset.t);
     return t && runs(t.group_id) && !t.removed_at && !(t.suggested_by && !t.active) ? [['edit', 'Edit'], ['pause', t.active ? 'Pause' : 'Switch on', 'sp', t.active ? 'pause' : 'on'], ['rm', 'Remove', 'srm']] : null; },
-  async act(li, k, b) {
+  async act(li, k) {
     const t = D.tasks.find(x => x.id === li.dataset.t); if (!t) return swClose();
-    if (k === 'edit') { swClose(true); await openChore(t.id); if (cur !== t.id) return; editing = t.id; SE = null; drawChore(); $('chName')?.focus(); return; }
+    if (k === 'edit') { swClose(); await openChore(t.id); if (cur !== t.id) return; editMode(true); return; }
     if (k === 'pause') { swClose(); return setActive(t, !t.active, true); }
-    if (!swSure(b)) return;
-    swClose();
-    try { await patchTask(t, { removed_at: new Date().toISOString(), active: false }); } catch { return C.toast('Couldn’t remove it. Check your connection.', 2400); }
-    t.removed_at = new Date().toISOString(); t.active = false; C.toast(`Removed ${t.name}`, 1800); paint(); saveCopy(); load();
+    return removeTask(t, li);
   },
 });
+// a step removed (swipe, or its sheet): gone at once, with Undo; rows is the list without it, back the list with it
+async function stepGone(t, back, rows, li) {
+  if (li) await swGone(li);
+  if (!await stepsPut(t, rows)) return;
+  C.toast('Step removed', 5000, { label: 'Undo', fn: () => stepsPut(t, back) });
+}
 const stepT = li => D?.tasks.find(x => x.id === (li.closest('.chore')?.dataset.t || cur));
 const stepSwipe = {
   pick: e => e.target.closest('.subs li'),
   acts: li => { const t = stepT(li); return t && runs(t.group_id) && !t.removed_at && editing !== t.id ? [['edit', 'Edit'], ['rm', 'Remove', 'srm']] : null; },
-  act(li, k, b) {
+  act(li, k) {
     const t = stepT(li), i = +li.dataset.s; if (!t) return swClose();
-    if (k === 'edit') { swClose(true); return stepOpen({ page: t.id }, i); }
-    if (!swSure(b)) return;
-    swClose(true); const rows = seRows(t); rows.splice(i, 1); stepsPut(t, rows, 'Step removed');
+    if (k === 'edit') { swClose(); return stepOpen({ page: t.id }, i, li); }
+    const back = seRows(t), rows = seRows(t); rows.splice(i, 1); stepGone(t, back, rows, li);
   },
 };
 swipeRows($('fam'), stepSwipe); swipeRows($('ch'), stepSwipe);
 const edSwipe = {   // the steps list in Edit and the + sheet
   pick: e => SE && e.target.closest('.stl li'),
   acts: () => SE ? [['edit', 'Edit'], ['rm', 'Remove', 'srm']] : null,
-  act(li, k, b) {
+  async act(li, k) {
     const i = +li.dataset.se; if (!SE) return swClose();
-    if (k === 'edit') { swClose(true); return stepOpen({ editor: SE.id }, i); }
-    if (!swSure(b)) return;
-    swClose(true); SE.rows.splice(i, 1); seDraw();
-    if (SE.id === 'chSted' && D.tasks.some(x => x.id === SE.key)) seCommit('Step removed');
+    if (k === 'edit') { swClose(); return stepOpen({ editor: SE.id }, i, li); }
+    const back = SE.rows.map(r => ({ ...r })), ed = SE;
+    await swGone(li); if (SE !== ed) return;
+    SE.rows.splice(i, 1); seDraw();
+    const undo = () => { if (SE !== ed) return; SE.rows = back; seDraw(); if (seLive()) seCommit(); };
+    if (seLive()) seCommit(); C.toast('Step removed', 5000, { label: 'Undo', fn: undo });
   },
 };
 swipeRows($('ch'), edSwipe); swipeRows($('ad'), edSwipe);
@@ -5116,18 +5355,18 @@ holdToMove($('ch'), {
   pick: e => { const li = holdPick(e, '.subs.pg li[data-drag]', 'i, a'); if (!li) return null;   // not on its tick square (under the haptic label, so by position)
     const r = li.querySelector('.sub i')?.getBoundingClientRect(), on = r && e.clientX >= r.left - 6 && e.clientX <= r.right + 6 && e.clientY >= r.top - 6 && e.clientY <= r.bottom + 6;
     return on ? null : li; },
-  start: li => ({ ul: li.parentNode, before: [...li.parentNode.children].map(x => x.dataset.s).join(), items: () => [...li.parentNode.children] }),
+  start: li => ({ ul: li.parentNode, before: [...li.parentNode.children].map(x => x.dataset.s).join(), items: () => [...li.parentNode.querySelectorAll(':scope > [data-s]')] }),
   drop: async d => {
     const t = D.tasks.find(x => x.id === cur); if (!t) return;
-    const idx = [...d.ul.children].map(x => x.dataset.s); if (idx.join() === d.before) return;
+    const idx = [...d.ul.children].filter(x => x.dataset.s).map(x => x.dataset.s); if (idx.join() === d.before) return;
     const old = subs(t), oldL = t.step_links || null, next = idx.map(i => old[+i]), nextL = oldL && idx.map(i => oldL[+i] || null);
     t.subtasks = next; t.step_links = nextL; drawChore(); paint();
-    try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ subtasks: next, step_links: nextL }) }); C.toast('Order saved', 1200); saveCopy(); }
+    try { await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ subtasks: next, step_links: nextL }) }); saveCopy(); }
     catch { t.subtasks = old; t.step_links = oldL; C.toast('Couldn’t save the order. Check your connection.', 2400); drawChore(); paint(); }
   },
 });
 $('dChore').addEventListener('close', () => { if ($('dManage').open && mg) drawManage(); });
-$('dChore').addEventListener('close', () => { cur = null; hist = null; editing = null; if ($('dStep').open) $('dStep').close(); if (SE?.id === 'chSted') SE = null; try { if (history.state?.chore) history.back(); } catch {} });
+$('dChore').addEventListener('close', () => { flushEdits().then(() => load()); cur = null; hist = null; editing = null; if ($('dStep').open) $('dStep').close(); if (SE?.id === 'chSted') SE = null; try { if (history.state?.chore) history.back(); } catch {} });
 addEventListener('popstate', () => { if ($('dChore').open) $('dChore').close(); });
 
 // ---------- the admin's screen ----------
@@ -5269,7 +5508,7 @@ function openAdd() {
   const owns = D.groups.filter(g => own(g.id)), shared = D.groups.filter(g => !g.owner && inGroup(g.id));
   const opts = [...owns.map(g => [g.id, g.name]), ...(owns.length ? [] : [['new', 'Just me (a new group of your own)']]), ...shared.map(g => [g.id, g.name + (runs(g.id) ? '' : ' (suggest)')])];
   const pick = view === 'group' && opts.some(o => o[0] === gid) ? gid : opts[0][0];
-  $('ad').innerHTML = `<label class="fld" for="adName">What</label><input class="inp" id="adName" maxlength="60" placeholder="e.g. Read 10 pages" autocomplete="off">
+  $('ad').innerHTML = `<label class="fld" for="adWhat">What</label><input class="inp" id="adWhat" name="hz-what" maxlength="60" placeholder="e.g. Read 10 pages" autocomplete="off" data-1p-ignore>
     <label class="fld" for="adIn">Where</label><select class="inp" id="adIn">${opts.map(([v, l]) => `<option value="${esc(v)}"${v === pick ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
     <label class="fld" for="adCue">After <small>(optional: something you already do)</small></label><input class="inp" id="adCue" maxlength="66" placeholder="e.g. morning coffee" autocomplete="off">
     <label class="fld" for="adLaunch">Opens <small>(optional: a web or app link, or a Siri Shortcut’s name)</small></label><input class="inp" id="adLaunch" maxlength="500" placeholder="e.g. an Audible link, or Play audiobook" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -5279,7 +5518,7 @@ function openAdd() {
     ${winFields('ad')}
     <p class="fine" id="adWhy"></p>
     <div class="acts"><button class="btn sm" id="adGo">Add</button></div>`;
-  addWhy(); C.show($('dAdd')); setTimeout(() => $('adName')?.focus(), 60);
+  addWhy(); C.show($('dAdd')); setTimeout(() => $('adWhat')?.focus(), 60);
 }
 function addWhy() {
   const v = $('adIn').value, sug = v !== 'new' && !runs(v);
@@ -5288,7 +5527,7 @@ function addWhy() {
     : sug ? `${grp(v)?.name} is run by its organiser. They’ll see your suggestion and can add it.` : 'It goes straight onto the group’s list.';
 }
 async function addGo(b) {
-  const name = $('adName').value.trim(); if (!name) return $('adName').focus();
+  const name = $('adWhat').value.trim(); if (!name) return $('adWhat').focus();
   const w = readWin('ad'); if (!w) return;
   const days = readDays($('ad').querySelector('.dgrid'));
   const La = readLaunch($('adLaunch').value); if (La.bad) { C.toast(`What it opens: ${La.bad}.`, 3000); return $('adLaunch').focus(); }
@@ -5309,7 +5548,7 @@ $('bAdd').onclick = () => D && openAdd();
 $('ad').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (seClick(b)) return; if (b.dataset.day) return toggleDay(b); if (b.id === 'adGo') return addGo(b); };
 holdToMove($('ad'), seHold);
 $('ad').onchange = e => { if (e.target.id === 'adIn') addWhy(); };
-$('ad').onkeydown = e => { if (e.target.id === 'adName' && e.key === 'Enter') { e.preventDefault(); $('adGo').click(); } };
+$('ad').onkeydown = e => { if (e.target.id === 'adWhat' && e.key === 'Enter') { e.preventDefault(); $('adGo').click(); } };
 // your own group's settings: its name, what it calls them, or delete it. Its tasks are edited on their own pages.
 function openOwn() { C.show($('dOwn')); drawOwn(); }
 function drawOwn() {
@@ -5354,7 +5593,10 @@ function sizeReport() {
   e.remove(); C.toast(txt, 15000); console.log(txt);
 }
 C.start({ paintSub, settingsOpen: drawSet, onManage: () => D && openManage(), manageSub: () => manageSub(), render: () => paint(), boot() { lastDay = ukDay(); gid = fst().g || null; const m = location.hash.match(/^#g=([0-9a-f-]{36})$/i); if (m) { view = 'group'; gid = m[1]; } if (location.hash === '#manage') { wantManage = true; history.replaceState(null, '', location.pathname); setTimeout(() => { if (wantManage && admin() && D) { wantManage = false; openManage(); } }, 3000); }
-  if (location.hash === '#size') { history.replaceState(null, '', location.pathname); setTimeout(sizeReport, 1500); } if (/^#join/i.test(location.hash)) return route(); paint(); setTimeout(load, 300); setTimeout(() => D && paint(), 2600); setTimeout(checkPush, 1200); } });   // 2.6s: after Core has checked for admin
+  if (location.hash === '#size') { history.replaceState(null, '', location.pathname); setTimeout(sizeReport, 1500); } if (/^#join/i.test(location.hash)) return route();
+  // v94: the last copy on this phone shows at once, so the page arrives whole; the fresh one replaces it moments later
+  if (!D) try { const c = JSON.parse(localStorage.getItem(CK())); if (c?.D && ukDayOf(new Date(c.at).toISOString()) === ukDay()) { D = c.D; lastLoad = c.at; applyQueue(); } } catch {}
+  paint(); setTimeout(load, D ? 60 : 300); setTimeout(() => D && paint(), 2600); setTimeout(checkPush, 1200); } });   // 2.6s: after Core has checked for admin
 }</script>
 </body>
 </html>

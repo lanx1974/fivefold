@@ -1,7 +1,7 @@
 /* the hub: today's games, one card each, in each game's colour */
 .prog .bars{display:flex;gap:4px}
 .prog .bars i{width:22px;height:4px;border-radius:2px;background:var(--line)}
-main.hub{flex:1;overflow:auto;display:grid;place-items:center;align-content:center;padding:16px}
+main.hub{flex:1;overflow:auto;display:grid;justify-items:center;align-content:start;padding:20px 16px 16px}   /* v94: the cards sit under the date, not floating mid-screen */
 .cards{width:100%;max-width:440px;display:grid;gap:10px}
 .card{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:var(--card);color:inherit;text-decoration:none;
  box-shadow:0 1px 2px rgb(0 0 0/.04),0 0 0 1px light-dark(rgb(0 0 0/.03),transparent);transition:transform .15s}
@@ -43,3 +43,13 @@ a.card:active{transform:scale(.98)}
 .lbbtn{height:44px;padding:0 18px 0 14px;border-radius:14px;display:inline-flex;align-items:center;gap:8px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);font:inherit;font-size:15px;font-weight:600;border:0;cursor:pointer}
 .lbbtn:active{transform:scale(.97)}
 .lbbtn svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* v94: parts that travel between screens. Front page to Puzzles: the tile's title becomes the page title and its
+   dots stretch into the progress strip. Front page to Today: the tile's title becomes Today's title. */
+body.vfront #tPuzzles .nm{view-transition-name:pzt}
+body.vfront #tPuzzles .dots{view-transition-name:pzdots}
+body.vgames #hubT{view-transition-name:pzt}
+body.vgames #prog .bars{view-transition-name:pzdots}
+#tGroups .nm{view-transition-name:today-t}
+#tGroups{view-transition-name:today-card}
+::view-transition-group(pzt),::view-transition-group(today-t){animation-timing-function:var(--spr-smooth)}

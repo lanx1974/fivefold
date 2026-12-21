@@ -45,12 +45,17 @@ main.fam{flex:1;overflow:auto;padding:4px 16px 24px;-webkit-overflow-scrolling:t
 .chore:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 [data-drag],[data-drag] .nowg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* holding: the tile settles a little, then lifts out of the list when it can move */
-[data-drag]{transition:transform .18s ease,box-shadow .18s ease}
+[data-drag]{transition:box-shadow .18s ease}
 .chore.press,.subs li.press,.gsec.press>.nowg{transform:scale(.985)}
-.lift{position:relative;z-index:3;cursor:grabbing;transition:box-shadow .18s ease;box-shadow:0 12px 30px rgb(0 0 0/.22);animation:liftin .22s ease-out}
+.lift{position:relative;z-index:3;cursor:grabbing;background:var(--card);transition:box-shadow .18s ease;box-shadow:0 12px 30px rgb(0 0 0/.22);animation:liftin .22s ease-out}
 @keyframes liftin{from{box-shadow:0 0 0 rgb(0 0 0/0)}}
 html.moving,html.moving *{cursor:grabbing}
-html.moving .chore:not(.lift),html.moving .subs li:not(.lift),html.moving .gsec:not(.lift){transition:transform .15s ease}
+/* v94: the others slide apart on a spring (from script); the gap left behind is a dimmed slot */
+.dbox{position:relative}
+.dph{position:absolute;z-index:0;border-radius:12px;background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 10%,transparent);pointer-events:none;
+ transition:top var(--dur-snappy) var(--spr-snappy),height var(--dur-snappy) var(--spr-snappy),opacity .2s;animation:phin .2s ease-out}
+.dph.out{opacity:0}
+@keyframes phin{from{opacity:0}}
 .nn{display:inline-flex;align-items:center;gap:2px;vertical-align:-2px;margin-left:4px;color:var(--a-tasks);font-weight:600}
 .ni{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .undo.sure,.undo2.sure{background:#c9372c;color:var(--on);text-decoration:none;border-radius:16px;padding:6px 10px}
@@ -290,12 +295,16 @@ body:has(.ffoot:not([hidden])){padding-bottom:0}
 /* the list runs to the bottom edge, under the home bar: no empty strip below it. Its own padding lets the last
    row scroll up clear of the + button and the home bar. */
 body:has(main.fam){padding-bottom:0}
-main.fam{padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
+/* v94: no extra room at the foot. The list fades out under the + button instead, so the button floats above it */
+main.fam{padding-bottom:calc(env(safe-area-inset-bottom) + 28px);
+ -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 120px),rgb(0 0 0/.35) calc(100% - 40px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 120px),rgb(0 0 0/.35) calc(100% - 40px),transparent)}
 .fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,calc(env(safe-area-inset-bottom) + 8px));z-index:5;width:56px;height:56px;border-radius:50%;
  background:var(--a-tasks);display:grid;place-items:center;box-shadow:0 6px 18px rgb(0 0 0/.18)}
 .fab[hidden]{display:none}
 .fab svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
-.fab:active{transform:scale(.94)}
+.fab{transition:transform var(--dur-play) var(--spr-play),box-shadow .3s;box-shadow:0 10px 28px rgb(0 0 0/.28),0 2px 6px rgb(0 0 0/.18)}
+.fab:active{transform:scale(.92);transition-duration:var(--dur-snappy)}
+.fab.tuck{transform:scale(.78) translateY(8px)}
 #ad .acts{display:flex;justify-content:flex-end;margin-top:8px}
 #ad select.inp{height:48px;font-size:16px;appearance:auto}
 .nowl .lateb{flex:none;min-height:0;padding:2px 0 2px 10px;font-size:13px;font-weight:600;color:var(--soft);background:var(--bg)}
@@ -412,7 +421,7 @@ dialog.win h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.4px}
 .sted{margin:2px 0 6px}
 .stl{list-style:none;margin:0 0 8px;padding:0;border-radius:14px;background:var(--card);overflow:hidden}
 .stl li+li{border-top:1px solid var(--rule)}
-.stl li.lift{border-radius:12px}
+.stl li.lift{border-radius:12px;background:var(--card);box-shadow:0 0 0 6px var(--card),0 12px 28px 4px rgb(0 0 0/.24)}
 .ste{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 12px;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ste .stn{width:22px;height:22px;flex:none;border-radius:11px;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--a-tasks);background:var(--t-tasks)}
 .ste .stt{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -424,25 +433,31 @@ dialog.win h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.4px}
 .subs li{display:flex;align-items:center;gap:6px}.subs li .sub{flex:1;min-width:0}
 .subs .launchb.sl{flex:none}
 .fine.err{color:#c9372c;font-weight:500}
-/* swipe left on a tile or a step (v91, v92): the row is a solid strip with a line above and below, running to the
-   screen's left edge, and slides as one piece; its actions are joined to its right side and stop in line with the
-   page's right edge (the ••• button, the cards). Past the full width they stretch, as the row drags heavily. */
+/* swipe left on a tile or a step (v91, reworked v94): the row is a solid strip with a line above and below and
+   slides as one piece, clipped at its own left edge so it never runs into the page's margin. Its actions are icons
+   joined to its right side; open, the last one ends flush with the screen's edge. They share whatever's uncovered,
+   each icon growing in as it shows. A long swipe stretches Remove across the row. */
 main.fam,.dc{overflow-x:hidden}
 .chore,.subs li,.stl li{touch-action:pan-y}
-.swo{position:relative;z-index:2;transition:transform .34s cubic-bezier(.2,.9,.25,1)}
+.swo{position:relative;z-index:2;transition:transform var(--dur-snappy) var(--spr-snappy),clip-path var(--dur-snappy) var(--spr-snappy)}
 .swo.swd{transition:none}
 .swo::before{content:'';position:absolute;z-index:-1;top:0;bottom:0;right:0;left:calc(-1 * var(--swx,16px));background:var(--bg);box-shadow:inset 0 1px 0 var(--rule),inset 0 -1px 0 var(--rule)}
 .stl .swo::before{left:0;background:var(--card)}
 .dc{--swx:24px}dialog.sheet .dc{--swx:20px}
-.swa{position:absolute;top:0;bottom:0;left:100%;display:flex;border-radius:0 12px 12px 0;overflow:hidden;transition:width .34s cubic-bezier(.2,.9,.25,1)}
+.swa{position:absolute;top:0;bottom:0;left:100%;width:0;display:flex;overflow:hidden;transition:width var(--dur-snappy) var(--spr-snappy)}
 .swd .swa{transition:none}
-.swa button{flex:1 0 auto;min-width:72px;padding:0 8px;border:0;font:inherit;font-size:13px;font-weight:600;color:#fff;background:#8a8a8e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
-.swa svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.swa button{flex:1 1 0;min-width:0;padding:0;border:0;color:#fff;background:#8a8a8e;display:grid;place-items:center;cursor:pointer;
+ transition:flex-grow var(--dur-snappy) var(--spr-snappy),background-color .2s}
+.swa svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+ opacity:var(--swf,1);transform:scale(calc(.8 + .2 * var(--swf,1)))}
 .swa [data-swk=pause] svg{fill:currentColor;stroke:none}
 .swa .sp{background:#c98a00}.swa .srm{background:#c9372c}
-.swa .srm.sure{background:#9e1f15}
-.subs .swa button,.stl .swa button{min-width:64px;font-size:12px;flex-direction:row;gap:5px}
-.subs .swa svg,.stl .swa svg{width:16px;height:16px}
+/* the long swipe: Remove takes the whole strip, its icon riding at the row's edge */
+.swa.full button:not(.srm){flex-grow:0}
+.swa.full .srm{flex-grow:1;place-items:center start;padding-left:22px}
+.subs .swa svg,.stl .swa svg{width:19px;height:19px}
+/* the row's own pills and counts fade out of the way as it moves */
+.swo :is(.launchb,.minib,.stepsb,.stepsn,.sto,.undo){opacity:calc(1 - var(--swf,0) * 1.4)}
 @media (min-width:600px){dialog.full .dc{--swx:28px}}
 /* Today: the groups you run with paused habits, a quiet way back to them */
 .pzl{display:flex;align-items:center;justify-content:center;gap:6px;margin:18px 0 4px;font-size:13px;color:var(--soft)}
@@ -451,3 +466,57 @@ main.fam,.dc{overflow-x:hidden}
 .subs.inl .swo::before{left:-8px}
 .sub,.minib,.claim,.minic,.swa button{position:relative}
 .tlr .go.bx .hap{inset:-11px}   /* the tick box's finger-sized target */
+
+/* ---------- v94 ---------- */
+/* the first moment: the page's shape, quietly breathing, until the first copy arrives */
+.skel{display:grid;gap:18px;padding:22px 0 0 76px}
+.skel i{display:block;height:34px;border-radius:10px;background:var(--key);animation:breathe 1.4s ease-in-out infinite}
+.skel i:nth-child(2n){width:72%}.skel i:nth-child(3n){width:84%}
+@keyframes breathe{50%{opacity:.45}}
+/* now, quietly, in every section after the first (By group): no time, a softer line */
+.nowl.quiet .tm{visibility:hidden}
+.nowl.quiet i{opacity:.4}
+/* yesterday: no day name beside it; put away for the day with × */
+.yday{position:relative}
+.ydx{flex:none;width:36px;height:36px;margin:-6px -6px 0 4px;border-radius:18px;display:grid;place-items:center;color:var(--soft)}
+.ydx svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.ydcard{display:flex;align-items:flex-start;gap:8px;margin:4px 0 10px;padding:12px 10px 12px 16px;border-radius:16px;background:var(--t-tasks);animation:pop2 var(--dur-smooth) var(--spr-smooth)}
+.ydcard .ct{flex:1;min-width:0}.ydcard b{display:block;font-size:15px;color:var(--ink)}.ydcard small{display:block;font-size:13px;color:var(--soft);margin-top:2px}
+@keyframes pop2{from{opacity:0;transform:translateY(6px) scale(.98)}}
+/* editing: Done in the bar, the fields arriving, a quiet tick when a field saves, and why one can't yet */
+.dbar .rb.txt{width:auto;padding:0 16px;font-weight:600;font-size:16px;color:var(--a-tasks)}
+.chmeta.edm{color:var(--soft);font-size:14px}
+.steps2.editin>*{animation:fieldin var(--dur-smooth) var(--spr-smooth) both}
+.steps2.editin>:nth-child(n+6){animation-delay:40ms}.steps2.editin>:nth-child(n+12){animation-delay:80ms}
+@keyframes fieldin{from{opacity:0;transform:translateY(8px)}}
+.svd{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:6px;vertical-align:-3px;border-radius:8px;background:var(--a-tasks);opacity:0;transform:scale(.4)}
+.svd svg{width:12px;height:12px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.svd.on{animation:svd 1.6s both}
+@keyframes svd{0%{opacity:0;transform:scale(.4)}18%{opacity:1;transform:scale(1.15)}28%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:scale(1)}}
+.ferr{margin:4px 4px 0;font-size:13px;color:#c9372c;font-weight:500}.ferr[hidden]{display:none}
+.stdel{margin-top:28px;padding-top:16px;border-top:1px solid var(--rule);display:flex;justify-content:center}
+.stdel .rm{min-height:44px;padding:0 18px;font-size:15px}
+/* the step's sheet: grows out of its row; a grab handle, its title and Done */
+dialog.stsheet{max-height:70dvh;overflow:hidden}
+dialog.stsheet[open]{animation:none}
+dialog.stsheet .dc{padding-top:8px;overflow:auto}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sthd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.sthd h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.3px}
+#stp .stdel{margin-top:18px}
+/* the chain: missed days and the days before it began are easier to see; today glows until it's done */
+.cdots i.miss{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--soft) 70%,transparent)}
+.cdots i.off{background:var(--line);opacity:1;transform:scale(.42)}
+.cdots i.now{animation:glow 2.2s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:inset 0 0 0 1.5px var(--a-tasks),0 0 0 4px color-mix(in srgb,var(--a-tasks) 25%,transparent)}}
+/* Done: a ripple along the chain into today's square, then the card fills */
+.chain.cele .cdots i{animation:ripple var(--dur-play) var(--spr-play) both;animation-delay:var(--d,0ms)}
+.chain.cele .cdots i:last-child{animation:landT var(--dur-play) var(--spr-play) both;animation-delay:var(--d,0ms)}
+@keyframes landT{0%{transform:scale(.3);opacity:.2}60%{transform:scale(1.25);opacity:1}100%{transform:none}}
+@keyframes ripple{0%{transform:scale(1)}35%{transform:scale(1.35)}100%{transform:scale(1)}}
+.cdots i.off{animation:none!important}
+.chain.cele ~ .chcard.got{animation:fill var(--dur-play) var(--spr-play) both;animation-delay:200ms}
+@keyframes fill{from{transform:scale(.97);background:var(--card)}}
+/* arriving from the front page: its Today tile's title becomes this page's title, and the tile grows into the page */
+body:not(.ingroup) #fTitle{view-transition-name:today-t}
+body:not(.ingroup) main.fam{view-transition-name:today-card}
