@@ -103,6 +103,8 @@ Whoever runs a group can swipe a habit's tile left (on Today or the group's page
 - **Pause** shows "Paused …" with **Undo** (`C.toast(msg, ms, {label, fn})`, a button in the message).
 - Today shows a quiet **"2 paused"** line (per group when you're in several) for the groups you run; it opens the group's page at its Paused list.
 - No archive state beyond Pause: Pause is the archive (kept, can come back), Remove is delete (history kept).
+- **The feel (v92, after Spark's mail swipe):** the row is a solid strip (the page's colour, a line above and below) that runs to the screen's left edge and slides as one piece; the actions are joined to its right side (square on the left, rounded on the right, no gap), slide in from the screen edge, and come to rest in line with the page's right edge (the ••• button and the cards). The row follows the finger at 0.8 of its movement, then drags heavily once its actions are all showing (they stretch to fill). Past halfway there's a haptic tick; letting go there, or a quick flick either way, decides open or shut, and it settles with a soft spring (`swPos`, `SWK` in `src/tasks/game.js`).
+- **Haptics (v92):** `C.buzz(ms)` in `src/shared/core.js`. Android uses the vibration API; iPhone Safari has none, so on iOS 18+ it flips a hidden `<input type="checkbox" switch>` (in the top open dialog, as a modal makes the rest inert), which gives the system's switch tick. Used for the swipe's halfway tick, its buttons and Confirm, ticking a habit or step, lifting a tile to move it, and All done. Best effort: older iOS stays silent.
 
 ### Open an app or page from a tile (v86)
 

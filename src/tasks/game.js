@@ -127,7 +127,7 @@ function offline() {
 function saveTick(t, b, mini) {
   setQueue([...queue(), { task_id: t.id, at: new Date().toISOString(), uid: me(), name: t.name, ...(mini ? { mini: true } : {}) }]);
   applyQueue(); saveCopy(); stale ||= lastLoad || Date.now();
-  C.toast('Saved on this phone. It’ll send when you’re back online.', 2600); navigator.vibrate?.(12);
+  C.toast('Saved on this phone. It’ll send when you’re back online.', 2600); C.buzz(12);
   paint(); document.querySelector(`[data-t="${t.id}"]`)?.classList.add('pop');
   if ($('dChore').open) drawChore();
 }
@@ -235,7 +235,7 @@ function stepList(t, cls) {   // a checklist; untickable ones (not yours, not to
 async function tickStep(t, s, b) {
   if (!navigator.onLine || stale) { C.toast(`Steps need a signal. You can still tick the whole ${w1(t.group_id)}.`, 2800); return; }
   const p = period(t), x = stepOf(t, s);
-  b.disabled = true; navigator.vibrate?.(8); b.setAttribute('aria-pressed', !x);
+  b.disabled = true; C.buzz(8); b.setAttribute('aria-pressed', !x);
   try {
     if (x) { await C.api(`task_steps?task_id=eq.${t.id}&period=eq.${p}&step=eq.${encodeURIComponent(s)}`, { method: 'DELETE' }); D.steps = D.steps.filter(r => r !== x); }
     else { await C.api('task_steps', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id, step: s }]) });
@@ -279,7 +279,7 @@ function holdToMove(root, o) {   // o: pick(e) -> the element to move, or null; 
     const r = el.getBoundingClientRect();
     LD.on = { ...ctx, el, off: Math.max(4, Math.min(y - r.top, r.height - 4)), o };
     try { el.setPointerCapture(id); } catch {}
-    el.classList.add('lift'); document.documentElement.classList.add('moving'); navigator.vibrate?.(15);
+    el.classList.add('lift'); document.documentElement.classList.add('moving'); C.buzz(15);
     place(y);
   }
   function place(y) {
@@ -313,28 +313,37 @@ const holdPick = (e, item, keep) => { const el = e.target.closest(item); return 
 // Left only, and only once the finger is clearly moving sideways, so scrolling, ticking, the Opens pill and press and
 // hold keep working. Remove asks for a second tap. A tap on the row or anywhere else puts it back.
 const SW = { open: null };
+const SWI = {   // icons for the actions
+  edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  pause: '<rect x="6.5" y="5" width="3.5" height="14" rx="1"/><rect x="14" y="5" width="3.5" height="14" rx="1"/>',
+  on: '<path d="M8 5.5v13l11-6.5z"/>',
+  rm: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>' };
 function swClose(now) {
   const o = SW.open; if (!o) return; SW.open = null;
-  const { li, box } = o; li.classList.remove('swd'); li.style.transform = '';
-  const end = () => { if (SW.open?.li === li) return; box.remove(); li.classList.remove('swo'); li.parentNode?.classList.remove('swc'); };
-  if (now) end(); else setTimeout(end, 220);
+  const { li, box } = o; li.classList.remove('swd'); li.style.transform = ''; box.style.width = '';
+  const end = () => { if (SW.open?.li === li) return; box.remove(); li.classList.remove('swo'); };
+  if (now) end(); else setTimeout(end, 340);
 }
 function swOpen(li, o) {
   const a = o.acts(li); if (!a?.length) return false;
   swClose(true);
   const box = document.createElement('span'); box.className = 'swa'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Actions');
-  box.innerHTML = a.map(([k, label, cls]) => `<button class="${cls || ''}" data-swk="${k}">${label}</button>`).join('');
-  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); o.act(li, b.dataset.swk, b); };
-  li.append(box); li.classList.add('swo'); li.parentNode.classList.add('swc');
+  box.innerHTML = a.map(([k, label, cls, ic]) => `<button class="${cls || ''}" data-swk="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${SWI[ic || k]}</svg><span>${label}</span></button>`).join('');
+  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); C.buzz(10); o.act(li, b.dataset.swk, b); };
+  li.append(box); li.classList.add('swo');
   SW.open = { li, box, w: box.offsetWidth };
   return true;
 }
-function swipeRows(root, o) {   // o: pick(e) -> the row, or null; acts(row) -> [[key, label, class]] or null; act(row, key, button)
+// the row follows the finger with some weight (0.8), then drags heavily once its actions are all showing; past
+// halfway there's a tick, and letting go there (or a flick) leaves it open
+const SWK = 0.8;
+const swPos = (raw, w) => { const r = Math.max(0, raw), full = w / SWK; return r <= full ? r * SWK : w + Math.min(70, (r - full) * 0.22); };
+function swipeRows(root, o) {   // o: pick(e) -> the row, or null; acts(row) -> [[key, label, class, icon]] or null; act(row, key, button)
   let s = null;
   root.addEventListener('pointerdown', e => {
     if (LD.on || e.button > 0 || !e.isPrimary || e.target.closest('.swa')) return;
     const li = o.pick(e); if (!li) return;
-    s = { li, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, dx: 0, base: SW.open?.li === li ? -SW.open.w : 0 };
+    s = { li, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, open: SW.open?.li === li };
   });
   addEventListener('pointermove', e => {
     if (!s || e.pointerId !== s.id) return;
@@ -343,24 +352,29 @@ function swipeRows(root, o) {   // o: pick(e) -> the row, or null; acts(row) -> 
     if (!s.on) {
       if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { s = null; return; }   // a scroll
       if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
-      if (!s.base && dx > 0) { s = null; return; }   // rightwards on a closed row: nothing
-      if (!s.base && !swOpen(s.li, o)) { s = null; return; }
-      s.on = true; s.w = SW.open.w; s.li.classList.add('swd');
+      if (!s.open && dx > 0) { s = null; return; }   // rightwards on a closed row: nothing
+      if (!s.open && !swOpen(s.li, o)) { s = null; return; }
+      s.on = true; s.w = SW.open.w; s.ax = e.clientX; s.li.classList.add('swd'); s.past = s.open; s.v = 0; s.t = e.timeStamp; s.lx = e.clientX;
     }
-    s.dx = dx; s.li.style.transform = `translateX(${Math.max(-s.w - 30, Math.min(0, s.base + dx))}px)`;
+    const raw = (s.open ? s.w / SWK : 0) - (e.clientX - s.ax), p = swPos(raw, s.w);
+    const dt = Math.max(1, e.timeStamp - s.t); s.v = 0.6 * s.v + 0.4 * (e.clientX - s.lx) / dt; s.t = e.timeStamp; s.lx = e.clientX;
+    s.p = p; s.li.style.transform = `translateX(${-p}px)`; SW.open.box.style.width = Math.max(s.w, p) + 'px';
+    const past = p > s.w * 0.5; if (past !== s.past) { s.past = past; C.buzz(8); }   // the detent
   });
   const up = () => {
     const d = s; s = null; if (!d?.on) return;
     d.li.classList.remove('swd'); SW.eat = true;   // letting go isn't a tap (a mouse sends a click after the drag)
-    if (d.base + d.dx < -d.w * 0.4 && SW.open?.li === d.li) d.li.style.transform = `translateX(${-d.w}px)`; else swClose();
+    const keep = d.v < -0.45 ? true : d.v > 0.45 ? false : d.p > d.w * 0.5;   // a flick wins, else where it is
+    if (keep && SW.open?.li === d.li) { d.li.style.transform = `translateX(${-d.w}px)`; SW.open.box.style.width = ''; } else swClose();
   };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }
 // a touch anywhere else puts an open row back (and does nothing else); so does a tap on the row itself
 document.addEventListener('pointerdown', e => { SW.eat = false; const o = SW.open; if (!o || e.target.closest('.swa') || o.li.contains(e.target)) return; swClose(); LD.swallow = Date.now(); }, true);
 document.addEventListener('click', e => { const o = SW.open; if (SW.eat) { SW.eat = false; e.stopPropagation(); e.preventDefault(); return; } if (o && o.li.contains(e.target) && !e.target.closest('.swa')) { e.stopPropagation(); e.preventDefault(); swClose(); } }, true);
-const swSure = (b, label = 'Remove') => { if (b.classList.contains('sure')) return true;
-  b.classList.add('sure'); b.textContent = 'Confirm'; setTimeout(() => { b.classList.remove('sure'); b.textContent = label; }, 4000); return false; };
+const swSure = b => { if (b.classList.contains('sure')) return true;
+  const l = b.querySelector('span'); b.classList.add('sure'); l.textContent = 'Confirm'; C.buzz(15);
+  setTimeout(() => { b.classList.remove('sure'); l.textContent = 'Remove'; }, 4000); return false; };
 // ---------- the end of the day: the moment the last one's ticked off (once a day, only right after your own tick) ----------
 let leftWas = null;
 function allDone(left, ts) {
@@ -373,7 +387,7 @@ function allDone(left, ts) {
   const n = ts.filter(doneOf).length;
   $('winP').innerHTML = `${n} of ${ts.length} done. Every one is a vote for who you’re becoming.`
     + (next ? `<span class="winnext">First tomorrow: <b>${esc(next.name)}</b>${next.opens ? ` at ${hm(next.opens)}` : next.cue ? `, after ${esc(next.cue)}` : ''}</span>` : '');
-  try { navigator.vibrate?.(25); } catch {}
+  C.buzz(25);
   setTimeout(() => C.show($('dWin')), 450);   // let the tick land first
 }
 // ---------- the page ----------
@@ -916,7 +930,7 @@ $('fam').onkeydown = e => { const li = e.target.closest?.('.chore'); if (li && e
 // done in one tap: the circle fills straight away, the database decides the rest
 async function quickDone(t, b, mini) {
   if (!navigator.onLine || stale) return saveTick(t, b, mini);
-  b.disabled = true; b.classList.add('ing'); navigator.vibrate?.(12);
+  b.disabled = true; b.classList.add('ing'); C.buzz(12);
   try {
     await C.api('task_done', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ task_id: t.id, ...(mini ? { mini: true } : {}) }]) });
     C.toast(mini ? 'Two-minute version done. The chain holds.' : showPts(t.group_id) ? `+${pts(t.points)}` : 'Done', mini ? 2200 : 1600);
@@ -1242,7 +1256,7 @@ async function setActive(t, on, undo) {
 swipeRows($('fam'), {
   pick: e => e.target.closest('.subs li') ? null : e.target.closest('li.chore'),
   acts: li => { const t = D?.tasks.find(x => x.id === li.dataset.t);
-    return t && runs(t.group_id) && !t.removed_at && !(t.suggested_by && !t.active) ? [['edit', 'Edit'], ['pause', t.active ? 'Pause' : 'Switch on', 'sp'], ['rm', 'Remove', 'srm']] : null; },
+    return t && runs(t.group_id) && !t.removed_at && !(t.suggested_by && !t.active) ? [['edit', 'Edit'], ['pause', t.active ? 'Pause' : 'Switch on', 'sp', t.active ? 'pause' : 'on'], ['rm', 'Remove', 'srm']] : null; },
   async act(li, k, b) {
     const t = D.tasks.find(x => x.id === li.dataset.t); if (!t) return swClose();
     if (k === 'edit') { swClose(true); await openChore(t.id); if (cur !== t.id) return; editing = t.id; SE = null; drawChore(); $('chName')?.focus(); return; }

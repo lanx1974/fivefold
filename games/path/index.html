@@ -453,7 +453,7 @@ main{flex:1;display:grid;place-items:center;padding:8px 20px;overflow:hidden;con
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 91,
+  version: 92,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -527,6 +527,21 @@ function toast(msg, ms = 1600, act) {   // act: { label, fn }, a button in the m
   if (act) { const b = document.createElement('button'); b.className = 'tact'; b.textContent = act.label; b.onclick = () => { d.remove(); act.fn(); }; d.append(b); }
   d.style.animationDuration = ms + 'ms';
   $('toasts').prepend(d); setTimeout(() => d.remove(), ms);
+}
+// a haptic tick. Android: the vibration API. iPhone (iOS 18+): Safari has no vibration API, but flipping a switch
+// control gives the system's own switch tick, so a hidden one is flipped. Best effort: silent where neither works.
+let hapEl = null;
+function buzz(ms = 10) {
+  try { if (navigator.vibrate) { navigator.vibrate(ms); return; } } catch {}
+  if (!/iPhone|iPad/.test(navigator.userAgent)) return;
+  try {
+    if (!hapEl) { hapEl = document.createElement('label'); hapEl.setAttribute('aria-hidden', 'true');
+      hapEl.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;left:-9px;top:0';
+      hapEl.innerHTML = '<input type="checkbox" switch tabindex="-1">'; hapEl.addEventListener('change', e => e.stopPropagation()); }
+    const h = [...document.querySelectorAll('dialog[open]')].pop() || document.body;   // a modal dialog makes the rest inert
+    if (hapEl.parentNode !== h) h.appendChild(hapEl);
+    hapEl.click();
+  } catch {}
 }
 function show(d) { if (!d.open) d.showModal(); }
 const ADJ = 'Agile Amber Bold Brave Breezy Bright Bubbly Calm Cheeky Clever Cosmic Cozy Crafty Curious Daring Dapper Dizzy Eager Fancy Fearless Fluffy Frosty Gentle Giddy Glowing Golden Happy Hasty Humble Jolly Jumpy Keen Kind Lively Lucky Lunar Merry Mighty Misty Nimble Noble Peppy Plucky Polite Quick Quiet Quirky Rapid Rosy Rusty Sassy Shiny Silly Sleepy Sly Snappy Sneaky Sparkly Speedy Spry Sunny Swift Thrifty Tidy Witty Zany Zesty'.split(' ');
@@ -1050,7 +1065,7 @@ function start(game) {
     navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT }).catch(() => {});
 }
 
-window.Core = { openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
+window.Core = { openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
   maybeTip, markPlayed, keepToday, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
 }</script>
 <script>// Path puzzles: one line from 1 through every number in order, filling every square.

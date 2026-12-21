@@ -424,18 +424,28 @@ dialog.win h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.4px}
 .subs li{display:flex;align-items:center;gap:6px}.subs li .sub{flex:1;min-width:0}
 .subs .launchb.sl{flex:none}
 .fine.err{color:#c9372c;font-weight:500}
-/* swipe left on a tile or a step (v91): the row slides, its actions sit just past its right edge */
+/* swipe left on a tile or a step (v91, v92): the row is a solid strip with a line above and below, running to the
+   screen's left edge, and slides as one piece; its actions are joined to its right side and stop in line with the
+   page's right edge (the ••• button, the cards). Past the full width they stretch, as the row drags heavily. */
+main.fam,.dc{overflow-x:hidden}
 .chore,.subs li,.stl li{touch-action:pan-y}
-.swo{position:relative;transition:transform .2s ease}
+.swo{position:relative;z-index:2;transition:transform .34s cubic-bezier(.2,.9,.25,1)}
 .swo.swd{transition:none}
-.swc{overflow-x:clip}
-.swa{position:absolute;top:0;bottom:0;left:100%;display:flex;padding-left:10px}
-.swa button{min-width:76px;padding:0 10px;border:0;font:inherit;font-size:14px;font-weight:600;color:#fff;background:#8a8a8e;display:grid;place-items:center;cursor:pointer}
-.swa button:first-child{border-radius:12px 0 0 12px}.swa button:last-child{border-radius:0 12px 12px 0}
+.swo::before{content:'';position:absolute;z-index:-1;top:0;bottom:0;right:0;left:calc(-1 * var(--swx,16px));background:var(--bg);box-shadow:inset 0 1px 0 var(--rule),inset 0 -1px 0 var(--rule)}
+.stl .swo::before{left:0;background:var(--card)}
+.dc{--swx:24px}dialog.sheet .dc{--swx:20px}
+.swa{position:absolute;top:0;bottom:0;left:100%;display:flex;border-radius:0 12px 12px 0;overflow:hidden;transition:width .34s cubic-bezier(.2,.9,.25,1)}
+.swd .swa{transition:none}
+.swa button{flex:1 0 auto;min-width:72px;padding:0 8px;border:0;font:inherit;font-size:13px;font-weight:600;color:#fff;background:#8a8a8e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+.swa svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.swa [data-swk=pause] svg{fill:currentColor;stroke:none}
 .swa .sp{background:#c98a00}.swa .srm{background:#c9372c}
 .swa .srm.sure{background:#9e1f15}
-.subs .swa button,.stl .swa button{min-width:68px;font-size:13px}
+.subs .swa button,.stl .swa button{min-width:64px;font-size:12px;flex-direction:row;gap:5px}
+.subs .swa svg,.stl .swa svg{width:16px;height:16px}
+@media (min-width:600px){dialog.full .dc{--swx:28px}}
 /* Today: the groups you run with paused habits, a quiet way back to them */
 .pzl{display:flex;align-items:center;justify-content:center;gap:6px;margin:18px 0 4px;font-size:13px;color:var(--soft)}
 .pzl svg{width:13px;height:13px;fill:currentColor;flex:none}
 .pzl a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.subs.inl .swo::before{left:-8px}

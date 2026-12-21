@@ -70,6 +70,13 @@ everything outside it). Fix: `C.toast` moves `#toasts` into the topmost open dia
 denylist (app and `private.launch_ok`); the step page says **Save**, shows errors inline, and saves at once for an
 existing habit. Keep any new message UI inside the top dialog too.
 
+## Haptics on iPhone (v92)
+
+`navigator.vibrate` does nothing on iPhone. Use `C.buzz(ms)` (core.js) for every haptic: it vibrates on Android and,
+on iOS 18+, flips a hidden `<input type="checkbox" switch>` to get the system's switch tick. Keep that switch in the top
+open dialog (a modal makes everything else inert), and its change event stops at the switch. Can't be checked in
+the container: confirm on a phone.
+
 ## Retired, don't bring back by accident
 
 - Weekly tasks (v86): every task is daily on its chosen days; the database refuses `every <> 'day'` (`tasks_every`).
