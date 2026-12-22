@@ -28,6 +28,8 @@ another session would need belongs in this file or the README, not only in a cha
   nicknames only. The user's own details stay out of commits, requests and shared text.
 - **Not to build** unless asked: the paywall, leaderboard anti-abuse, user-made shared groups with several
   organisers. Puzzles past March 2027 can wait.
+- **Future features** wait in `FUTURE.md` with their design notes and open questions. Don't build one until the
+  user says so; when they do, ask its open questions first.
 - **Third-party code.** Don't run third-party build tools; read any vendored library before adding it.
 - **Commits** end with the session's Co-Authored-By and Claude-Session lines; never put model names in commits.
 - **Writing for the user:** plain words, short, what changed and what to try on the phone.

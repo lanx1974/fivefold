@@ -210,9 +210,9 @@ Nobody outside a group sees the page, the chores or the scores. The database enf
 - **More puzzles:** Four, Search and Logic all run to 9 March 2027, then start again from the top.
 
 ## Planned features
-Not built yet; agreed ideas to come back to.
+Not built yet; agreed ideas to come back to. Fuller build notes for some are in [FUTURE.md](FUTURE.md).
 - **"What you're becoming"** (on hold): an optional identity line per group ("Someone who looks after their health · 42 days").
-- **One-off tasks and an inbox** (decided against for now): it would turn Groups into a general to-do app.
+- **One-off and repeating jobs** (once, every N weeks, monthly, yearly; on hold until the user says): design and open questions in [FUTURE.md](FUTURE.md). An inbox is still out.
 - **Shared groups anyone can make, more than one organiser** (parked until people outside the first circle use it).
 - **Leaderboard anti-abuse** (parked while the players know each other). **Paywall** (parked).
 - **Puzzles past 9 March 2027** (not urgent yet): Four, Search and Logic start again from the top after that.
