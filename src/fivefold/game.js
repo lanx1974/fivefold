@@ -184,9 +184,7 @@ function shareText() {
   const head = mode === 'daily' ? `Fivefold #${game.day + 1} ${tag}/6${gs.hard ? '*' : ''}` : `Fivefold practice ${tag}/6${gs.hard ? '*' : ''}`;
   const em = { hit: '🟩', near: '🟨', miss: '⬛' };
   const grid = game.guesses.map(g => score(g, game.answer).map(s => em[s]).join('')).join('\n');
-  let url = '';
-  try { if (window.top === window && /^https?:/.test(location.protocol)) url = '\n' + location.origin + location.pathname.replace(/index\.html$/, ''); } catch {}
-  return `${head}\n\n${grid}${url}`;
+  return `${head}\n${grid}`;   // no link: in Messages its preview card can push the text box out of sight (v94)
 }
 async function share() {
   const text = shareText(), ta = $('stCopy');

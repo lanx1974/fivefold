@@ -250,9 +250,24 @@ function greet() {   // "Playing as …" for three seconds, then the date
 }
 
 // ---------- share the app ----------
-const shareApp = async () => {
+const appLink = () => {   // this page's address, with your invite (ref) when you're on the shared leaderboard
   let url = APP_URL; try { if (window.top === window && /^https?:/.test(location.protocol) && !/localhost/.test(location.host)) url = location.origin + location.pathname.replace(/index\.html$/, ''); } catch {}
   if (online() && store.auth?.uid && store.profileSynced) url += (url.includes('?') ? '&' : '?') + 'ref=' + store.auth.uid;
+  return url;
+};
+// a leaderboard as text (v94): the top five (medals for the first three), you if you're further down, then the link
+function boardText(head, rows, me, line) {   // rows in order, each { id, rank }; line(r) -> "Name  score"
+  const mark = k => ['🥇', '🥈', '🥉'][k - 1] || `${k}.`, top = rows.slice(0, 5), mi = rows.findIndex(r => r.id === me);
+  const out = [head, ...top.map(r => `${mark(r.rank)} ${line(r)}${r.id === me ? ' (me)' : ''}`)];
+  if (mi >= 5) out.push(mi > 5 ? '…' : '', `${mark(rows[mi].rank)} ${line(rows[mi])} (me)`);
+  return out.filter(x => x !== '').join('\n') + `\n${rows.length} playing · ${appLink()}`;
+}
+async function shareOut(text) {
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); toast('Copied to clipboard'); } catch { toast('Couldn’t share it from here', 2200); }
+}
+const shareApp = async () => {
+  const url = appLink();
   const data = { title: BRAND, text: G.invite || `Play today’s puzzles with me on ${BRAND}.`, url };
   if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(`${data.text} ${url}`); toast('Link copied'); } catch { toast(url, 4000); }
@@ -397,11 +412,14 @@ async function rankLine(el) {   // "Fearless Raccoon is 2nd today" on a results 
     if (i >= 0 && el.isConnected) el.textContent = `${name} is ${ord(i + 1)} today`;
   } catch {}
 }
-let lbTab = 'today';
+let lbTab = 'today', lbShown = null;
+$('lbShare').onclick = () => { const b = lbShown; if (!b?.rows.length) return;
+  const nm = SUITE.games.find(g => g.id === G.id)?.name || BRAND;
+  shareOut(boardText(`${nm} leaderboard · ${b.tab === 'today' ? 'today' : 'all time'}`, b.rows, myId(), r => `${r.name}  ${b.sc(r)}`)); };
 document.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => { lbTab = b.dataset.lb; drawBoard(); });
 function openBoard() { show($('dBoard')); drawBoard(); }
 async function drawBoard() {
-  const L = G.lb;
+  const L = G.lb; $('lbShare').hidden = true;
   document.querySelectorAll('[data-lb]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lb === lbTab));
   const list = $('lbList'), note = $('lbNote'), day = G.day();
   let rows, msg = '';
@@ -433,6 +451,8 @@ async function drawBoard() {
     if (!rows.length) msg = 'No games yet.' + (msg ? ' ' + msg : '');
   }
   list.innerHTML = rows.map((r, i) => `<li class="${r.id === me ? 'me' : ''}">${row(r, i, r.name, sub(r), sc(r))}</li>`).join('');
+  lbShown = { tab: lbTab, rows: rows.map((r, i) => ({ ...r, rank: i + 1 })), sc };
+  $('lbShare').hidden = !rows.length;
   const mi = rows.findIndex(r => r.id === me);
   $('lbMe').innerHTML = mi >= 0 && rows.length > 6 ? `<div class="pin">${row(rows[mi], mi, 'You', '', sc(rows[mi]))}</div>` : '';
   note.textContent = (lbTab === 'today' ? L.todayNote : L.allNote) + msg;
@@ -610,6 +630,6 @@ function start(game) {
     navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT }).catch(() => {});
 }
 
-window.Core = { openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
+window.Core = { boardText, shareOut, openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
   maybeTip, markPlayed, keepToday, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
 }

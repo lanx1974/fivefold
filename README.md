@@ -83,6 +83,15 @@ From Atomic Habits' two-minute rule: a habit can have a scaled-down version for 
 
 Nothing shows a drag grip. Anything that can be reordered (a group's untimed habits on its own page, for whoever runs it; steps on the habit page, likewise; and your own order of the sections in By group) is moved by pressing and holding it for a moment (about 0.4 s, `LD.HOLD` in `src/tasks/game.js`). It settles slightly while held, then lifts with a shadow and a short buzz; drag it and let go. Moving the finger more than a few pixels before then is a scroll, a quick tap keeps its usual job, and the click that follows letting go is swallowed. Only the tile's body takes the hold, never its tick box, its buttons (2 min, steps, Undo), the › link or a step's tick square, so ticking and opening never clash with moving. One engine, `holdToMove(root, {pick, start, drop})`, drives all three; draggable items carry `data-drag` (`t` tile, `s` step, `g` group section).
 
+### A phone on its side (v95)
+
+iPhone ignores the manifest's `"orientation": "portrait"` for Home Screen web apps, and a web page can't lock rotation, so the app has to look right sideways. Full pages turn into centred cards only on screens that are wide **and** tall (`@media (min-width:600px) and (min-height:600px)`, tablets and computers); a sideways phone (about 844 × 390) keeps full-screen pages, with side padding clear of the camera (`env(safe-area-inset-left/right)`). Before, the width alone switched it, so a sideways phone showed the Leaderboard as a small card over the page.
+
+### Sharing results and leaderboards (v94)
+
+- **A puzzle's result** shares as plain text with no link and no blank line ("Fivefold #356 4/6", then the grid). In a group chat, iOS 26's Messages share sheet shows the conversation, and a link's preview card loading in a tall message could push the text box out of sight behind the keyboard (seen on device). Inviting with a link is Share the app in the menu.
+- **Leaderboards share with the link.** Each puzzle's leaderboard (`#lbShare`) and the overall Leaderboard (`#stShare`) have a Share button top right, mirroring Back, shown once there are rows. They share the tab on screen: a heading ("Fivefold leaderboard · today", "Elevenses leaderboard · this week (average place)"), the top five with 🥇🥈🥉 then "4." and "5.", your own line marked "(me)" if you're further down, then "N playing · " and the page's link with your invite (`ref`). `boardText` and `shareOut` in `src/shared/core.js`; `appLink()` is the same link Share the app uses. Only nicknames are shared, as on the board.
+
 ### Your week (v86)
 
 On Sunday, and on Monday for anyone who missed it, Today can open with a **Your week** card for the groups you run (your own, or the shared ones if you're the admin). It looks at the last 14 days of ticks (`reviewHTML`, `revFind` in `src/tasks/game.js`) and shows up to two things, only when there's something worth saying:

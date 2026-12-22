@@ -1,5 +1,35 @@
 # Notes for working on this repo
 
+## How we work (read first; one shared understanding for every session)
+
+The user works from their iPhone, mostly through one long-running Claude Code thread. Anything a session learns that
+another session would need belongs in this file or the README, not only in a chat.
+- **Shipping.** Pushing to `main` deploys to https://lanx1974.github.io/fivefold/ (GitHub Pages). Push only tested
+  work. Before pushing: `git fetch` and rebase onto `origin/main` (another session may have pushed), rebuild
+  (`node build.js`), bump `version` in `src/shared/suite.js` past whatever is live, and re-test. After pushing, wait
+  for `sw.js` on the live site to show the new version, then run a read-only live check (GET requests only).
+- **Version numbers** are one sequence across sessions: always one more than the highest in `origin/main`.
+- **Tests.** Browser tests (Playwright) run against a local copy with a mock of the database, at a fixed date. The
+  whole suite runs after any change and must pass before a push. Add a test for each new feature. A screen recording
+  or screenshot from the user is the bug report: reproduce it in a test when possible.
+- **Device-only things** can't be checked in the container: haptics, real iOS share sheets, Home Screen app
+  behaviour, rotation. Say so, and ask the user to try them.
+- **Database (Supabase project `jrrmmempewnjsjhdmvjl`).** Schema lives in `supabase.sql`. To change production,
+  apply only the Groups section, inside one transaction, through the Supabase Management API, and check read-only
+  row counts before and after. Apply a database change before pushing app code that needs it. Never write test
+  or junk rows to production, and never run attack tests against it.
+- **Secrets.** The app uses only the publishable key. Never use, ask for or print the service-role key, the
+  Management API token (the environment's proxy supplies it), the VAPID private key or the push cron secret; never
+  commit them. Never ask for secrets in chat.
+- **Privacy.** Players are shown by nickname. Real names and referrals are for admins only; organisers never see
+  the full player list; personal groups are invisible to the admin. Shared text (results, leaderboards) uses
+  nicknames only. The user's own details stay out of commits, requests and shared text.
+- **Not to build** unless asked: the paywall, leaderboard anti-abuse, user-made shared groups with several
+  organisers. Puzzles past March 2027 can wait.
+- **Third-party code.** Don't run third-party build tools; read any vendored library before adding it.
+- **Commits** end with the session's Co-Authored-By and Claude-Session lines; never put model names in commits.
+- **Writing for the user:** plain words, short, what changed and what to try on the phone.
+
 ## Solved: the empty band at the bottom of the iPhone Home Screen app (v72, confirmed on device)
 
 Symptom: on an iPhone 15 Pro Max Home Screen app (iOS 26), an empty band about 59pt tall (the status bar's
@@ -79,6 +109,11 @@ switch or its label ticks (confirmed by the user on device: v92's scripted switc
 - Anything that ignores presses on part of a button (like a step's tick square for press and hold) must test by
   position now, since the target is the label.
 - `C.buzz(ms)`: Android, and iOS 18 to 26.4. Drags and holds can't tick on iOS 26.5+.
+
+## Phones on their side (v95)
+
+iPhone ignores the manifest's portrait lock for Home Screen apps. Any wide-screen layout must also require height
+(`min-height:600px`), or a sideways phone gets the tablet/computer layout. Mind `env(safe-area-inset-left/right)`.
 
 ## Retired, don't bring back by accident
 

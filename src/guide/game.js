@@ -30,7 +30,9 @@ const CH = [
       <ul class="pts"><li>Each puzzle is ranked on its own (ties share a place).</li>
       <li>Skip a puzzle and it counts as <b>last place</b>, the same for everyone and every puzzle.</li>
       <li>Your score is your average place: lower is better.</li>
-      <li><b>Today</b>, <b>Week</b> (Monday to today) and <b>Trending</b> (the last 7 days, with ▲▼ for who's moving).</li></ul>`,
+      <li><b>Today</b>, <b>Week</b> (Monday to today) and <b>Trending</b> (the last 7 days, with ▲▼ for who's moving).</li>
+      <li>Tap <b>Share</b> (top right) to send the table: the top five with 🥇🥈🥉, you if you're further down, and a link to play. Each puzzle's own leaderboard has Share too.</li>
+      <li>A puzzle's own <b>Share</b> sends just your result, with no link, so it stays short in a group chat.</li></ul>`,
     demo: el => demoBoard(el) },
 
   { id: 'today', t: 'Today in Groups', s: 'Your day as one timeline',

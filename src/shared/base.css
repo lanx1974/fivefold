@@ -77,10 +77,13 @@ dialog[open]{animation:rise .3s cubic-bezier(.2,.8,.2,1)}
 dialog.full{width:100%;height:100%;margin:0;inset:0}
 dialog.full::backdrop{background:var(--bg)}
 dialog.full .dc{min-height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 24px calc(env(safe-area-inset-bottom) + 24px)}
+@media (orientation:landscape) and (max-height:599px){dialog.full .dc{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}}   /* clear of the camera on its side */
 dialog.sheet{width:100%;margin:auto 0 0;border-radius:26px 26px 0 0;max-height:92dvh;background:var(--card)}
 dialog.sheet .dc{padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);max-height:92dvh}
 .dc{overflow:auto;height:100%}
-@media(min-width:600px){
+/* the card layout is for tablets and computers: wide and tall. A phone on its side (wide but short) keeps
+   full-screen pages (v95: in landscape the Leaderboard shrank to a small card over the page) */
+@media(min-width:600px) and (min-height:600px){
  dialog.full,dialog.sheet{width:440px;height:auto;max-height:calc(100dvh - 48px);margin:auto;border-radius:26px;background:var(--card);box-shadow:0 24px 70px rgb(0 0 0/.25)}
  dialog.full::backdrop{background:var(--scrim)}
  dialog.full .dc,dialog.sheet .dc{min-height:0;max-height:calc(100dvh - 48px);padding:16px 28px 28px}}

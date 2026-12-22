@@ -122,10 +122,13 @@ dialog[open]{animation:rise .3s cubic-bezier(.2,.8,.2,1)}
 dialog.full{width:100%;height:100%;margin:0;inset:0}
 dialog.full::backdrop{background:var(--bg)}
 dialog.full .dc{min-height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 24px calc(env(safe-area-inset-bottom) + 24px)}
+@media (orientation:landscape) and (max-height:599px){dialog.full .dc{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}}   /* clear of the camera on its side */
 dialog.sheet{width:100%;margin:auto 0 0;border-radius:26px 26px 0 0;max-height:92dvh;background:var(--card)}
 dialog.sheet .dc{padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);max-height:92dvh}
 .dc{overflow:auto;height:100%}
-@media(min-width:600px){
+/* the card layout is for tablets and computers: wide and tall. A phone on its side (wide but short) keeps
+   full-screen pages (v95: in landscape the Leaderboard shrank to a small card over the page) */
+@media(min-width:600px) and (min-height:600px){
  dialog.full,dialog.sheet{width:440px;height:auto;max-height:calc(100dvh - 48px);margin:auto;border-radius:26px;background:var(--card);box-shadow:0 24px 70px rgb(0 0 0/.25)}
  dialog.full::backdrop{background:var(--scrim)}
  dialog.full .dc,dialog.sheet .dc{min-height:0;max-height:calc(100dvh - 48px);padding:16px 28px 28px}}
@@ -445,7 +448,7 @@ main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;con
 </div></dialog>
 
 <dialog id="dBoard" class="full" aria-labelledby="lbH"><div class="dc">
- <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
+ <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="rb" id="lbShare" aria-label="Share the leaderboard" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg></button></div>
  <div class="ttl dttl"><h2 class="bigt" id="lbH">Leaderboard</h2></div>
  <div class="tabs" role="group" aria-label="Leaderboard period"><button data-lb="today" aria-pressed="true">Today</button><button data-lb="all" aria-pressed="false">All time</button></div>
  <ol class="lb" id="lbList"></ol>
@@ -483,7 +486,7 @@ main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;con
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 94,
+  version: 95,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -745,9 +748,24 @@ function greet() {   // "Playing as …" for three seconds, then the date
 }
 
 // ---------- share the app ----------
-const shareApp = async () => {
+const appLink = () => {   // this page's address, with your invite (ref) when you're on the shared leaderboard
   let url = APP_URL; try { if (window.top === window && /^https?:/.test(location.protocol) && !/localhost/.test(location.host)) url = location.origin + location.pathname.replace(/index\.html$/, ''); } catch {}
   if (online() && store.auth?.uid && store.profileSynced) url += (url.includes('?') ? '&' : '?') + 'ref=' + store.auth.uid;
+  return url;
+};
+// a leaderboard as text (v94): the top five (medals for the first three), you if you're further down, then the link
+function boardText(head, rows, me, line) {   // rows in order, each { id, rank }; line(r) -> "Name  score"
+  const mark = k => ['🥇', '🥈', '🥉'][k - 1] || `${k}.`, top = rows.slice(0, 5), mi = rows.findIndex(r => r.id === me);
+  const out = [head, ...top.map(r => `${mark(r.rank)} ${line(r)}${r.id === me ? ' (me)' : ''}`)];
+  if (mi >= 5) out.push(mi > 5 ? '…' : '', `${mark(rows[mi].rank)} ${line(rows[mi])} (me)`);
+  return out.filter(x => x !== '').join('\n') + `\n${rows.length} playing · ${appLink()}`;
+}
+async function shareOut(text) {
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); toast('Copied to clipboard'); } catch { toast('Couldn’t share it from here', 2200); }
+}
+const shareApp = async () => {
+  const url = appLink();
   const data = { title: BRAND, text: G.invite || `Play today’s puzzles with me on ${BRAND}.`, url };
   if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(`${data.text} ${url}`); toast('Link copied'); } catch { toast(url, 4000); }
@@ -892,11 +910,14 @@ async function rankLine(el) {   // "Fearless Raccoon is 2nd today" on a results 
     if (i >= 0 && el.isConnected) el.textContent = `${name} is ${ord(i + 1)} today`;
   } catch {}
 }
-let lbTab = 'today';
+let lbTab = 'today', lbShown = null;
+$('lbShare').onclick = () => { const b = lbShown; if (!b?.rows.length) return;
+  const nm = SUITE.games.find(g => g.id === G.id)?.name || BRAND;
+  shareOut(boardText(`${nm} leaderboard · ${b.tab === 'today' ? 'today' : 'all time'}`, b.rows, myId(), r => `${r.name}  ${b.sc(r)}`)); };
 document.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => { lbTab = b.dataset.lb; drawBoard(); });
 function openBoard() { show($('dBoard')); drawBoard(); }
 async function drawBoard() {
-  const L = G.lb;
+  const L = G.lb; $('lbShare').hidden = true;
   document.querySelectorAll('[data-lb]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lb === lbTab));
   const list = $('lbList'), note = $('lbNote'), day = G.day();
   let rows, msg = '';
@@ -928,6 +949,8 @@ async function drawBoard() {
     if (!rows.length) msg = 'No games yet.' + (msg ? ' ' + msg : '');
   }
   list.innerHTML = rows.map((r, i) => `<li class="${r.id === me ? 'me' : ''}">${row(r, i, r.name, sub(r), sc(r))}</li>`).join('');
+  lbShown = { tab: lbTab, rows: rows.map((r, i) => ({ ...r, rank: i + 1 })), sc };
+  $('lbShare').hidden = !rows.length;
   const mi = rows.findIndex(r => r.id === me);
   $('lbMe').innerHTML = mi >= 0 && rows.length > 6 ? `<div class="pin">${row(rows[mi], mi, 'You', '', sc(rows[mi]))}</div>` : '';
   note.textContent = (lbTab === 'today' ? L.todayNote : L.allNote) + msg;
@@ -1105,7 +1128,7 @@ function start(game) {
     navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT }).catch(() => {});
 }
 
-window.Core = { openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
+window.Core = { boardText, shareOut, openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
   maybeTip, markPlayed, keepToday, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
 }</script>
 <script>// Logic: the daily pictures, drawn by hand. '#' is filled. Each can be solved from its clues alone, one row or
@@ -1375,9 +1398,7 @@ function syncResults(rs) {   // your results as the server knows them, after a r
 
 // ---------- results ----------
 function shareText() {
-  let url = '';
-  try { if (window.top === window && /^https?:/.test(location.protocol)) url = '\n' + location.origin + location.pathname.replace(/index\.html$/, ''); } catch {}
-  return `${mode === 'daily' ? `Logic #${LP.number(game.day)}` : 'Logic practice'} · ${P.n} × ${P.n} · ${C.fmtTime(game.t1 - game.t0)}${url}`;
+  return `${mode === 'daily' ? `Logic #${LP.number(game.day)}` : 'Logic practice'} · ${P.n} × ${P.n} · ${C.fmtTime(game.t1 - game.t0)}`;   // no link: in Messages its preview card can push the text box out of sight (v94)
 }
 async function share() {
   const text = shareText(), ta = $('stCopy');

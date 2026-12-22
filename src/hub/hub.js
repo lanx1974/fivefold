@@ -105,10 +105,12 @@ async function allResults(from) {   // the server hands back at most 1000 rows a
   }
   return out;
 }
-let stTab = 'today', stData = null;
+let stTab = 'today', stData = null, stShown = null;
+$('stShare').onclick = () => { const b = stShown; if (!b?.rows.length) return;
+  C.shareOut(C.boardText(`${SUITE.brand} leaderboard · ${b.tab === 'today' ? 'today' : b.tab === 'week' ? 'this week' : 'the last 7 days'} (average place)`, b.rows, C.myId(), r => `${r.name}  ${r.avg.toFixed(1)}`)); };
 document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { stTab = b.dataset.st; drawStandings(); });
 async function openStandings() {
-  C.show($('dStand')); stData = null;
+  C.show($('dStand')); stData = null; $('stShare').hidden = true;
   const list = $('stList'), note = $('stNote');
   if (!C.online()) { list.innerHTML = ''; note.textContent = 'Standings need the shared leaderboard. Connect to see them.'; return drawTabs(); }
   list.innerHTML = '<li class="note" style="justify-content:center">Loading…</li>'; note.textContent = ''; drawTabs();
@@ -137,6 +139,7 @@ function drawStandings() {
   const sub = r => stTab === 'today' ? chips(r) : `<small>${r.played} of ${r.of} played${stTab === 'trend' ? ' · ' + move(r) : ''}</small>`;
   $('stList').innerHTML = rows.map(r => `<li class="${r.id === me ? 'me' : ''}"><span class="rk">${r.rank}</span><span class="av">${C.avatarHTML(r.name, r.avatar)}</span>`
     + `<span class="nm">${esc(r.name)}${sub(r)}</span><span class="sc"><b>${r.avg.toFixed(1)}</b><small>avg place</small></span></li>`).join('');
+  stShown = { tab: stTab, rows }; $('stShare').hidden = !rows.length;
   $('stNote').textContent = rows.length
     ? `Average place over every puzzle in the period, all counting the same. A skipped puzzle counts as last (${C.ord(n)} of ${n}). Ties go to more puzzles played, then best single place.`
     : stTab === 'today' ? 'No results yet today. Finish a puzzle to start the table.' : 'No results in this period yet.';

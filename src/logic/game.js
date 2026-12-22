@@ -157,9 +157,7 @@ function syncResults(rs) {   // your results as the server knows them, after a r
 
 // ---------- results ----------
 function shareText() {
-  let url = '';
-  try { if (window.top === window && /^https?:/.test(location.protocol)) url = '\n' + location.origin + location.pathname.replace(/index\.html$/, ''); } catch {}
-  return `${mode === 'daily' ? `Logic #${LP.number(game.day)}` : 'Logic practice'} · ${P.n} × ${P.n} · ${C.fmtTime(game.t1 - game.t0)}${url}`;
+  return `${mode === 'daily' ? `Logic #${LP.number(game.day)}` : 'Logic practice'} · ${P.n} × ${P.n} · ${C.fmtTime(game.t1 - game.t0)}`;   // no link: in Messages its preview card can push the text box out of sight (v94)
 }
 async function share() {
   const text = shareText(), ta = $('stCopy');

@@ -152,9 +152,7 @@ function syncResults(rs) {   // your results as the server knows them, after a r
 const triesHTML = (tries, size) => tries.map(t => `<div>${t.map(w => `<i style="background:var(--g${groupOf(w)})${size ? `;width:${size}px;height:${size}px` : ''}"></i>`).join('')}</div>`).join('');
 function shareText() {
   const rows = game.tries.map(t => t.map(w => ['1️⃣', '2️⃣', '3️⃣', '4️⃣'][groupOf(w)]).join('')).join('\n');
-  let url = '';
-  try { if (window.top === window && /^https?:/.test(location.protocol)) url = '\n' + location.origin + location.pathname.replace(/index\.html$/, ''); } catch {}
-  return `${mode === 'daily' ? `Four #${G.number(game.day)}` : 'Four practice'} · ${outcome()}\n${rows}${url}`;
+  return `${mode === 'daily' ? `Four #${G.number(game.day)}` : 'Four practice'} · ${outcome()}\n${rows}`;   // no link: in Messages its preview card can push the text box out of sight (v94)
 }
 async function share() {
   const text = shareText(), ta = $('stCopy');

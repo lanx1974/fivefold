@@ -198,9 +198,7 @@ function syncResults(rs) {   // your results as the server knows them, after a r
 // ---------- results ----------
 function shareText() {
   const t = C.fmtTime(game.t1 - game.t0);
-  let url = '';
-  try { if (window.top === window && /^https?:/.test(location.protocol)) url = '\n' + location.origin + location.pathname.replace(/index\.html$/, ''); } catch {}
-  return `${mode === 'daily' ? `Path #${game.day + 1}` : 'Path practice'} · ${t}\n${P.n} × ${P.n}, ${P.count} numbers${url}`;
+  return `${mode === 'daily' ? `Path #${game.day + 1}` : 'Path practice'} · ${t}\n${P.n} × ${P.n}, ${P.count} numbers`;   // no link: in Messages its preview card can push the text box out of sight (v94)
 }
 async function share() {
   const text = shareText(), ta = $('stCopy');
