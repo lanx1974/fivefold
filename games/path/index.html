@@ -64,7 +64,21 @@
 /* moving between pages of the suite: the browser cross-fades, and named parts (a tile's title, say) travel */
 @view-transition{navigation:auto}
 ::view-transition-group(*){animation-duration:var(--dur-smooth);animation-timing-function:var(--spr-smooth)}
-::view-transition-old(root),::view-transition-new(root){animation-duration:240ms}
+/* v97: no frame shows both pages at once: the old page goes quickly, the new one comes in just after */
+::view-transition-old(root){animation:vtOut 140ms ease-in both}
+::view-transition-new(root){animation:vtIn 240ms 100ms ease-out both}
+@keyframes vtOut{to{opacity:0}}@keyframes vtIn{from{opacity:0}}
+/* titles that travel: both snapshots keep their shape and sit on each other (the same word), so the text never doubles */
+::view-transition-old(pzt),::view-transition-new(pzt),::view-transition-old(today-t),::view-transition-new(today-t){height:100%;width:auto;animation:none}
+::view-transition-old(pzt),::view-transition-old(today-t){opacity:0}
+/* a part that's only on one side (the other screen doesn't have it) fades with the page instead of popping */
+::view-transition-old(pzt):only-child,::view-transition-old(today-t):only-child,::view-transition-old(today-card):only-child{opacity:1;animation:vtOut 140ms ease-in both}
+::view-transition-new(pzt):only-child,::view-transition-new(today-t):only-child,::view-transition-new(today-card):only-child{animation:vtIn 240ms 100ms ease-out both}
+/* the Today tile growing into the page (and back): the tile's own words go first, then the page fades in, clipped to the card */
+::view-transition-image-pair(today-card){overflow:clip;border-radius:16px}
+::view-transition-old(today-card){animation:vtOut 120ms ease-in both;height:auto}
+::view-transition-new(today-card){animation:vtIn 220ms 90ms ease-out both;height:auto}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -86,7 +100,7 @@ header h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.45px;line-hei
 .hubhd .bk{margin-top:18px}
 /* the line under it: how today stands */
 .prog{display:flex;align-items:center;gap:10px;padding:12px 24px 0;font-size:13px;color:var(--soft)}
-.prog:empty{display:none}
+.prog:empty,.prog[hidden]{display:none}   /* v97: hidden must win over display:flex, or Puzzles' strip stays on the front page */
 .hl{display:flex;align-items:center;flex:none}
 .bk{width:34px;height:46px;margin-left:-14px;display:grid;place-items:center;color:var(--soft);border-radius:12px}
 .bk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -476,7 +490,7 @@ main{flex:1;display:grid;place-items:center;padding:8px 20px;overflow:hidden;con
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 96,
+  version: 97,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on

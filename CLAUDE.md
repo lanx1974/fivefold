@@ -114,6 +114,14 @@ switch or its label ticks (confirmed by the user on device: v92's scripted switc
   position now, since the target is the label.
 - `C.buzz(ms)`: Android, and iOS 18 to 26.4. Drags and holds can't tick on iOS 26.5+.
 
+## View transitions (v97)
+
+- Any element with its own `display` (`.prog{display:flex}`) beats the `hidden` attribute: give it `[hidden]{display:none}`.
+  The Puzzles strip stayed on the front page after Back because of this.
+- A travelling title's two snapshots must keep their shape (`height:100%;width:auto`) and only the new one shows, or
+  the text doubles mid-move. A named part that's only on one screen needs a fade (`:only-child`) or it pops.
+- Check motion by slowing it: CDP `Animation.setPlaybackRate` 0.1, then screenshot frames.
+
 ## Phones on their side (v95)
 
 iPhone ignores the manifest's portrait lock for Home Screen apps. Any wide-screen layout must also require height
