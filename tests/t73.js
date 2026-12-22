@@ -1,0 +1,56 @@
+// Now on the Groups homepage, and reminders on/off (the phone's push subscription is faked: headless has no push service)
+const { chromium, devices } = require('playwright');
+const U = 'http://localhost:8812/fivefold/';
+const uk = m => new Date(Date.now() + m * 60000).toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hour12: false });
+const fakePush = () => { const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/fake1', toJSON() { return { endpoint: this.endpoint, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } }; }, unsubscribe: async () => { localStorage.removeItem('fakesub'); return true; } };
+  const pm = { getSubscription: async () => localStorage.getItem('fakesub') ? sub : null, subscribe: async () => { localStorage.setItem('fakesub', 1); return sub; } };
+  Object.defineProperty(ServiceWorkerRegistration.prototype, 'pushManager', { get: () => pm });
+  Object.defineProperty(Notification, 'permission', { get: () => localStorage.getItem('perm') || 'default' }); Notification.requestPermission = async () => { localStorage.setItem('perm', 'granted'); return 'granted'; }; };
+(async () => {
+  const b = await chromium.launch(), errs = [], out = [], check = (ok, w) => out.push((ok ? 'PASS ' : 'FAIL ') + w);
+  const c = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 2, hasTouch: false, isMobile: false });
+  await c.grantPermissions(['notifications'], { origin: 'http://localhost:8812' }); await c.addInitScript(fakePush);
+  const m = await c.newPage(); m.on('pageerror', e => errs.push(e.stack));
+  await m.goto(U); await m.waitForTimeout(3000); await m.fill('#nmReal', 'Some Person'); await m.click('#nmGo'); await m.waitForTimeout(1500);
+  const nm = await m.evaluate(() => JSON.parse(localStorage.getItem('fivefold.v1')).profile.name); await fetch('http://localhost:8811/mock/admin?name=' + encodeURIComponent(nm));
+  await m.goto(U + 'games/tasks/'); await m.waitForTimeout(3500);
+  check(await m.locator('.tl').count() === 0, 'no timeline before you’re in a group');
+  await m.click('#bManage'); await m.waitForTimeout(700); await m.fill('#mgGName', 'Dog care'); await m.click('#mgGAdd'); await m.waitForTimeout(1200);
+  const add = async (n, o, cl, steps) => { await m.fill('#mgTName', n); if (o) { await m.fill('#mgTOpens', o); await m.fill('#mgTCloses', cl); } if (steps) await m.fill('#mgTSteps', steps); await m.click('#mgTAdd'); await m.waitForTimeout(600); };
+  await add('Feed'); await add('Walk', uk(-30), uk(60), 'Lead on'); await add('Evening walk', uk(90), uk(150)); await add('Breakfast', uk(-180), uk(-120));
+  await m.click('#dManage [data-close]'); await m.waitForTimeout(1500);
+  if (await m.locator('.gcard').count() === 0) { await m.goto(U + 'games/tasks/'); await m.waitForTimeout(3000); }
+  const left = () => m.locator('.tl .chore:not(.got):not(.miss) .ct b').allTextContents(), nowT = await left();
+  check(nowT.join() === 'Walk,Evening walk,Feed', 'Today lists what’s left by deadline: ' + nowT);
+  check((await m.locator('#fProg').textContent()) === '3 to do', 'with a count');
+  check((await m.locator('.chore:has-text("Evening walk") .tm').textContent()).slice(0, 2) === uk(90).slice(0, 2), 'and when the next opens, on the left');
+  check(await m.locator('.chore:has-text("Feed") .go.do').count() === 1 && await m.locator('.chore:has(.ct b:text-is("Walk")) .go:not(.do)').count() === 1, 'one tap where it can be, open where there are instructions');
+  check(await m.locator('h2.fh:has-text("Your groups") + ul.glist').count() === 1, 'groups follow under Your groups');
+  check((await m.locator('#setGame').textContent()).includes('Turn on'), 'reminders offered in Settings'); await m.evaluate(() => document.getElementById('dSet')?.close());
+  await m.screenshot({ path: 'now.png' });
+  await m.locator('.chore:has-text("Feed") .go.do').click(); await m.waitForTimeout(1500);
+  check((await left()).join() === 'Walk,Evening walk' && await m.locator('.chore.got:has-text("Feed")').count() === 1, 'done in one tap, and it goes above the line');
+  await m.click('#pushOn'); await m.waitForTimeout(1200);
+  let F = (await (await fetch('http://localhost:8811/mock/dump')).json()).F;
+  check(F.push_subs?.length === 1 && (await m.locator('#setGame').textContent()).includes('On. A nudge'), 'Turn on saves this phone'); await m.evaluate(() => document.getElementById('dSet')?.close());
+  await m.reload(); await m.waitForTimeout(3500);
+  check((await m.locator('#setGame').textContent()).includes('On. A nudge'), 'and stays on after a reload'); await m.evaluate(() => document.getElementById('dSet')?.close());
+  await m.click('#pushOff'); await m.waitForTimeout(1200);
+  F = (await (await fetch('http://localhost:8811/mock/dump')).json()).F;
+  check(F.push_subs.length === 0 && (await m.locator('#setGame').textContent()).includes('Turn on'), 'Turn off removes it'); await m.evaluate(() => document.getElementById('dSet')?.close());
+  await m.locator('.chore:has(.ct b:text-is("Walk")) .go').click(); await m.waitForTimeout(1000);
+  check(await m.locator('#dChore [data-claim2]').count() === 1, 'the box opens its page when there’s something to read');
+  await m.click('#dChore [data-close]'); await m.waitForTimeout(500);
+  await m.locator('.chore:has(.ct b:text-is("Walk")) .go').click(); await m.waitForTimeout(800); await m.click('#dChore [data-claim2]'); await m.waitForTimeout(1500); await m.click('#dChore [data-close]'); await m.waitForTimeout(1000);
+  check((await left()).join() === 'Evening walk' && (await m.locator('#fProg').textContent()) === '1 to do', 'all done but what’s to come');
+  await m.screenshot({ path: 'now-none.png' });
+  // an iPhone browser tab without push: tells you to add to Home Screen
+  const c2 = await b.newContext({ ...devices['iPhone 13'] }); await c2.addInitScript(() => { delete window.PushManager; });
+  const k = await c2.newPage(); await k.goto(U); await k.waitForTimeout(3000); await k.fill('#nmReal', 'Other'); await k.click('#nmGo'); await k.waitForTimeout(1500);
+  const kn = await k.evaluate(() => JSON.parse(localStorage.getItem('fivefold.v1')).profile.name);
+  F = (await (await fetch('http://localhost:8811/mock/dump')).json()); const kid = Object.values(F.players).find(p => p.name === kn).id;
+  await m.click('#bManage'); await m.waitForTimeout(1200); await m.click(`[data-mem="${kid}"]`); await m.waitForTimeout(800); await m.click('#dManage [data-close]');
+  await k.goto(U + 'games/tasks/'); await k.waitForTimeout(4000);
+  check((await k.locator('#setGame').textContent()).includes('Home Screen'), 'iPhone in the browser: add to Home Screen first');
+  out.forEach(x => console.log(x)); console.log(errs.join('\n') || 'no page errors'); await b.close();
+})();

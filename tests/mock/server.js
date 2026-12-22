@@ -1,0 +1,159 @@
+// Stand-in for the Supabase endpoints Fivefold uses, enforcing the same access rules as supabase.sql.
+const http = require('http'); let n = 0; let players = {}, results = [], priv = {}; const admins = new Set(), tok = {}, rec = {};
+const move = (o, nw) => { if (!o || !nw || o === nw) return; delete players[nw]; delete priv[nw]; results = results.filter(x => x.player_id !== nw);
+  players[nw] = { ...players[o], id: nw }; delete players[o]; if (priv[o]) { priv[nw] = { ...priv[o], id: nw }; delete priv[o]; }
+  results.forEach(x => { if (x.player_id === o) x.player_id = nw; }); if (rec[o]) { rec[nw] = rec[o]; delete rec[o]; } if (admins.delete(o)) admins.add(nw); };
+const byName = nm => Object.values(players).find(p => p.name.toLowerCase() === String(nm).trim().toLowerCase());
+const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
+const eq = (u, k) => (u.searchParams.get(k) || '').replace(/^eq\./, '');
+
+// ---- groups and family tasks, with supabase.sql's rules ----
+const F = { groups: [], group_members: [], tasks: [], task_done: [], task_notes: [], task_claims: [], group_invites: [], task_shift: [], task_steps: [] }; let fid = 0;
+const ukDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+const monday = () => { const d = new Date(ukDay() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
+const inG = (g, uid) => F.group_members.some(m => m.group_id === g && m.player_id === uid);
+const tG = t => F.tasks.find(x => x.id === t)?.group_id;
+const onToday = tk => tk.every === 'week' || !!(((tk.days ?? 127) >> ((new Date(ukDay() + 'T12:00:00Z').getUTCDay() + 6) % 7)) & 1);
+const per = t => F.tasks.find(x => x.id === t)?.every === 'week' ? monday() : ukDay();
+const shared = g => !F.groups.find(x => x.id === g)?.owner, ownG = (g, u) => !!u && F.groups.find(x => x.id === g)?.owner === u;
+const sg = (g, u, a) => (a && shared(g)) || inG(g, u);
+const see = { groups: (r, u, a) => (a && !r.owner) || inG(r.id, u), group_members: (r, u, a) => sg(r.group_id, u, a), tasks: (r, u, a) => sg(r.group_id, u, a), task_done: (r, u, a) => sg(tG(r.task_id), u, a), task_notes: (r, u, a) => sg(tG(r.task_id), u, a), task_claims: (r, u, a) => sg(tG(r.task_id), u, a), task_shift: (r, u, a) => sg(tG(r.task_id), u, a), task_steps: (r, u, a) => sg(tG(r.task_id), u, a), group_invites: (r, u, a) => a && shared(r.group_id) };
+const mm = s => +s.slice(0, 2) * 60 + +s.slice(3, 5), hhmm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const shiftOf = t => F.task_shift.find(x => x.task_id === t && x.day === ukDay())?.minutes || 0;
+const owner = (t, p) => { const c = F.task_claims.find(x => x.task_id === t && x.period === p), o = c ? c.player_id : F.tasks.find(x => x.id === t)?.assigned_to; return o && inG(tG(t), o) ? o : null; };
+const filt = (u, rows) => { for (const [k, v] of u.searchParams) { if (['select', 'order', 'limit', 'on_conflict'].includes(k)) continue;
+  const [op, ...rest] = v.split('.'), val = rest.join('.');
+  rows = rows.filter(r => op === 'eq' ? String(r[k]) === val : op === 'gte' ? String(r[k]) >= val : op === 'in' ? val.slice(1, -1).split(',').includes(String(r[k])) : true); } return rows; };
+function family(q, u, body, uid, adm, send) {
+  const t = u.pathname.slice(9);
+  if (t === 'rpc/task_totals') { const mon = monday(), o = {};
+    for (const d of F.task_done.filter(d => see.task_done(d, uid, adm) && tG(d.task_id) === body.g)) { const x = o[d.player_id] ||= { player_id: d.player_id, week: 0, total: 0 }; x.total += d.points; if (d.period >= mon) x.week += d.points; }
+    return send(200, Object.values(o)); }
+  if (t === 'rpc/push_on') { F.push_subs = (F.push_subs || []).filter(x => x.endpoint !== body.e); F.push_subs.push({ endpoint: body.e, player_id: uid, p256dh: body.k, auth: body.a }); return send(200, true); }
+  if (t === 'rpc/push_test') { F.tests = (F.tests || 0) + 1; return send(200, (F.push_subs || []).filter(x => x.player_id === uid).length); }
+  if (t === 'rpc/push_off') { F.push_subs = (F.push_subs || []).filter(x => !(x.endpoint === body.e && x.player_id === uid)); return send(200, null); }
+  if (t === 'rpc/start_own') { if (F.groups.filter(g => g.owner === uid).length >= 5) return send(400, { message: 'too many groups' });
+    const g = { id: 'f0000000-0000-4000-8000-' + String(++fid).padStart(12, '0'), created_at: new Date().toISOString(), name: String(body.p_name || '').trim().slice(0, 40) || 'Just me', word: 'habits', points: false, owner: uid };
+    F.groups.push(g); F.group_members.push({ group_id: g.id, player_id: uid, nickname: null }); return send(200, g.id); }
+  if (t === 'rpc/run_late') { const today = ukDay(), now = mm(new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hour12: false })), p = body.p_minutes;
+    if (p === 0) { const n = F.task_shift.length; F.task_shift = F.task_shift.filter(s => !(s.player_id === uid && s.day === today && !F.task_done.some(d => d.task_id === s.task_id && d.period === today))); return send(200, n - F.task_shift.length); }
+    if (!(p >= 15 && p <= 240)) return send(400, { message: 'minutes' });
+    let n = 0;
+    for (const k of F.tasks) { if (!k.active || k.removed_at || k.every === 'week' || !k.opens || !(k.opens.slice(0, 5) < k.closes.slice(0, 5)) || !inG(k.group_id, uid) || !onToday(k)) continue;
+      if (!(ownG(k.group_id, uid) || owner(k.id, today) === uid) || F.task_done.some(d => d.task_id === k.id && d.period === today)) continue;
+      const had = shiftOf(k.id), want = Math.min(had + p, 1439 - mm(k.closes)); if (mm(k.closes) + had <= now || want <= had) continue;
+      F.task_shift = F.task_shift.filter(s => !(s.task_id === k.id && s.day === today)); F.task_shift.push({ task_id: k.id, day: today, minutes: want, player_id: uid }); n++; }
+    return send(200, n); }
+  if (t === 'rpc/log_done') { const at = new Date(Math.min(Date.now(), new Date(body.p_at || Date.now()))), k = F.tasks.find(x => x.id === body.p_task && x.active && !x.removed_at);
+    if (Date.now() - at > 864e5) return send(200, { ok: false, why: 'old' });
+    if (!k || !inG(k.group_id, uid)) return send(200, { ok: false, why: 'gone' });
+    const d = at.toLocaleDateString('en-CA', { timeZone: 'Europe/London' }), p = k.every === 'week' ? monday() : d;
+    if (k.every !== 'week' && !(((k.days ?? 127) >> ((new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7)) & 1)) return send(200, { ok: false, why: 'offday' });
+    if (F.task_done.some(x => x.task_id === k.id && x.period === p)) return send(200, { ok: false, why: 'done' });
+    if (![null, uid].includes(owner(k.id, p))) return send(200, { ok: false, why: 'theirs' });
+    const n = at.toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hour12: false }), sh = F.task_shift.find(x => x.task_id === k.id && x.day === d)?.minutes || 0;
+    const o = k.opens ? hhmm(mm(k.opens) + sh) : '', c = k.closes ? hhmm(mm(k.closes) + sh) : '', outside = !!k.opens && !(o < c ? n >= o && n < c : n >= o || n < c);
+    const mini = !!body.p_mini && !!k.mini; F.task_done.push({ task_id: k.id, period: p, player_id: uid, points: outside || mini ? 0 : k.points, outside, mini, done_at: at.toISOString(), sent_late: Date.now() - at > 12e4 });
+    return send(200, { ok: true, points: outside ? 0 : k.points, outside }); }
+  if (t === 'rpc/join_group') { const c = String(body.p_code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), iv = F.group_invites.find(i => i.code === c && Date.now() - new Date(i.made_at) < 14 * 864e5);
+    if (!iv) return send(200, { ok: false, why: 'code' });
+    if (!inG(iv.group_id, uid)) F.group_members.push({ group_id: iv.group_id, player_id: uid, nickname: null });
+    return send(200, { ok: true, group: iv.group_id, name: F.groups.find(g => g.id === iv.group_id)?.name }); }
+  if (!F[t]) return false;
+  const vis = F[t].filter(r => see[t](r, uid, adm));
+  if (q.method === 'GET') return send(200, filt(u, vis));
+  const ret = rows => send((q.headers.prefer || '').includes('representation') ? (q.method === 'POST' ? 201 : 200) : 204, (q.headers.prefer || '').includes('representation') ? rows : undefined);
+  if (q.method === 'DELETE' && t === 'tasks') return send(403, { message: 'permission denied for table tasks' });
+  if (q.method === 'DELETE' && t === 'task_steps') { const gone = filt(u, vis).filter(r => r.period === per(r.task_id) && inG(tG(r.task_id), uid) && [null, uid].includes(owner(r.task_id, r.period)));
+    F.task_steps = F.task_steps.filter(r => !gone.includes(r)); return ret(gone); }
+  if (q.method === 'DELETE') { const gone = filt(u, vis).filter(r => t === 'task_notes' || t === 'task_claims' ? adm || r.player_id === uid : t === 'groups' ? (adm && !r.owner) || r.owner === uid : t !== 'task_done' ? adm : adm || (r.player_id === uid && r.period === per(r.task_id)));
+    F[t] = F[t].filter(r => !gone.includes(r));
+    if (t === 'groups') { const ts = F.tasks.filter(x => gone.some(g => g.id === x.group_id)).map(x => x.id); F.group_members = F.group_members.filter(m => !gone.some(g => g.id === m.group_id)); F.tasks = F.tasks.filter(x => !ts.includes(x.id)); F.task_done = F.task_done.filter(d => !ts.includes(d.task_id)); }
+    if (t === 'tasks') F.task_done = F.task_done.filter(d => !gone.some(x => x.id === d.task_id));
+    F.task_claims = F.task_claims.filter(c => F.tasks.some(x => x.id === c.task_id));
+    F.task_notes = F.task_notes.filter(n => F.task_done.some(d => d.task_id === n.task_id && d.period === n.period));
+    return ret(gone); }
+  if (q.method === 'PATCH' && t === 'group_members') { if (Object.keys(body).some(k => k !== 'nickname') || (body.nickname != null && !(body.nickname.length >= 1 && body.nickname.length <= 24))) return send(400, { message: 'bad' });
+    const rows = filt(u, vis).filter(r => adm || r.player_id === uid); rows.forEach(r => Object.assign(r, body)); return ret(rows); }
+  if (q.method === 'PATCH') { if (t === 'task_done' || 'owner' in body) return ret([]);
+    const rows = filt(u, vis).filter(r => t === 'groups' ? (adm && !r.owner) || r.owner === uid : t === 'tasks' ? (adm && shared(r.group_id)) || (ownG(r.group_id, uid) && !body.suggested_by) : adm);
+    rows.forEach(r => Object.assign(r, body)); return ret(rows); }
+  if (q.method === 'POST') { const out = [];
+    for (const x of body) {
+      if (t === 'task_done') { if (Object.keys(x).some(k => k !== 'task_id' && k !== 'mini')) return send(401, { message: 'permission denied' });
+        const tk = F.tasks.find(y => y.id === x.task_id); if (!tk || !tk.active || !inG(tk.group_id, uid) || !onToday(tk)) return send(403, { message: 'row-level security' });
+        const n = new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hour12: false }), sh = shiftOf(tk.id), o = tk.opens ? hhmm(mm(tk.opens) + sh) : '', c = tk.closes ? hhmm(mm(tk.closes) + sh) : '';
+        const outside = !!tk.opens && !(o < c ? n >= o && n < c : n >= o || n < c);
+        const mini = !!x.mini && !!tk.mini, r = { task_id: x.task_id, period: per(x.task_id), player_id: uid, points: outside || mini ? 0 : tk.points, outside, mini, done_at: new Date().toISOString() };
+        if (F.task_done.some(d => d.task_id === r.task_id && d.period === r.period)) return send(409, { message: 'duplicate key' });
+        if (![null, uid].includes(owner(r.task_id, r.period))) return send(403, { message: 'row-level security' });
+        F.task_done.push(r); out.push(r); continue; }
+      if (t === 'task_steps') { if (Object.keys(x).some(k => !['task_id', 'step'].includes(k))) return send(401, { message: 'permission denied' });
+        const tk = F.tasks.find(y => y.id === x.task_id), p = per(x.task_id);
+        if (!tk || !tk.active || tk.removed_at || !(tk.subtasks || []).includes(x.step) || !inG(tk.group_id, uid) || !onToday(tk) || ![null, uid].includes(owner(tk.id, p))) return send(403, { message: 'row-level security' });
+        if (F.task_steps.some(r => r.task_id === tk.id && r.period === p && r.step === x.step)) return send(409, { message: 'duplicate key' });
+        const r = { task_id: tk.id, period: p, step: x.step, player_id: uid, done_at: new Date().toISOString() }; F.task_steps.push(r); out.push(r); continue; }
+      if (t === 'task_claims') { if (Object.keys(x).some(k => !['task_id', 'player_id'].includes(k))) return send(401, { message: 'permission denied' });
+        const tk = F.tasks.find(y => y.id === x.task_id), p = per(x.task_id), pl = adm && x.player_id ? x.player_id : uid;
+        if (!tk || !tk.active || tk.removed_at || !onToday(tk) || F.task_done.some(d => d.task_id === tk.id && d.period === p) || !inG(tk.group_id, pl) || (!adm && owner(tk.id, p))) return send(403, { message: 'row-level security' });
+        if (F.task_claims.some(c => c.task_id === tk.id && c.period === p)) return send(409, { message: 'duplicate key' });
+        const r = { task_id: tk.id, period: p, player_id: pl, claimed_by: uid, claimed_at: new Date().toISOString() }; F.task_claims.push(r); out.push(r); continue; }
+      if (t === 'task_notes') { if (Object.keys(x).some(k => !['task_id', 'period', 'body'].includes(k))) return send(401, { message: 'permission denied' });
+        if (!inG(tG(x.task_id), uid)) return send(403, { message: 'row-level security' });
+        if (!F.task_done.some(d => d.task_id === x.task_id && d.period === x.period)) return send(409, { message: 'foreign key' });
+        if (!String(x.body || '').trim() || x.body.length > 280) return send(400, { message: 'check constraint' });
+        const r = { id: 'n0000000-0000-4000-8000-' + String(++fid).padStart(12, '0'), ...x, player_id: uid, created_at: new Date().toISOString() }; F.task_notes.push(r); out.push(r); continue; }
+      if (t === 'tasks' && !(adm && shared(x.group_id))) {   // the owner adds to their own group; a member suggests in a shared one
+        const own = ownG(x.group_id, uid) && !x.suggested_by;
+        const sug = inG(x.group_id, uid) && shared(x.group_id) && x.suggested_by === uid && x.active === false && !x.assigned_to && F.tasks.filter(k => k.group_id === x.group_id && k.suggested_by === uid && !k.active && !k.removed_at).length < 5;
+        if (!own && !sug) return send(403, { message: 'row-level security' }); }
+      else if (!adm || (t === 'groups' && x.owner) || (['group_members', 'group_invites'].includes(t) && !shared(x.group_id))) return send(403, { message: 'row-level security' });
+      const r = t === 'group_members' || t === 'group_invites' ? { ...x } : { id: 'f0000000-0000-4000-8000-' + String(++fid).padStart(12, '0'), created_at: new Date().toISOString(), ...(t === 'tasks' ? { every: 'day', days: 127, active: true, sort: 0, suggested_by: null } : t === 'groups' ? { word: 'tasks', points: true, owner: null } : {}), ...x };
+      if (t === 'group_invites') { const i = F.group_invites.findIndex(v => v.group_id === r.group_id); if (i >= 0) F.group_invites.splice(i, 1); F.group_invites.push(r); out.push(r); continue; }
+      if (t === 'group_members' && F.group_members.some(m => m.group_id === r.group_id && m.player_id === r.player_id)) return send(409, {});
+      F[t].push(r); out.push(r); }
+    return ret(out); }
+  return false;
+}
+http.createServer((q, r) => {
+  let b = ''; q.on('data', c => b += c); q.on('end', () => {
+    const u = new URL(q.url, 'http://x'), send = (s, j) => { r.writeHead(s, { ...cors, 'Content-Type': 'application/json' }); r.end(j === undefined ? '' : JSON.stringify(j)); };
+    if (q.method === 'OPTIONS') return send(204);
+    if (u.pathname === '/mock/admin') { const p = Object.values(players).find(p => p.name === u.searchParams.get('name')); admins.add(p.id); return send(200, { ok: p.id }); }
+    if (u.pathname === '/mock/move') { move(byName(u.searchParams.get('old'))?.id, byName(u.searchParams.get('new'))?.id); return send(200, { ok: 1 }); }
+    if (u.pathname === '/mock/dump') return send(200, { players, priv, results, rec, F });
+    if (u.pathname === '/mock/push') { const j = JSON.parse(b); F[j.table].push(...(j.rows || [])); (j.patch || []).forEach(([id, p]) => Object.assign(F.tasks.find(x => x.id === id), p)); return send(200, {}); }
+    if (u.pathname === '/auth/v1/signup') { const id = '00000000-0000-4000-8000-' + String(++n).padStart(12, '0'), at = 'at' + id; tok[at] = id; return send(200, { access_token: at, refresh_token: 'rt' + id, expires_in: 3600, user: { id } }); }
+    const uid = tok[(q.headers.authorization || '').slice(7)]; if (!uid) return send(401, {});
+    const body = b ? JSON.parse(b) : null, adm = admins.has(uid);
+    if (family(q, u, body, uid, adm, send) !== false) return;
+    switch (u.pathname) {
+      case '/rest/v1/players':
+        if (q.method === 'GET') { const nm = u.searchParams.get('name'), id = eq(u, 'id');
+          if (u.searchParams.get('id')?.startsWith('in.')) return send(200, filt(u, Object.values(players)));
+          return send(200, Object.values(players).filter(p => (!nm || p.name.toLowerCase() === nm.slice(6).toLowerCase()) && (!id || p.id === id))); }
+        if (q.method === 'DELETE') { const id = eq(u, 'id'); if (!adm || admins.has(id) || !players[id]) return send(200, []); const row = players[id]; delete players[id]; delete priv[id]; results = results.filter(x => x.player_id !== id); return send(200, [row]); }
+        for (const p of body) { if (p.id !== uid) return send(403, {}); if (Object.values(players).some(x => x.id !== p.id && x.name.toLowerCase() === p.name.toLowerCase())) return send(409, {}); players[p.id] = { ...players[p.id], ...p, created_at: players[p.id]?.created_at || new Date().toISOString() }; }
+        return send(201);
+      case '/rest/v1/results':
+        if (q.method === 'GET') { const dg = u.searchParams.get('day') || ''; if (dg.startsWith('gte.')) { const m = +dg.slice(4), gm = eq(u, 'game'); return send(200, results.filter(x => x.day >= m && (!gm || x.game === gm))); } const d = eq(u, 'day'), pid = eq(u, 'player_id'), gm = eq(u, 'game'); return send(200, results.filter(x => (!d || x.day == d) && (!pid || x.player_id === pid) && (!gm || x.game === gm))); }
+        if (u.searchParams.get('on_conflict') !== 'game,day,player_id') return send(400, { message: 'no unique constraint matching on_conflict' });
+        for (const x of body) { x.game ||= 'fivefold'; if (x.player_id !== uid || !['fivefold', 'groups', 'search', 'logic', 'path'].includes(x.game)) return send(403, {}); if (!results.some(y => y.game === x.game && y.day === x.day && y.player_id === x.player_id)) results.push(x); }
+        return send(201);
+      case '/rest/v1/private_profiles':
+        if (q.method === 'GET') return send(200, adm ? Object.values(priv) : []);   // hidden from non-admins
+        for (const x of body) { if (x.id !== uid) return send(403, {}); priv[x.id] = x; }
+        return send(201);
+      case '/rest/v1/rpc/set_recovery':
+        if (!players[uid] || body.code.length < 20) return send(400, {}); rec[uid] = { code: body.code.toLowerCase(), fails: 0, until: 0 }; return send(204);
+      case '/rest/v1/rpc/restore_player': {
+        const p = byName(body.p_name); if (!p) return send(200, { ok: false, why: 'name' }); if (p.id === uid) return send(200, { ok: false, why: 'same' });
+        const x = rec[p.id]; if (!x) return send(200, { ok: false, why: 'nocode' }); if (x.until > Date.now()) return send(200, { ok: false, why: 'locked' });
+        if (x.code !== body.p_code.trim().toLowerCase()) { x.fails++; if (x.fails >= 5) x.until = Date.now() + 9e5; return send(200, { ok: false, why: 'code' }); }
+        x.fails = 0; move(p.id, uid); return send(200, { ok: true, name: players[uid].name, avatar: players[uid].avatar || null, real_name: priv[uid]?.real_name || null }); }
+      case '/rest/v1/admins':
+        return send(200, adm ? [...admins].map(id => ({ id })) : []);
+    }
+    send(404, {});
+  });
+}).listen(8811);

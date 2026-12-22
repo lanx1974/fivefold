@@ -1,0 +1,35 @@
+// The list has Open, not Done: Done is only on the chore's own page, below its instructions.
+const { chromium, devices } = require('playwright');
+const U = 'http://localhost:8812/fivefold/';
+const og = async p => { if (await p.locator('.gcard').count()) { await p.locator('.gcard').first().click(); await p.waitForTimeout(1500); } };
+(async () => {
+  const b = await chromium.launch(), errs = [], out = [], check = (ok, w) => out.push((ok ? 'PASS ' : 'FAIL ') + w);
+  const mk = async real => { const c = await b.newContext({ ...devices['iPhone 13'] }); const p = await c.newPage(); p.on('pageerror', e => errs.push(real + ': ' + e.message));
+    await p.goto(U); await p.waitForTimeout(3000); await p.fill('#nmReal', real); await p.tap('#nmGo'); await p.waitForTimeout(1500);
+    return { p, name: await p.evaluate(() => JSON.parse(localStorage.getItem('fivefold.v1')).profile.name), id: await p.evaluate(() => JSON.parse(localStorage.getItem('fivefold.v1')).auth.uid) }; };
+  const M = await mk('Sam Example'), E = await mk('Robin Example');
+  await fetch('http://localhost:8811/mock/admin?name=' + encodeURIComponent(M.name));
+  const m = M.p; await m.goto(U + 'games/tasks/'); await m.waitForTimeout(3500);
+  await m.tap('#bManage'); await m.waitForTimeout(700); await m.fill('#mgGName', 'Kitchen care'); await m.tap('#mgGAdd'); await m.waitForTimeout(1000);
+  await m.fill('#mgTName', 'Wash Pots'); await m.fill('#mgTSteps', 'Soak the roasting tin first'); await m.tap('#mgTAdd'); await m.waitForTimeout(500);
+  await m.fill('#mgTName', 'Evening Worktops'); await m.tap('#mgTAdd'); await m.waitForTimeout(500);
+  await m.tap(`[data-mem="${E.id}"]`); await m.waitForTimeout(500); await m.tap('#dManage [data-close]'); await m.waitForTimeout(800);
+  const e = E.p; await e.goto(U + 'games/tasks/'); await e.waitForTimeout(3500); await og(e);
+  check(await e.locator('.chores [data-claim]').count() === 0, 'no Done button on the list');
+  check(await e.locator('.chores .go').count() === 2, 'an Open button on each chore');
+  check((await e.locator('.chores .go').first().getAttribute('aria-label')).startsWith('Open'), 'the circle is labelled Open for screen readers');
+  await e.screenshot({ path: 'open-list.png' });
+  await e.locator('.chore', { hasText: 'Wash Pots' }).locator('.go').tap(); await e.waitForTimeout(900);
+  check(await e.locator('#dChore[open]').count() === 1, 'Open opens the chore page');
+  check((await e.locator('#dChore').textContent()).includes('Soak the roasting tin first'), 'the instructions are on it');
+  check(await e.locator('#dChore [data-claim2]').count() === 1, 'Done is on the chore page');
+  await e.screenshot({ path: 'open-chore.png' });
+  await e.tap('#dChore [data-claim2]'); await e.waitForTimeout(1500);
+  await e.tap('#dChore [data-close]'); await e.waitForTimeout(1200);
+  const row = e.locator('.chore', { hasText: 'Wash Pots' });
+  check(await row.evaluate(x => x.classList.contains('got')), 'done from its page, it shows done on the list');
+  check(await row.locator('[data-undo]').count() === 1, 'Undo is still on the list');
+  await e.locator('.chore', { hasText: 'Evening Worktops' }).locator('.ct').tap(); await e.waitForTimeout(900);
+  check(await e.locator('#dChore[open]').count() === 1, 'tapping the tile still opens it too');
+  out.forEach(x => console.log(x)); console.log(errs.join('\n') || 'no page errors'); await b.close();
+})();

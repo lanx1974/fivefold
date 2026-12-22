@@ -587,7 +587,9 @@ async function stepClose() {   // save what's there, shrink back into the row, t
       { duration: Math.round(DUR('smooth') * .75), easing: SPR('smooth') });
     await new Promise(res => { a.onfinish = res; a.oncancel = res; });
   }
-  d.close(); stClosing = false;
+  stClosing = false;
+  if (stCtx !== c) return;   // another step was opened while this one shrank away: leave that one open
+  d.close();
 }
 // save the sheet's step: as it's typed (an existing one), or on closing (a new one). false: something needs fixing first.
 async function stepCommit(closing) {
@@ -629,7 +631,8 @@ $('stp').onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT
 $('stDone').onclick = () => stepClose();
 $('dStep').addEventListener('cancel', e => { e.preventDefault(); stepClose(); });
 $('dStep').addEventListener('click', e => { if (e.target === $('dStep')) { e.stopImmediatePropagation(); stepClose(); } }, true);   // the dimmed page behind: close, saving
-$('dStep').addEventListener('close', () => { stCtx = null; });
+// the close event comes a moment after close(): if another step's sheet opened in that gap, it's that step's now
+$('dStep').addEventListener('close', () => { if (!$('dStep').open) stCtx = null; });
 // ---------- the weekly review (v86): on Sunday and Monday, one quiet card on Today, for the groups you run ----------
 // What slipped most in the last 7 days (change it, pause it or keep it), and a habit you keep doing outside its time
 // (move the window to when you actually do it: real past ticks beat the plan). Each part is put away for the week once answered.

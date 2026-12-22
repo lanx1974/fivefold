@@ -1,0 +1,35 @@
+// Now: Soonest first / By group, and Send a test
+const { chromium, devices } = require('playwright');
+const U = 'http://localhost:8812/fivefold/';
+const uk = m => new Date(Date.now() + m * 60000).toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hour12: false });
+const fakePush = () => { const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/fake1', toJSON() { return { endpoint: this.endpoint, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } }; }, unsubscribe: async () => { localStorage.removeItem('fakesub'); return true; } };
+  const pm = { getSubscription: async () => localStorage.getItem('fakesub') ? sub : null, subscribe: async () => { localStorage.setItem('fakesub', 1); return sub; } };
+  Object.defineProperty(ServiceWorkerRegistration.prototype, 'pushManager', { get: () => pm });
+  Object.defineProperty(Notification, 'permission', { get: () => localStorage.getItem('perm') || 'default' }); Notification.requestPermission = async () => { localStorage.setItem('perm', 'granted'); return 'granted'; }; };
+(async () => {
+  const b = await chromium.launch(), errs = [], out = [], check = (ok, w) => out.push((ok ? 'PASS ' : 'FAIL ') + w);
+  const c = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 2, hasTouch: false, isMobile: false }); await c.addInitScript(fakePush);
+  const m = await c.newPage(); m.on('pageerror', e => errs.push(e.stack));
+  await m.goto(U); await m.waitForTimeout(3000); await m.fill('#nmReal', 'Some Person'); await m.click('#nmGo'); await m.waitForTimeout(1500);
+  const nm = await m.evaluate(() => JSON.parse(localStorage.getItem('fivefold.v1')).profile.name); await fetch('http://localhost:8811/mock/admin?name=' + encodeURIComponent(nm));
+  await m.goto(U + 'games/tasks/'); await m.waitForTimeout(3500);
+  await m.click('#bManage'); await m.waitForTimeout(700);
+  const add = async (n, o, cl) => { await m.fill('#mgTName', n); if (o) { await m.fill('#mgTOpens', o); await m.fill('#mgTCloses', cl); } await m.click('#mgTAdd'); await m.waitForTimeout(600); };
+  await m.fill('#mgGName', 'Dog care'); await m.click('#mgGAdd'); await m.waitForTimeout(1200); await add('Feed'); await add('Walk', uk(-30), uk(60));
+  await m.fill('#mgGName', 'Me'); await m.click('#mgGAdd'); await m.waitForTimeout(1200); await add('Steps', uk(-10), uk(20)); await add('Read');
+  await m.click('#dManage [data-close]'); await m.waitForTimeout(1500);
+  const names = () => m.locator('.tl .chore .ct b').allTextContents();
+  check((await names()).join() === 'Walk,Steps,Feed,Read', 'By time: in opening order, by bed last: ' + await names());
+  check((await m.locator('.tl .chore .pill').first().textContent()) === 'Dog care', 'each says its group');
+  await m.click('[data-nowby=group]'); await m.waitForTimeout(400);
+  check((await m.locator('.nowg .fold > span').allTextContents()).join() === 'Dog care,Me' && (await names()).join() === 'Walk,Feed,Steps,Read', 'By group: under each group’s name');
+  check(await m.locator('.tl .pill').count() === 0, 'no group name repeated on the row');
+  await m.screenshot({ path: 'now-bygroup.png' });
+  await m.reload(); await m.waitForTimeout(3500);
+  check(await m.locator('.nowg').count() === 2, 'remembered');
+  await m.click('#pushOn'); await m.waitForTimeout(1200); await m.click('#pushTest'); await m.waitForTimeout(800);
+  const F = (await (await fetch('http://localhost:8811/mock/dump')).json()).F;
+  check(F.tests === 1 && (await m.locator('#setGame #pushTest[disabled]').count()) === 1, 'Send a test asks the server, then rests for 30 seconds');
+  await m.screenshot({ path: 'remind-on.png' });
+  out.forEach(x => console.log(x)); console.log(errs.join('\n') || 'no page errors'); await b.close();
+})();

@@ -9,9 +9,11 @@ another session would need belongs in this file or the README, not only in a cha
   (`node build.js`), bump `version` in `src/shared/suite.js` past whatever is live, and re-test. After pushing, wait
   for `sw.js` on the live site to show the new version, then run a read-only live check (GET requests only).
 - **Version numbers** are one sequence across sessions: always one more than the highest in `origin/main`.
-- **Tests.** Browser tests (Playwright) run against a local copy with a mock of the database, at a fixed date. The
-  whole suite runs after any change and must pass before a push. Add a test for each new feature. A screen recording
-  or screenshot from the user is the bug report: reproduce it in a test when possible.
+- **Tests** live in `tests/` (see `tests/README.md`): `tests/run.sh` builds, serves the site against a mock of the
+  database at a fixed date, and runs every browser test. The whole suite must pass before a push. A new feature
+  gets a test in the same commit; a redesign updates the tests it changes in the same commit. A screen recording
+  or screenshot from the user is the bug report: reproduce it in a test when possible. After a push, run
+  `node tests/live-check.js` (read-only). The database security tests are kept out of the repo.
 - **Device-only things** can't be checked in the container: haptics, real iOS share sheets, Home Screen app
   behaviour, rotation. Say so, and ask the user to try them.
 - **Database (Supabase project `jrrmmempewnjsjhdmvjl`).** Schema lives in `supabase.sql`. To change production,
@@ -68,7 +70,7 @@ Cause: GitHub Pages briefly answered with a 5xx error page. The service worker f
 only fell back to its saved copy when the network threw, so an error *answer* went straight to the screen.
 Fix (`sw.js`): pages fall back to the saved copy on a network failure, on any 5xx answer, or when no answer comes
 within 6 s (a late answer is still saved for next time). Only a phone with nothing saved yet can see GitHub's page.
-Test: t91 with `badserver.py` in the scratchpad (a local server switched to 503 or a 15 s hang); it fails on v86.
+Test: t91 with `tests/badserver.py` (a local server switched to 503 or a 15 s hang); it fails on v86.
 Rule: never let a server error replace a page we already have saved.
 
 ## The guide: keep it current with every feature change
@@ -99,6 +101,8 @@ Causes: app links were refused, and the error toast was shown *under* the open s
 everything outside it). Fix: `C.toast` moves `#toasts` into the topmost open dialog; app links are allowed with a
 denylist (app and `private.launch_ok`); the step page shows errors inline and saves at once for an existing habit
 (v94: it's a sheet that saves as you type, with no Save button). Keep any new message UI inside the top dialog too.
+v96: a dialog's `close` event arrives a moment after `close()`. A handler that clears state must check the dialog
+is still closed, or a sheet reopened in that gap loses its state (a step's edit was lost when steps were tapped quickly).
 
 ## Haptics on iPhone (v92, v93)
 
