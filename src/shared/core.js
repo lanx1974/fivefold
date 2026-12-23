@@ -616,12 +616,18 @@ function fitScreen() {
   if (!iosApp()) return;
   const tall = matchMedia('(orientation: portrait)').matches ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), h = document.documentElement;
   h.classList.add('fit'); h.style.setProperty('--appH', tall + 'px');
+  // v98: coming back from another app (a Shortcut that had the keyboard up), iOS can give us a window far shorter
+  // than the screen for a moment. The page fills the screen (above), but full-screen pages and sheets are pinned to
+  // the window, so they covered only the top and Today showed underneath. While the window is short and nobody is
+  // typing, lay them out like the page instead (base.css: html.short).
+  const gap = Math.max(0, tall - innerHeight), short = gap > 80 && !typing();
+  h.classList.toggle('short', short); h.style.setProperty('--gap', (short ? gap : 0) + 'px');
   if (scrollY && !typing()) scrollTo(0, 0);
 }
 
 function start(game) {
   G = game;
-  fitScreen(); addEventListener('resize', fitScreen); visualViewport?.addEventListener('resize', fitScreen); addEventListener('pageshow', fitScreen); addEventListener('scroll', () => { if (scrollY && document.documentElement.classList.contains('fit') && !typing()) scrollTo(0, 0); }); addEventListener('focusout', () => setTimeout(() => { if (scrollY && !typing() && document.documentElement.classList.contains('fit')) scrollTo(0, 0); }, 150)); addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
+  fitScreen(); addEventListener('resize', fitScreen); visualViewport?.addEventListener('resize', fitScreen); addEventListener('pageshow', fitScreen); document.addEventListener('visibilitychange', fitScreen); addEventListener('focusout', () => setTimeout(fitScreen, 300)); addEventListener('scroll', () => { if (scrollY && document.documentElement.classList.contains('fit') && !typing()) scrollTo(0, 0); }); addEventListener('focusout', () => setTimeout(() => { if (scrollY && !typing() && document.documentElement.classList.contains('fit')) scrollTo(0, 0); }, 150)); addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
   buildMenu();
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => store);

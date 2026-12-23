@@ -65,6 +65,15 @@ What works (v72), `fitScreen()` in `src/shared/core.js`:
 Rule from this: on iOS 26 Home Screen apps, don't trust `innerHeight` at launch and don't rely on
 `position: fixed` reaching the screen's edges.
 
+Follow-up (v98): coming back from another app that had the keyboard up (a Shortcut asking for a number), iOS gave
+the app a window far shorter than the screen for a moment. The page (sized to the screen) was fine, but full-screen
+dialogs and sheets (pinned to the window) covered only the top, with Today showing underneath ("screen split"),
+then jumped when iOS caught up. Fix in `fitScreen()`: while the window is more than 80px short of the screen and no
+field is focused, `html.short` lays `dialog.full` out like the page (`position:absolute`, `height:var(--appH)`) and
+puts sheets on the screen's foot (`bottom: -var(--gap)`). Re-checked on visibilitychange and focusout too. While
+typing it's left alone, so the keyboard behaves as before. Test: t98 (pins `screen.height`; Playwright otherwise
+shrinks the screen with the window).
+
 ## Solved: GitHub's "We're having a really bad day" page inside the app (v87)
 
 Symptom: the Home Screen app showed GitHub's unicorn error page instead of the app.

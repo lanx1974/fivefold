@@ -118,6 +118,8 @@ button.me .av{width:46px;height:46px;font-size:15px}
 /* messages: at the foot of the screen, clear of the + button, never over a title or a row being read (v94).
    They rise on the smooth spring and sink away. Kept for Undo and for errors; quiet saves show in the field. */
 #toasts{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 92px);left:16px;right:16px;display:flex;flex-direction:column-reverse;align-items:center;gap:6px;pointer-events:none;z-index:9}
+html.fit.short dialog.full{position:absolute;inset:0 0 auto;height:var(--appH)}   /* v98: see fitScreen: the window is short for a moment */
+html.fit.short dialog.sheet{position:absolute;inset:auto 0 calc(-1 * var(--gap))}
 html.fit body>#toasts{position:absolute}   /* pinned to the page, which reaches the screen's foot (see fitScreen) */
 .toast{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:500;font-size:15px;max-width:400px;text-align:center;box-shadow:0 8px 24px rgb(0 0 0/.22);
  animation:toastIn var(--dur-smooth) var(--spr-smooth) both,toastOut .26s ease-in forwards;animation-delay:0s,var(--toastEnd,1.34s)}
@@ -500,7 +502,7 @@ main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;con
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 97,
+  version: 98,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -1128,12 +1130,18 @@ function fitScreen() {
   if (!iosApp()) return;
   const tall = matchMedia('(orientation: portrait)').matches ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), h = document.documentElement;
   h.classList.add('fit'); h.style.setProperty('--appH', tall + 'px');
+  // v98: coming back from another app (a Shortcut that had the keyboard up), iOS can give us a window far shorter
+  // than the screen for a moment. The page fills the screen (above), but full-screen pages and sheets are pinned to
+  // the window, so they covered only the top and Today showed underneath. While the window is short and nobody is
+  // typing, lay them out like the page instead (base.css: html.short).
+  const gap = Math.max(0, tall - innerHeight), short = gap > 80 && !typing();
+  h.classList.toggle('short', short); h.style.setProperty('--gap', (short ? gap : 0) + 'px');
   if (scrollY && !typing()) scrollTo(0, 0);
 }
 
 function start(game) {
   G = game;
-  fitScreen(); addEventListener('resize', fitScreen); visualViewport?.addEventListener('resize', fitScreen); addEventListener('pageshow', fitScreen); addEventListener('scroll', () => { if (scrollY && document.documentElement.classList.contains('fit') && !typing()) scrollTo(0, 0); }); addEventListener('focusout', () => setTimeout(() => { if (scrollY && !typing() && document.documentElement.classList.contains('fit')) scrollTo(0, 0); }, 150)); addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
+  fitScreen(); addEventListener('resize', fitScreen); visualViewport?.addEventListener('resize', fitScreen); addEventListener('pageshow', fitScreen); document.addEventListener('visibilitychange', fitScreen); addEventListener('focusout', () => setTimeout(fitScreen, 300)); addEventListener('scroll', () => { if (scrollY && document.documentElement.classList.contains('fit') && !typing()) scrollTo(0, 0); }); addEventListener('focusout', () => setTimeout(() => { if (scrollY && !typing() && document.documentElement.classList.contains('fit')) scrollTo(0, 0); }, 150)); addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
   buildMenu();
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => store);

@@ -43,6 +43,7 @@ const addStep = async (m, n, o) => { await m.locator('dialog[open] [data-seadd],
   await m.click('#chSted [data-sei="1"]'); await m.waitForTimeout(250); await m.fill('#stOpen', 'https://open.spotify.com/playlist/abc'); await m.click('#stDone'); await m.waitForTimeout(300);
   await m.click('#chSted [data-sei="0"]'); await m.waitForTimeout(250);
   check((await m.locator('#stOpen').inputValue()) === 'https://www.audible.co.uk/pd/Some-Book', 'the step page shows its link'); await m.fill('#stOpen', ''); await m.click('#stDone'); await m.waitForTimeout(300);
+  await m.waitForTimeout(600);   // let the sheet finish shrinking away before pressing and holding
   const e1 = await m.locator('#chSted li[data-se="2"] .stt').boundingBox(), e0 = await m.locator('#chSted li[data-se="0"]').boundingBox();
   await m.mouse.move(e1.x + 10, e1.y + e1.height / 2); await m.mouse.down(); await m.waitForTimeout(600); await m.mouse.move(e1.x + 10, e0.y + 3, { steps: 8 }); await m.mouse.up(); await m.waitForTimeout(500);
   check((await m.locator('#chSted .stt').allTextContents()).join() === 'Lights low,Listen to my book,Tidy desk' && await m.locator('#dStep[open]').count() === 0, 'press and hold moves a step in the editor (and doesn’t open it)');
