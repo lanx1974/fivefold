@@ -35,3 +35,16 @@ main{flex:1;display:grid;place-items:center;padding:4px 16px;overflow:hidden;con
  .trace{grid-column:2;grid-row:3}
  .sfoot{grid-column:2;grid-row:4;align-self:center;flex-direction:column;align-items:center}
 }
+/* v100: the Hint button fills in thirds as other words are found; full, it's ready */
+.hbtn{position:relative;overflow:hidden;isolation:isolate}
+.hbtn .hfill{position:absolute;inset:0;z-index:-1;background:var(--t-search);transform-origin:left;transform:scaleX(var(--fill,0));transition:transform var(--dur-smooth,.42s) var(--spr-smooth,ease-out)}
+.hbtn .htx{position:relative}
+.hbtn .hseg{position:absolute;left:14px;right:14px;bottom:6px;display:flex;gap:4px}
+.hbtn .hseg i{flex:1;height:3px;border-radius:2px;background:var(--line);transition:background .25s}
+.hbtn .hseg i.on{background:var(--a-search)}
+.hbtn.ready{background:var(--a-search);color:#fff}
+.hbtn.ready .hfill{opacity:0}.hbtn.ready .hseg i{background:rgb(255 255 255/.55)}
+.hbtn.bump{animation:hbump .45s var(--spr-play,ease-out)}
+@keyframes hbump{40%{transform:scale(1.06)}}
+#sb .ord{fill:var(--a-search);font:700 .26px Inter,system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+.trace.ok{color:var(--a-search)}

@@ -4,7 +4,7 @@ const C = window.Core, $ = C.$, esc = C.esc, dayIndex = C.dayIndex;
 const SP = SearchPuzzles, W = SP.W, H = SP.H;
 const blankStats = () => ({ played: 0, streak: 0, clean: 0, best: null, total: 0, last: null });
 let gs;            // this game's saved state: daily, free, stats, mode
-let mode, game;    // game: { day?, k, found: [words, in the order found], hinted: [words], hints, status, t0, t1 }
+let mode, game;    // game: { day?, k, found: [words, in the order found], hinted: [words], spelt: [words], other: [words], meter, hints, status, t0, t1 }
 let P;             // the puzzle: { clue, key, words, rows, paths }
 let sel = [];      // squares being traced
 let cellWord = []; // which word each square belongs to
@@ -23,8 +23,15 @@ function newFree() {
   gs.free = fresh(k, { n: (gs.free?.n || 0) + 1 });
 }
 const allWords = () => [P.key, ...P.words];
+// v100: hints are earned. Every real word of 4+ letters that isn't a theme word fills a third of the Hint button;
+// three fill it, and it can be used once; using it empties it (extra words while it's full don't bank a second).
+// A hint rings a theme word's letters; a hint used while that word is still unfound numbers its letters in order.
+const PER = 3;
+let BONUS = null;   // this puzzle's other real words (tools/search-bonus.js)
+const others = () => BONUS || (BONUS = new Set((SearchBonus[((game.k % SearchBonus.length) + SearchBonus.length) % SearchBonus.length] || '').split(' ')));
 function load() {
-  P = SP.at(game.k);
+  P = SP.at(game.k); BONUS = null;
+  game.other ||= []; game.spelt ||= []; game.meter ??= 0;
   cellWord = []; for (const w of allWords()) for (const c of P.paths[w]) cellWord[c] = w;
 }
 function summary() {   // what the hub shows on Search's card
@@ -48,15 +55,20 @@ function draw() {
   let s = '';
   for (let c = 0; c < W * H; c++) if (!done.has(c) && !picked.has(c)) { const [x, y] = ctr(c);
     s += `<circle class="dot" cx="${x}" cy="${y}" r=".4"/><text class="ch" x="${x}" y="${y + .02}">${letter(c)}</text>`; }
-  for (const w of game.hinted) if (!game.found.includes(w)) for (const c of P.paths[w]) { const [x, y] = ctr(c); s += `<circle class="ring" cx="${x}" cy="${y}" r=".45"/>`; }
+  for (const w of game.hinted) if (!game.found.includes(w)) P.paths[w].forEach((c, i) => { const [x, y] = ctr(c); s += `<circle class="ring" cx="${x}" cy="${y}" r=".45"/>`;
+    if (game.spelt.includes(w)) s += `<text class="ord" x="${x + .3}" y="${y - .28}">${i + 1}</text>`; });
   for (const w of game.found) s += wordSVG(P.paths[w], (w === P.key ? 'k' : 'w') + (w === fresh1 ? ' new' : ''));
   if (sel.length) s += wordSVG(sel, 'p');
   sb.setAttribute('viewBox', `0 0 ${W} ${H}`);
   sb.innerHTML = s;
   const n = allWords().length;
   $('count').innerHTML = `<b>${game.found.length} of ${n}</b> <span>words found</span>`;
-  $('bHint').disabled = game.status !== 'play';
-  $('bHint').style.visibility = game.status === 'play' ? '' : 'hidden';
+  const m = Math.min(game.meter, PER), b = $('bHint');
+  b.disabled = game.status !== 'play'; b.classList.toggle('ready', m >= PER);
+  b.style.visibility = game.status === 'play' ? '' : 'hidden';
+  b.style.setProperty('--fill', (m / PER).toFixed(3));
+  b.querySelectorAll('.hseg i').forEach((e, i) => e.classList.toggle('on', i < m));
+  b.setAttribute('aria-label', m >= PER ? 'Hint: ready' : `Hint: ${m} of ${PER} words towards the next hint`);
   sb.setAttribute('aria-label', `Letter grid, ${W} across and ${H} down. ${game.found.length} of ${n} words found${game.found.length ? ': ' + game.found.join(', ') : ''}.`);
 }
 const subText = () => mode === 'daily' ? `${new Date().toLocaleDateString(undefined, { weekday: 'long' })}, No. ${SP.number(game.day)}` : `Practice · puzzle ${game.k % SP.LIST.length + 1}`;
@@ -126,17 +138,33 @@ function check() {
     if (game.found.length === allWords().length) solved();
     return;
   }
-  const was = game.found.includes(word) ? 'Already found' : word.length < 4 ? 'Too short' : 'Not a theme word';
+  if (word.length >= 4 && !game.found.includes(word) && others().has(word)) {   // a real word, not a theme word: towards a hint
+    sel = [];
+    if (game.other.includes(word)) { draw(); showTrace('Already found', 'no'); traceT = setTimeout(() => showTrace(''), 1300); return; }
+    game.other.push(word); const full = game.meter < PER && ++game.meter >= PER;
+    C.save(); draw(); showTrace(full ? `${word} · hint ready` : `${word} · ${PER - game.meter} more for a hint`, 'ok');
+    if (game.meter < PER || full) $('bHint').classList.add('bump'), setTimeout(() => $('bHint').classList.remove('bump'), 450);
+    $('sr').textContent = full ? `${word}. A hint is ready` : `${word}. ${game.meter} of ${PER} towards a hint`;
+    traceT = setTimeout(() => showTrace(''), 1600); return;
+  }
+  const was = game.found.includes(word) || game.other.includes(word) ? 'Already found' : word.length < 4 ? 'Too short' : 'Not in the word list';
   sel = []; draw(); showTrace(was, 'no');
   traceT = setTimeout(() => showTrace(''), 1300);
 }
 $('bHint').onclick = () => {
   if (game.status !== 'play') return;
+  if (game.meter < PER) { const k = PER - game.meter; C.toast(`Find ${k} more word${k > 1 ? 's' : ''} (not theme words) to earn a hint`, 2400); return; }
+  const ringed = game.hinted.find(w => !game.found.includes(w));
+  if (!game.t0) game.t0 = Date.now();
+  if (ringed && !game.spelt.includes(ringed)) {   // a ringed word still to find: this hint spells it out
+    game.spelt.push(ringed); game.hints++; game.meter = 0;
+    C.save(); sel = []; draw(); showTrace('');
+    $('sr').textContent = 'Hint: the numbers show the order of the ringed letters'; return;
+  }
   const open = P.words.filter(w => !game.found.includes(w) && !game.hinted.includes(w));
   const next = open[0] || (!game.found.includes(P.key) && !game.hinted.includes(P.key) ? P.key : null);
   if (!next) { C.toast('The rings show the next word'); return; }
-  if (!game.t0) game.t0 = Date.now();
-  game.hinted.push(next); game.hints++;
+  game.hinted.push(next); game.hints++; game.meter = 0;
   C.save(); sel = []; draw(); showTrace('');
   $('sr').textContent = `Hint: the ringed letters spell a theme word`;
 };

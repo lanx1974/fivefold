@@ -20,7 +20,7 @@ const CH = [
   { id: 'puzzles', t: 'The daily puzzles', s: 'Five games, a fresh set every day',
     h: `<ul class="pts"><li><b>Fivefold</b>: guess the five-letter word in six tries.</li>
       <li><b>Four</b>: sort sixteen words into four groups of four.</li>
-      <li><b>Search</b>: find the theme words hidden in the grid.</li>
+      <li><b>Search</b>: find the theme words hidden in the grid. Other real words you find (four letters or more) earn hints: three fill the Hint button.</li>
       <li><b>Logic</b>: fill the grid from the number clues to reveal a picture.</li>
       <li><b>Path</b>: draw one line through every square. A 3, 2, 1 countdown starts its clock.</li></ul>
       <p>The bars under the title show how many of today's five you've solved, and your streak counts the days in a row you've played. Finish a puzzle to see your result, your place today and that puzzle's own leaderboard.</p>` },

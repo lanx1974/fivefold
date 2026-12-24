@@ -21,7 +21,7 @@
 <div class="theme"><span>Today’s theme</span><b id="clue"></b></div>
 <p class="trace" id="trace" aria-live="polite"></p>
 <main><svg id="sb" role="application" aria-label="Letter grid"></svg></main>
-<div class="sfoot"><p class="count" id="count"></p><button class="btn alt" id="bHint">Hint</button></div>
+<div class="sfoot"><p class="count" id="count"></p><button class="btn alt hbtn" id="bHint"><span class="hfill" aria-hidden="true"></span><span class="htx">Hint</span><span class="hseg" aria-hidden="true"><i></i><i></i><i></i></span></button></div>
 
 <dialog id="dHelp" class="full" aria-labelledby="hpH"><div class="dc">
  <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
@@ -29,7 +29,7 @@
  <p>Find the words that fit today’s theme. Drag through touching letters, across, down or diagonally, and let go to check the word. You can also tap the letters one by one, then tap the last one again.</p>
  <div class="ex" id="hpEx"></div>
  <p>One word names the theme and stretches from one side of the grid to the other. When you’ve found every word, every letter will be used.</p>
- <p>Stuck? <b>Hint</b> rings the letters of a word you haven’t found. Hints are counted, so the leaderboard rewards finding words yourself.</p>
+ <p>Stuck? Other words count too: every real word of four or more letters that isn’t a theme word fills a third of the <b>Hint</b> button. Three fill it, and a hint rings the letters of a theme word you haven’t found; another hint before you find it numbers them in order. Hints are counted, so the leaderboard rewards finding words yourself.</p>
  <p class="fine">A new puzzle arrives at midnight. Practice, in the menu, replays earlier puzzles.</p>
 </div></dialog>
 
@@ -51,6 +51,7 @@
 <script><!--@ shared/suite.js --></script>
 <script><!--@ shared/core.js --></script>
 <script><!--@ search/puzzles.js --></script>
+<script><!--@ search/bonus.js --></script>
 <script><!--@ search/game.js --></script>
 </body>
 </html>

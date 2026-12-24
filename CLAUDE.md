@@ -133,6 +133,13 @@ switch or its label ticks (confirmed by the user on device: v92's scripted switc
   the text doubles mid-move. A named part that's only on one screen needs a fade (`:only-child`) or it pops.
 - Check motion by slowing it: CDP `Animation.setPlaybackRate` 0.1, then screenshot frames.
 
+## Search's earned hints (v100)
+
+`src/search/bonus.js` lists, per puzzle (same order as `puzzles.js`), the other real words traceable in its grid.
+Whenever the puzzles change (`tools/search-gen.js`), rerun `tools/search-bonus.js` with SCOWL's `data/scowl-pre.txt`
+(clone github.com/en-wl/wordlist, read only as data), or new grids will have the wrong words and hints can't be
+earned. Words SCOWL marks offensive or vulgar are excluded, plus the tool's BLOCK list; add to BLOCK if one slips through.
+
 ## Phones on their side (v95)
 
 iPhone ignores the manifest's portrait lock for Home Screen apps. Any wide-screen layout must also require height
