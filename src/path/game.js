@@ -88,9 +88,45 @@ function paintSub() {   // once today's puzzle is solved, the date line opens th
   s.innerHTML = `<button class="sublink" id="seeWord"><span>${esc(subText())}</span><span aria-hidden="true">·</span><b>Solved in ${esc(C.fmtTime(game.t1 - game.t0))}</b><span aria-hidden="true">›</span></button>`;
 }
 function render() {
-  load(); draw();
+  load(); draw(); countdown();
   if (!C.isGreeting()) paintSub();
   $('modeTxt').textContent = mode === 'daily' ? 'Practice' : 'Today’s puzzle';
+}
+// ---------- the countdown (v99) ----------
+// A new puzzle (today's, or a practice one) starts with 3, 2, 1 on a split-flap tile over the grid, so nobody
+// studies it before the clock runs; the clock starts as the tile lifts. It waits while a dialog is open (How to play,
+// the name screen) or the app is out of sight. With reduced motion it starts at once.
+let counting = null;
+const waiting = () => document.hidden || !!document.querySelector('dialog[open]');
+function countdown() {
+  const box = $('cdown');
+  if (game.status !== 'play' || game.t0) { if (!counting) box.hidden = true; return; }
+  if (counting === game) return;
+  box.hidden = false; box.classList.remove('out');
+  if (waiting()) { setTimeout(() => game && countdown(), 400); return; }
+  const g = counting = game;
+  const go = () => { if (counting !== g) return; counting = null; g.t0 = Date.now(); C.save(); if (game === g) { if (mode === 'daily') summary(); clock(); }
+    box.classList.add('out'); setTimeout(() => { if (game !== g || g.t0) { box.hidden = true; box.classList.remove('out'); } }, 320); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !box.animate) return go();
+  const t = $('cdFl'), [a, b, fa, fb] = t.children, set = (h, ch) => { h.firstChild.textContent = ch; };
+  [a, b, fa, fb].forEach(h => set(h, '')); fb.style.transform = 'rotateX(90deg)';
+  const flip = ch => new Promise(r => {   // the old top half falls away, revealing the new one
+    set(fa, a.firstChild.textContent); set(a, ch); set(fb, ch);
+    fa.animate([{ transform: 'rotateX(0)' }, { transform: 'rotateX(-90deg)' }], { duration: 90, easing: 'ease-in', fill: 'forwards' });
+    fb.animate([{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0)' }], { duration: 90, delay: 90, easing: 'ease-out', fill: 'forwards' }).onfinish = () => { set(b, ch); r(); };
+  });
+  const nap = ms => new Promise(r => setTimeout(r, ms));
+  (async () => {   // a dialog opening (How to play arrives a moment after the page) or the app leaving sight pauses it; it starts again from 3
+    await nap(500);
+    for (let i = 0; i < 3; i++) {
+      if (counting !== g) return;
+      if (waiting()) { while (waiting()) { await nap(300); if (counting !== g) return; } i = -1; set(a, ''); set(b, ''); await nap(300); continue; }
+      await flip(String(3 - i)); C.buzz?.(8); await nap(700);
+      if (waiting()) i = -1;
+    }
+    if (counting !== g) return;
+    if (waiting()) { counting = null; return countdown(); }
+    go(); })();
 }
 let clockTick;
 function clock() {
@@ -110,7 +146,7 @@ function step(c) {   // move the head into c: backwards undoes, forwards extends
   const p = game.path;
   if (p.length > 1 && c === p[p.length - 2]) { p.pop(); return true; }
   if (!canStep(c)) return false;
-  if (!game.t0) game.t0 = Date.now();
+  if (!game.t0) return false;   // v99: the clock (and play) starts after the countdown
   p.push(c);
   if (P.clues[c]) { $('sr').textContent = `Reached ${P.clues[c]}`; }
   return true;
@@ -293,7 +329,7 @@ C.start({
     unfinished: () => gs.daily.status !== 'won',
     joinMsg: 'Finish today’s puzzle to join the board.',
     addMsg: 'Finish today’s puzzle to add your time.',
-    todayNote: 'Fastest from first move to the last square. ',
+    todayNote: 'Fastest from the countdown to the last square. ',
     allNote: 'Most puzzles solved, then fastest on average. ',
   },
 });

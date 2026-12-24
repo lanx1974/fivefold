@@ -327,6 +327,18 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:
 .dbcap{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dttl{padding:24px 0 2px}
 dialog:focus,dialog:focus-visible{outline:none}
+/* launch splash: split-flap tiles settle on the app logo */
+#splash{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;transition:opacity .35s ease}
+#splash.out{opacity:0;pointer-events:none}
+.sg{display:grid;grid-template-columns:repeat(2,84px);gap:10px}
+.fl{position:relative;width:84px;height:84px;perspective:700px;font:700 48px/84px Inter,system-ui,sans-serif;color:#fff;text-align:center}
+.fl>div{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:var(--flap);backface-visibility:hidden}
+.fl span{display:block;height:84px}
+.fl .a,.fl .fa{top:0;border-radius:15px 15px 0 0;transform-origin:50% 100%}
+.fl .b,.fl .fb{bottom:0;border-radius:0 0 15px 15px;transform-origin:50% 0}
+.fl .b span,.fl .fb span{margin-top:-42px}
+.fl .a,.fl .fa{box-shadow:inset 0 -1px 0 rgb(0 0 0/.28)}
+.fl .fb{transform:rotateX(90deg)}
 /* Path: one line through every square */
 main{flex:1;display:grid;place-items:center;padding:8px 20px;overflow:hidden;container-type:size}
 .pwrap{display:grid;justify-items:center;gap:14px}
@@ -339,6 +351,13 @@ main{flex:1;display:grid;place-items:center;padding:8px 20px;overflow:hidden;con
 :is(#pb,.ex svg) .dot.hit{fill:var(--a-path)}
 :is(#pb,.ex svg) .num{fill:var(--bg);font:700 .34px Inter,system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
 :is(#pb,.ex svg) .head{fill:#fff;stroke:var(--a-path);stroke-width:.08}
+/* v99: a 3, 2, 1 on a split-flap tile (Fivefold's launch tiles) covers the grid; the clock starts as it lifts */
+.pbox{position:relative}
+.cdown{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--bg);border-radius:12px;transition:opacity .3s ease}
+.cdown[hidden]{display:none}
+.cdown.out{opacity:0;pointer-events:none}
+.cdown .fl>div{background:var(--a-path)}
+.cdtx{margin:0;font-size:15px;font-weight:600;color:var(--soft)}
 .hint{margin:0;font-size:14px;color:var(--soft);text-align:center}
 .pfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 24px 14px;max-width:520px;width:100%;margin:0 auto}
 .clock{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -366,7 +385,7 @@ main{flex:1;display:grid;place-items:center;padding:8px 20px;overflow:hidden;con
  <button class="rb" id="bMore" aria-label="More" aria-haspopup="true" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
  <button class="me" id="bMe" hidden><span class="av" id="meAv"></span></button>
 </header>
-<main><div class="pwrap"><svg id="pb" role="application" aria-label="Puzzle"></svg><p class="hint" id="hint"></p></div></main>
+<main><div class="pwrap"><div class="pbox"><svg id="pb" role="application" aria-label="Puzzle"></svg><div class="cdown" id="cdown" hidden aria-live="assertive"><div class="fl" id="cdFl"><div class="a"><span></span></div><div class="b"><span></span></div><div class="fa"><span></span></div><div class="fb"><span></span></div></div><p class="cdtx">Get ready</p></div></div><p class="hint" id="hint"></p></div></main>
 <div class="pfoot"><span class="clock" id="clock" aria-label="Time">0:00</span><div class="acts2"><button class="btn alt" id="bUndo">Undo</button><button class="btn alt" id="bClear">Clear</button></div></div>
 
 <dialog id="dHelp" class="full" aria-labelledby="hpH"><div class="dc">
@@ -375,7 +394,7 @@ main{flex:1;display:grid;place-items:center;padding:8px 20px;overflow:hidden;con
  <p>Draw one line from <b>1</b>, through every number in order, filling every square. It ends on the highest number.</p>
  <div class="ex" id="hpEx"></div>
  <p>Drag from the end of your line to extend it. Drag back over it, or tap any square on it, to take it back.</p>
- <p>Every puzzle has exactly one answer. Your time runs from your first move to the last square.</p>
+ <p>Every puzzle has exactly one answer. A 3, 2, 1 countdown starts each new puzzle; your time runs from then to the last square.</p>
  <p class="fine">A new puzzle arrives at midnight. Monday’s is small with plenty of numbers; by the weekend the grid is bigger and the numbers fewer. Practice, in the menu, gives you unlimited puzzles.</p>
 </div></dialog>
 
@@ -492,7 +511,7 @@ main{flex:1;display:grid;place-items:center;padding:8px 20px;overflow:hidden;con
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 98,
+  version: 99,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -1335,9 +1354,45 @@ function paintSub() {   // once today's puzzle is solved, the date line opens th
   s.innerHTML = `<button class="sublink" id="seeWord"><span>${esc(subText())}</span><span aria-hidden="true">·</span><b>Solved in ${esc(C.fmtTime(game.t1 - game.t0))}</b><span aria-hidden="true">›</span></button>`;
 }
 function render() {
-  load(); draw();
+  load(); draw(); countdown();
   if (!C.isGreeting()) paintSub();
   $('modeTxt').textContent = mode === 'daily' ? 'Practice' : 'Today’s puzzle';
+}
+// ---------- the countdown (v99) ----------
+// A new puzzle (today's, or a practice one) starts with 3, 2, 1 on a split-flap tile over the grid, so nobody
+// studies it before the clock runs; the clock starts as the tile lifts. It waits while a dialog is open (How to play,
+// the name screen) or the app is out of sight. With reduced motion it starts at once.
+let counting = null;
+const waiting = () => document.hidden || !!document.querySelector('dialog[open]');
+function countdown() {
+  const box = $('cdown');
+  if (game.status !== 'play' || game.t0) { if (!counting) box.hidden = true; return; }
+  if (counting === game) return;
+  box.hidden = false; box.classList.remove('out');
+  if (waiting()) { setTimeout(() => game && countdown(), 400); return; }
+  const g = counting = game;
+  const go = () => { if (counting !== g) return; counting = null; g.t0 = Date.now(); C.save(); if (game === g) { if (mode === 'daily') summary(); clock(); }
+    box.classList.add('out'); setTimeout(() => { if (game !== g || g.t0) { box.hidden = true; box.classList.remove('out'); } }, 320); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !box.animate) return go();
+  const t = $('cdFl'), [a, b, fa, fb] = t.children, set = (h, ch) => { h.firstChild.textContent = ch; };
+  [a, b, fa, fb].forEach(h => set(h, '')); fb.style.transform = 'rotateX(90deg)';
+  const flip = ch => new Promise(r => {   // the old top half falls away, revealing the new one
+    set(fa, a.firstChild.textContent); set(a, ch); set(fb, ch);
+    fa.animate([{ transform: 'rotateX(0)' }, { transform: 'rotateX(-90deg)' }], { duration: 90, easing: 'ease-in', fill: 'forwards' });
+    fb.animate([{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0)' }], { duration: 90, delay: 90, easing: 'ease-out', fill: 'forwards' }).onfinish = () => { set(b, ch); r(); };
+  });
+  const nap = ms => new Promise(r => setTimeout(r, ms));
+  (async () => {   // a dialog opening (How to play arrives a moment after the page) or the app leaving sight pauses it; it starts again from 3
+    await nap(500);
+    for (let i = 0; i < 3; i++) {
+      if (counting !== g) return;
+      if (waiting()) { while (waiting()) { await nap(300); if (counting !== g) return; } i = -1; set(a, ''); set(b, ''); await nap(300); continue; }
+      await flip(String(3 - i)); C.buzz?.(8); await nap(700);
+      if (waiting()) i = -1;
+    }
+    if (counting !== g) return;
+    if (waiting()) { counting = null; return countdown(); }
+    go(); })();
 }
 let clockTick;
 function clock() {
@@ -1357,7 +1412,7 @@ function step(c) {   // move the head into c: backwards undoes, forwards extends
   const p = game.path;
   if (p.length > 1 && c === p[p.length - 2]) { p.pop(); return true; }
   if (!canStep(c)) return false;
-  if (!game.t0) game.t0 = Date.now();
+  if (!game.t0) return false;   // v99: the clock (and play) starts after the countdown
   p.push(c);
   if (P.clues[c]) { $('sr').textContent = `Reached ${P.clues[c]}`; }
   return true;
@@ -1540,7 +1595,7 @@ C.start({
     unfinished: () => gs.daily.status !== 'won',
     joinMsg: 'Finish today’s puzzle to join the board.',
     addMsg: 'Finish today’s puzzle to add your time.',
-    todayNote: 'Fastest from first move to the last square. ',
+    todayNote: 'Fastest from the countdown to the last square. ',
     allNote: 'Most puzzles solved, then fastest on average. ',
   },
 });

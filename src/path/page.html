@@ -8,6 +8,7 @@
 <style>
 <!--@ shared/fonts.css -->
 <!--@ shared/base.css -->
+<!--@ shared/splash.css -->
 <!--@ path/game.css -->
 </style>
 </head>
@@ -18,7 +19,7 @@
  <button class="rb" id="bMore" aria-label="More" aria-haspopup="true" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
  <button class="me" id="bMe" hidden><span class="av" id="meAv"></span></button>
 </header>
-<main><div class="pwrap"><svg id="pb" role="application" aria-label="Puzzle"></svg><p class="hint" id="hint"></p></div></main>
+<main><div class="pwrap"><div class="pbox"><svg id="pb" role="application" aria-label="Puzzle"></svg><div class="cdown" id="cdown" hidden aria-live="assertive"><div class="fl" id="cdFl"><div class="a"><span></span></div><div class="b"><span></span></div><div class="fa"><span></span></div><div class="fb"><span></span></div></div><p class="cdtx">Get ready</p></div></div><p class="hint" id="hint"></p></div></main>
 <div class="pfoot"><span class="clock" id="clock" aria-label="Time">0:00</span><div class="acts2"><button class="btn alt" id="bUndo">Undo</button><button class="btn alt" id="bClear">Clear</button></div></div>
 
 <dialog id="dHelp" class="full" aria-labelledby="hpH"><div class="dc">
@@ -27,7 +28,7 @@
  <p>Draw one line from <b>1</b>, through every number in order, filling every square. It ends on the highest number.</p>
  <div class="ex" id="hpEx"></div>
  <p>Drag from the end of your line to extend it. Drag back over it, or tap any square on it, to take it back.</p>
- <p>Every puzzle has exactly one answer. Your time runs from your first move to the last square.</p>
+ <p>Every puzzle has exactly one answer. A 3, 2, 1 countdown starts each new puzzle; your time runs from then to the last square.</p>
  <p class="fine">A new puzzle arrives at midnight. Monday’s is small with plenty of numbers; by the weekend the grid is bigger and the numbers fewer. Practice, in the menu, gives you unlimited puzzles.</p>
 </div></dialog>
 

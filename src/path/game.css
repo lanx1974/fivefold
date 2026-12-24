@@ -10,6 +10,13 @@ main{flex:1;display:grid;place-items:center;padding:8px 20px;overflow:hidden;con
 :is(#pb,.ex svg) .dot.hit{fill:var(--a-path)}
 :is(#pb,.ex svg) .num{fill:var(--bg);font:700 .34px Inter,system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
 :is(#pb,.ex svg) .head{fill:#fff;stroke:var(--a-path);stroke-width:.08}
+/* v99: a 3, 2, 1 on a split-flap tile (Fivefold's launch tiles) covers the grid; the clock starts as it lifts */
+.pbox{position:relative}
+.cdown{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--bg);border-radius:12px;transition:opacity .3s ease}
+.cdown[hidden]{display:none}
+.cdown.out{opacity:0;pointer-events:none}
+.cdown .fl>div{background:var(--a-path)}
+.cdtx{margin:0;font-size:15px;font-weight:600;color:var(--soft)}
 .hint{margin:0;font-size:14px;color:var(--soft);text-align:center}
 .pfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 24px 14px;max-width:520px;width:100%;margin:0 auto}
 .clock{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
