@@ -103,7 +103,8 @@ Where things live:
   `bad`: the two-minute version, missed yesterday, fresh start, Running late. `chain`: the chain of dots, streaks.
   `week`: the Sunday review card (slipped most, move to when you actually do it).
 - `together`: shared groups, turns, points, claims, notes, invites, group order (press and hold). `end`: All done for today, ticking offline.
-- `menu`: the ••• menu, Settings, reminders, players. `why`: the ideas behind it (the books below).
+- `menu`: the ••• menu (v102: a puzzle's holds How to play, Leaderboard, Practice, Settings; the home screen's holds
+  Profile, Settings, Manage groups (admins), Join a group, Guide; Groups' the same less Guide), Settings, reminders, players. `why`: the ideas behind it (the books below).
 
 ## Solved: a step's link "didn't save" (v90)
 

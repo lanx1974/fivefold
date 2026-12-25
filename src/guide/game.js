@@ -24,7 +24,7 @@ const CH = [
       <li><b>Logic</b>: fill the grid from the number clues to reveal a picture.</li>
       <li><b>Path</b>: draw one line through every square. A 3, 2, 1 countdown starts its clock.</li></ul>
       <p>The bars under the title show how many of today's five you've solved, and your streak counts the days in a row you've played. Finish a puzzle to see your result, your place today and that puzzle's own leaderboard.</p>
-      <p>In any puzzle, the <b>•••</b> menu has <b>Practice</b> (more puzzles, just for fun, not on the leaderboard), <b>How to play</b> and that puzzle's <b>Leaderboard</b>.</p>` },
+      <p>In any puzzle, the <b>•••</b> menu has <b>How to play</b>, that puzzle's <b>Leaderboard</b>, <b>Practice</b> (more puzzles, just for fun, not on the leaderboard) and <b>Settings</b>. Your profile, the Guide and joining a group are in the home screen's <b>•••</b> menu.</p>` },
 
   { id: 'board', t: 'The Leaderboard', s: 'Placings across all five, averaged',
     h: `<p>The <b>🏆 Leaderboard</b> button under the puzzles ranks everyone across all five puzzles. Only placings matter, and every puzzle counts the same.</p>
@@ -110,7 +110,7 @@ const CH = [
     demo: el => demoEnd(el) },
 
   { id: 'menu', t: 'The ••• menu and settings', s: 'Profile, theme, reminders, install',
-    h: `<p>The <b>•••</b> button top right is the same on every page.</p>`,
+    h: `<p>The <b>•••</b> button top right holds what belongs to the screen you're on. On the home screen: your profile, Settings, joining (or, for organisers, managing) groups, and this Guide. On Groups: the same, less the Guide. In a puzzle: How to play, the Leaderboard, Practice and Settings.</p>`,
     demo: el => { el.innerHTML = `<span class="cap">In the menu</span><ul class="dmenu">
       <li><b>Profile</b><span>Your player name and picture, as others see them on leaderboards.</span></li>
       <li><b>Settings</b><span>Light, dark or automatic theme; reminders when a timed habit opens (on Groups); install on your phone.</span></li>

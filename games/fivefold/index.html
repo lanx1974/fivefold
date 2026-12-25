@@ -557,7 +557,7 @@ window.splashDone = new Promise(done => {
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 101,
+  version: 102,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -1126,17 +1126,22 @@ function gameItems() {
   if (!G.menu && !G.lb) return '';
   const sv = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`, practice = $('modeTxt')?.textContent || 'Practice';
   const sub = { board: 'Today and all time', mode: practice === 'Practice' ? 'Unlimited puzzles, just for fun' : 'Back to today’s', help: 'The rules, with an example' };
-  return [...(G.lb ? [{ go: 'board', label: 'Leaderboard' }] : []), ...(G.menu || [])]
+  const its = [...(G.lb ? [{ go: 'board', label: 'Leaderboard' }] : []), ...(G.menu || [])], at = g => its.findIndex(i => i.go === g), rank = { help: 0, board: 1, mode: 2 };
+  return its.sort((x, y) => (rank[x.go] ?? 9) - (rank[y.go] ?? 9) || at(x.go) - at(y.go))
     .map(i => mItem(`data-go="${i.go}"`, i.go === 'mode' ? esc(practice) : i.label, sub[i.go] || '', sv(i.icon || i.go))).join('');
 }
+// v102: each screen's ••• menu holds only its own items. A puzzle: How to play, Leaderboard, Practice, Settings.
+// The home screen: you, Settings, the two group items and the Guide. Groups: you, Settings and the group items.
+const onHome = () => !/\/games\//.test(location.pathname);
 function drawMore() {
-  const p = store.profile || {};
+  const p = store.profile || {}, set = mItem('data-set="1"', 'Settings', onGroupsPage() ? 'Theme, reminders, install' : 'Theme, install', MI.cog);
+  if (G.menu || G.lb) { $('more').innerHTML = gameItems() + set; return; }
+  const groups = onHome() || onGroupsPage();
   $('more').innerHTML = `<button class="mi mme" role="menuitem" data-me="1"><span class="av">${$('meAv').innerHTML}</span><span>${esc(p.name || 'You')}<small>Profile</small></span></button>`
-    + gameItems()
-    + mItem('data-set="1"', 'Settings', onGroupsPage() ? 'Theme, reminders, install' : 'Theme, install', MI.cog)
-    + (store.isAdmin ? mItem('id="bManage" data-manage="1"', 'Manage groups', esc(G.manageSub?.() || 'Members, tasks and invites'), MI.groups) : '')
-    + `<a class="mi" role="menuitem" href="${ROOT}games/tasks/#join">${MI.join}<span>Join a group<small>With an invite code</small></span></a>`
-    + (location.pathname.includes('/games/guide/') ? '' : `<a class="mi" role="menuitem" href="${ROOT}games/guide/">${MI.guide}<span>Guide<small>Get the most out of Elevenses</small></span></a>`);
+    + set
+    + (groups && store.isAdmin ? mItem('id="bManage" data-manage="1"', 'Manage groups', esc(G.manageSub?.() || 'Members, tasks and invites'), MI.groups) : '')
+    + (groups ? `<a class="mi" role="menuitem" href="${ROOT}games/tasks/#join">${MI.join}<span>Join a group<small>With an invite code</small></span></a>` : '')
+    + (onHome() ? `<a class="mi" role="menuitem" href="${ROOT}games/guide/">${MI.guide}<span>Guide<small>Get the most out of Elevenses</small></span></a>` : '');
 }
 function openMore(on) {
   const M = $('more'), b = $('bMore'); if (!M || !b) return;
