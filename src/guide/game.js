@@ -23,7 +23,8 @@ const CH = [
       <li><b>Search</b>: find the theme words hidden in the grid. Other real words you find (four letters or more) earn hints: three fill the Hint button.</li>
       <li><b>Logic</b>: fill the grid from the number clues to reveal a picture.</li>
       <li><b>Path</b>: draw one line through every square. A 3, 2, 1 countdown starts its clock.</li></ul>
-      <p>The bars under the title show how many of today's five you've solved, and your streak counts the days in a row you've played. Finish a puzzle to see your result, your place today and that puzzle's own leaderboard.</p>` },
+      <p>The bars under the title show how many of today's five you've solved, and your streak counts the days in a row you've played. Finish a puzzle to see your result, your place today and that puzzle's own leaderboard.</p>
+      <p>In any puzzle, the <b>•••</b> menu has <b>Practice</b> (more puzzles, just for fun, not on the leaderboard), <b>How to play</b> and that puzzle's <b>Leaderboard</b>.</p>` },
 
   { id: 'board', t: 'The Leaderboard', s: 'Placings across all five, averaged',
     h: `<p>The <b>🏆 Leaderboard</b> button under the puzzles ranks everyone across all five puzzles. Only placings matter, and every puzzle counts the same.</p>

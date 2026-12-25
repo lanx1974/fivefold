@@ -386,7 +386,7 @@ main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;con
  <div class="ex" id="hpEx"></div>
  <p>A <b>3 1</b> means a run of three, a gap, then a single square. Work out what must be filled, and use <b>Mark empty</b> to cross off squares you know are empty. Drag along a row or column to do several at once; tap again to undo a square.</p>
  <p>Every picture can be worked out from its clues alone, with no guessing. A line’s clue fades when that line is right.</p>
- <p class="fine">A new picture arrives at midnight: 8 × 8 from Monday to Thursday, 10 × 10 at the weekend. Practice, in the menu, gives you earlier pictures.</p>
+ <p class="fine">A new picture arrives at midnight: 8 × 8 from Monday to Thursday, 10 × 10 at the weekend. Practice, in the ••• menu, gives you earlier pictures.</p>
 </div></dialog>
 
 <dialog id="dStats" class="full" aria-label="Results"><div class="dc">
@@ -502,7 +502,7 @@ main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;con
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 100,
+  version: 101,
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -1065,9 +1065,19 @@ const MI = {
   join: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-4A3.5 3.5 0 0 0 4 17.5V19M9.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19 8v6M16 11h6"/></svg>',
   guide: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>' };
 const mItem = (attrs, label, sub, icon) => `<button class="mi" role="menuitem" ${attrs}>${icon}<span>${label}<small>${sub}</small></span></button>`;
+// v101: a puzzle's own items (Leaderboard, Practice or back to today's, How to play). The v74 ••• menu left them
+// out, so they were only reachable through Profile.
+function gameItems() {
+  if (!G.menu && !G.lb) return '';
+  const sv = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`, practice = $('modeTxt')?.textContent || 'Practice';
+  const sub = { board: 'Today and all time', mode: practice === 'Practice' ? 'Unlimited puzzles, just for fun' : 'Back to today’s', help: 'The rules, with an example' };
+  return [...(G.lb ? [{ go: 'board', label: 'Leaderboard' }] : []), ...(G.menu || [])]
+    .map(i => mItem(`data-go="${i.go}"`, i.go === 'mode' ? esc(practice) : i.label, sub[i.go] || '', sv(i.icon || i.go))).join('');
+}
 function drawMore() {
   const p = store.profile || {};
   $('more').innerHTML = `<button class="mi mme" role="menuitem" data-me="1"><span class="av">${$('meAv').innerHTML}</span><span>${esc(p.name || 'You')}<small>Profile</small></span></button>`
+    + gameItems()
     + mItem('data-set="1"', 'Settings', onGroupsPage() ? 'Theme, reminders, install' : 'Theme, install', MI.cog)
     + (store.isAdmin ? mItem('id="bManage" data-manage="1"', 'Manage groups', esc(G.manageSub?.() || 'Members, tasks and invites'), MI.groups) : '')
     + `<a class="mi" role="menuitem" href="${ROOT}games/tasks/#join">${MI.join}<span>Join a group<small>With an invite code</small></span></a>`
@@ -1089,6 +1099,7 @@ if ($('bMore')) {
     if (b.dataset.me) return show($('dMenu'));
     if (b.dataset.set) return openSettings();
     if (b.dataset.manage) { if (G.onManage) G.onManage(); else location.href = ROOT + 'games/tasks/#manage'; }
+    if (b.dataset.go) return b.dataset.go === 'board' ? openBoard() : G.onMenu?.(b.dataset.go);
   };
 }
 function openSettings() { G.settingsOpen?.(); show($('dSet')); }   // a page can add its own rows first (Groups: reminders)
