@@ -298,3 +298,23 @@ dialog:focus,dialog:focus-visible{outline:none}
 .hsback .or{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:13px;margin-top:4px}
 .hsback .or::before,.hsback .or::after{content:'';flex:1;height:1px;background:var(--line)}
 .hsback .link{justify-self:center}
+/* finishing flourishes (v104): confetti, the rare-moment banner, the reaction line, rolling numbers */
+.cheer{position:fixed;inset:0;pointer-events:none;z-index:2147483000;overflow:hidden}
+.cheer i{position:absolute;border-radius:2px;will-change:transform,opacity}
+.moment{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:3px;padding:14px 18px;border-radius:18px;text-align:center;
+ background:light-dark(linear-gradient(135deg,#fff6dc,#ffe2a6),linear-gradient(135deg,#4a3a12,#6b4e12));color:light-dark(#5b3d00,#ffe3a3);
+ box-shadow:0 1px 0 light-dark(#fff8,#fff1) inset,0 8px 24px light-dark(#e0a62a33,#0006)}
+.moment b{font:600 19px/1.2 var(--sans,inherit);letter-spacing:-.2px}
+.moment span{font-size:14px;opacity:.85}
+.moment i{font-size:13px;font-weight:600;font-style:normal;opacity:.75;margin-top:2px}
+.moment::before{content:"★";font-size:15px;line-height:1;opacity:.8}
+.moment::after{content:"";position:absolute;inset:-40% auto -40% -60%;width:45%;transform:skewX(-20deg);
+ background:linear-gradient(90deg,transparent,light-dark(#ffffffb0,#ffffff40),transparent);opacity:0}
+.moment.reveal{animation:momIn .7s var(--spr-snappy,cubic-bezier(.3,1.5,.5,1)) both}
+.moment.reveal::after{animation:momSheen 1.3s .45s ease-out both}
+@keyframes momIn{from{opacity:0;transform:scale(.82) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes momSheen{0%{left:-60%;opacity:1}100%{left:130%;opacity:1}}
+.quip{margin:0;font:italic 400 18px/1.35 var(--serif);color:var(--soft);opacity:.9;animation:quipIn .5s .5s ease-out both}
+@keyframes quipIn{from{opacity:0;transform:translateY(6px)}to{opacity:.9;transform:none}}
+.stats b.rolling{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion: reduce){.moment.reveal,.moment.reveal::after,.quip{animation:none}}

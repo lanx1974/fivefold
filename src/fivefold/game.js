@@ -137,7 +137,9 @@ function submit() {
 }
 function finish(won) {
   game.status = won ? 'won' : 'lost';
-  if (mode !== 'daily') return;
+  const n = game.guesses.length, fk = () => C.finished({ key: finKey(), won, level: n <= 2 ? 3 : n === 3 ? 2 : n < 6 ? 1 : 0, tag: n === 1 ? 'ace' : '',
+    board: $('board'), delay: LEN * 300 + 300, daily: mode === 'daily', day: game.day, streak: gs.stats?.streak });
+  if (mode !== 'daily') return fk();
   const s = gs.stats ||= blankStats();
   s.played++;
   if (won) {
@@ -146,8 +148,9 @@ function finish(won) {
     s.best = Math.max(s.best, s.streak);
   } else s.streak = 0;
   s.last = game.day; s.lastWon = won;
-  C.markPlayed(game.day);
+  C.markPlayed(game.day); fk();
 }
+const finKey = () => mode === 'daily' ? 'd' + game.day : 'f' + game.n;
 
 // ---------- the shared board ----------
 async function sendResult() {
@@ -230,7 +233,7 @@ function openStats() {
   const done = game.status !== 'play', won = game.status === 'won', ms = game.t0 && game.t1 ? game.t1 - game.t0 : null;
   $('stCap').textContent = done ? [mode === 'daily' ? `No. ${game.day + 1}` : 'Practice', won ? `Solved in ${game.guesses.length}` : 'Missed', won && ms != null ? C.fmtTime(ms) : ''].filter(Boolean).join(' · ') : '';
   $('stTitle').hidden = done;
-  showWord(done);
+  showWord(done); C.moment(done && finKey());
   $('stCopy').hidden = true;
   $('stEnd').innerHTML = done ? `<div class="end"><button class="btn" id="bShare">Share</button>${mode === 'daily'
     ? `<button class="link" id="bLb"><span id="rkTxt">${esc(C.store().profile?.name || 'You')} on today’s board</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><p class="cd">Next word in <span id="cd">--:--:--</span></p>`

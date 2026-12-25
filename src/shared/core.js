@@ -156,6 +156,104 @@ async function postResult(row) {
 const sendResult = () => G.sendResult ? G.sendResult() : Promise.resolve();
 addEventListener('online', () => sendResult());
 
+// ---------- finishing flourishes (v104) ----------
+// A win's celebration grows with how well it went (level 0 scrape … 3 superb), rare moments (a streak milestone,
+// a personal best, first to finish today) get their own banner on the results screen, its numbers count up, and
+// a line reacts to how it went. Games call finished() when a puzzle ends and moment(key) when results show.
+let fin = null;
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MILES = [7, 14, 30, 50, 100, 150, 200, 250, 300, 365, 500, 730, 1000];
+const finStore = () => 'elevenses.fin.' + G.id;
+const gapText = ms => { const t = Math.max(1, Math.round(ms / 1000)); return t < 60 ? `${t} second${t > 1 ? 's' : ''}` : `${t / 60 | 0} min${t % 60 ? ` ${t % 60} s` : ''}`; };
+const QUIPS = {
+  3: ['Barely broke a sweat.', 'That was showing off.', 'Clean as a whistle.', 'Somebody’s had their coffee.', 'Textbook.', 'Effortless. Or it looked it.'],
+  2: ['Smooth work.', 'Nicely done.', 'Tidy.', 'Right on the money.', 'Very neat.', 'Sharp today.'],
+  1: ['Got there, and that’s what counts.', 'A solid day’s work.', 'Steady does it.', 'Done and dusted.', 'One more for the collection.'],
+  0: ['Phew. That was close.', 'By the skin of your teeth.', 'Last-gasp heroics.', 'Close one. Still counts.', 'Down to the wire.'],
+  lost: ['Even the best miss one.', 'Shake it off. New puzzle at midnight.', 'Tomorrow’s won’t know what hit it.', 'That one was mean.', 'A rare off day.'],
+  ace: ['First try. Did you peek?', 'One guess. Unreal.'],
+  nohint: ['No hints needed.', 'Not a single hint.'],
+};
+const pickBy = (list, seed) => { let h = 7; for (const c of String(seed)) h = h * 31 + c.charCodeAt(0) | 0; return list[Math.abs(h) % list.length]; };
+function finished(o) {   // o: {key, won, level, board, daily, streak, ms, old (best time before), tag}
+  const rare = [];
+  if (o.daily && o.won) {
+    if (MILES.includes(o.streak)) rare.push({ k: 'streak', t: `${o.streak} days in a row`, s: o.streak >= 30 ? 'That’s a habit now.' : 'Your longest run is growing.' });
+    if (o.old != null && o.ms != null && o.ms < o.old) rare.push({ k: 'pb', t: 'New personal best', s: `${gapText(o.old - o.ms)} faster than your old best` });
+  }
+  const level = o.won ? Math.max(0, Math.min(3, o.level | 0)) : null;
+  fin = { key: o.key, won: !!o.won, level, rare, tag: o.tag || '', fresh: true, daily: !!o.daily, day: o.day };
+  if (o.daily) try { localStorage.setItem(finStore(), JSON.stringify({ ...fin, fresh: false })); } catch {}
+  if (o.won && o.board) setTimeout(() => cheer(o.board, rare.length ? 3 : level), o.delay || 0);
+}
+const PAL = ['#4c8c5a', '#d9a520', '#7a4e9c', '#3d6fd1', '#d2603f', '#2e8a86'];   // the five puzzles' colours plus gold
+function burst(x, y, n, spread, delay = 0) {
+  const lay = document.createElement('div'); lay.className = 'cheer'; lay.setAttribute('aria-hidden', 'true'); document.body.append(lay);
+  let last;
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement('i'), a = Math.random() * Math.PI * 2, d = spread * (.45 + Math.random() * .65), sz = 5 + Math.random() * 6;
+    b.style.cssText = `left:${x}px;top:${y}px;width:${sz}px;height:${sz * (Math.random() < .5 ? 1 : .55)}px;background:${PAL[i % PAL.length]}`;
+    lay.append(b);
+    last = b.animate([
+      { transform: 'translate(-50%,-50%) scale(.2) rotate(0)', opacity: 1 },
+      { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) scale(1) rotate(${(Math.random() - .5) * 540}deg)`, opacity: 1, offset: .55 },
+      { transform: `translate(calc(-50% + ${Math.cos(a) * d * 1.15}px), calc(-50% + ${Math.sin(a) * d * 1.15 + 60}px)) scale(.7) rotate(${(Math.random() - .5) * 720}deg)`, opacity: 0 }],
+      { duration: 1100 + Math.random() * 500, delay: delay + Math.random() * 90, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' });
+  }
+  if (last) last.onfinish = () => lay.remove(); else lay.remove();
+}
+const timeLevel = (ms, s) => !s?.played || ms == null ? 2 : s.best != null && ms <= s.best ? 3 : ms <= s.total / s.played ? 2 : ms <= 1.6 * s.total / s.played ? 1 : 0;   // a time against your own record
+function cheer(el, level) {   // bigger wins make a bigger moment; a scrape gets only the game's own finish
+  if (!el || !level || calm()) return;
+  const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, w = Math.min(r.width, 420);
+  burst(x, y, [0, 10, 22, 34][level], w * [0, .45, .6, .75][level]);
+  if (level === 3) setTimeout(() => burst(x, y, 20, w * .95), 260);
+  if (level >= 2) el.animate([{ transform: 'scale(1)' }, { transform: `scale(${level === 3 ? 1.04 : 1.025})` }, { transform: 'scale(1)' }], { duration: 460, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+  if (level === 3) el.animate([{ translate: '0 0' }, { translate: '-3px 0' }, { translate: '3px 0' }, { translate: '-2px 0' }, { translate: '0 0' }], { duration: 300, delay: 120 });
+}
+function rollNums(box) {   // the results' numbers count up into place
+  [...box.querySelectorAll('b')].forEach((b, i) => {
+    const t = b.textContent, m = t.match(/^(\d+)(%?)$/), c = t.match(/^(?:(\d+):)?(\d+):(\d\d)$/);
+    if (!m && !c) return;
+    const goal = m ? +m[1] : (+(c[1] || 0) * 3600 + +c[2] * 60 + +c[3]), fmt = m ? v => v + m[2] : v => fmtTime(v * 1000);
+    if (!goal) return;
+    const t0 = performance.now() + i * 90, dur = 650 + Math.min(400, goal * 8);
+    b.textContent = fmt(0); b.classList.add('rolling');
+    const step = now => { const k = Math.min(1, Math.max(0, (now - t0) / dur)), v = Math.round(goal * (1 - Math.pow(1 - k, 3)));
+      b.textContent = fmt(v); if (k < 1) requestAnimationFrame(step); else { b.textContent = t; b.classList.remove('rolling'); b.animate([{ scale: 1.18 }, { scale: 1 }], { duration: 260, easing: 'cubic-bezier(.3,1.6,.5,1)' }); } };
+    requestAnimationFrame(step);
+  });
+}
+function paintRare(f, fresh) {
+  const word = $('stWord'); word.querySelector('.moment')?.remove();
+  if (!f.rare.length) return;
+  const [top, ...more] = f.rare, el = document.createElement('div');
+  el.className = 'moment m-' + top.k; el.setAttribute('role', 'status');
+  el.innerHTML = `<b>${esc(top.t)}</b><span>${esc(top.s)}</span>${more.map(r => `<i>and ${esc(r.t.charAt(0).toLowerCase() + r.t.slice(1))}</i>`).join('')}`;
+  word.prepend(el);
+  if (fresh && !calm()) { el.classList.add('reveal'); setTimeout(() => { if (!el.isConnected) return; const r = el.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 26, Math.min(260, r.width * .6)); }, 380); }
+}
+function moment(key) {   // called by a game's results screen: key names the finished puzzle, or nothing if unfinished
+  const word = $('stWord'); if (!word) return;
+  word.querySelector('.moment')?.remove(); $('stQuip')?.remove();
+  if (!key) return;
+  let f = fin && fin.key === key ? fin : null;
+  if (!f) try { const j = JSON.parse(localStorage.getItem(finStore()) || 'null'); if (j && j.key === key) f = j; } catch {}
+  if (!f) return;
+  paintRare(f, f.fresh);
+  const q = document.createElement('p'); q.className = 'quip'; q.id = 'stQuip';
+  q.textContent = pickBy(QUIPS[f.tag] && f.level >= 2 ? QUIPS[f.tag] : QUIPS[f.won ? f.level : 'lost'], key + G.id);
+  word.append(q);
+  if (f.fresh) { f.fresh = false; const box = $('stNums'); if (box && !calm()) rollNums(box); }
+}
+function firstToday(rows) {   // from rankLine: if yours is the only result today, it's the day's first
+  const f = fin; if (!f || !f.daily || !f.won || f.day !== G.day() || f.rare.some(r => r.k === 'first')) return;
+  if (rows.length !== 1 || rows[0].player_id !== myId()) return;
+  f.rare.push({ k: 'first', t: 'First to finish today', s: 'Everyone else is chasing you now.' });
+  try { localStorage.setItem(finStore(), JSON.stringify({ ...f, fresh: false })); } catch {}
+  if ($('dStats')?.open && !$('stWord').hidden) paintRare(f, true);
+}
+
 // ---------- name + picture ----------
 let draft;
 function nmPaint() {
@@ -430,6 +528,7 @@ async function rankLine(el) {   // "Fearless Raccoon is 2nd today" on a results 
     const rows = ((await api(`results?select=player_id,guesses,won,ms&game=eq.${G.id}&day=eq.${G.day()}`)) || []).sort(G.lb.order);
     const i = rows.findIndex(r => r.player_id === myId());
     if (i >= 0 && el.isConnected) el.textContent = `${name} is ${ord(i + 1)} today`;
+    firstToday(rows);
   } catch {}
 }
 let lbTab = 'today', lbShown = null;
@@ -729,6 +828,6 @@ function start(game) {
     navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT }).catch(() => {});
 }
 
-window.Core = { nudgeOff: () => { store.nudge = 0; save(); }, canInstall, openInstall, isStandalone, boardText, shareOut, openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
+window.Core = { finished, moment, cheer, timeLevel, nudgeOff: () => { store.nudge = 0; save(); }, canInstall, openInstall, isStandalone, boardText, shareOut, openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
   maybeTip, markPlayed, keepToday, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
 }

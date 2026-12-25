@@ -148,6 +148,15 @@ opening once a day, on the day's first open (localStorage `fivefold.splash` / `e
 down before each new puzzle instead. Openings set `window.splashDone`; core holds first-visit dialogs until it
 resolves. Keep openings under about 2.5 s (tap skips, 3.6 s cap): tests open these pages and wait it out.
 
+## Finishing flourishes (v104)
+
+`finished()` in `src/shared/core.js` is called by each puzzle when it ends (daily and practice) with a level 0–3 (how
+well it went), the board element and, for daily puzzles, streak and time against the old best; `moment(key)` is called
+by each results screen and adds the gold banner (rare moments), the reaction line (`#stQuip`) and, once, the count-up.
+The day's finish is kept in localStorage `elevenses.fin.<game>` so reopening shows the same line and banner. "First to
+finish today" is found by `rankLine` (yours is the only result). Banners stay gold: each puzzle's colour is its own.
+Test: t105.
+
 ## Home Screen hand-over and the puzzle nudge (v103)
 
 - iPhone gives a Home Screen app its own storage: someone who played in Safari starts as a new player there. The install

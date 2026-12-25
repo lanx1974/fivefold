@@ -6,7 +6,7 @@
 # Needs: node, Playwright with Chromium, python3, faketime. Screenshots go to tests/.out (not committed).
 set -u
 cd "$(dirname "$0")"; T=$(pwd); R=$(cd .. && pwd); WEB="$T/.web"; OUT="$T/.out"; FT='@2026-12-20 12:30:00'
-ALL="t49 t52 t53 t56 t60 t63 t64 t68 t70 t71 t72 t73 t74 t75 t76 t77 t78 t80 t82 t83 t84 t85 t86 t87 t88 t89 t90 t91 t92 t93 t94 t95 t97 t98 t99 t100 t101 t103"
+ALL="t49 t52 t53 t56 t60 t63 t64 t68 t70 t71 t72 t73 t74 t75 t76 t77 t78 t80 t82 t83 t84 t85 t86 t87 t88 t89 t90 t91 t92 t93 t94 t95 t97 t98 t99 t100 t101 t103 t104 t105"
 LIST="${*:-$ALL}"
 command -v faketime >/dev/null || { echo "faketime is missing (apt-get install -y faketime)"; exit 2; }
 node "$R/build.js" >/dev/null || { echo "build failed"; exit 2; }

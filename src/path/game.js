@@ -205,17 +205,21 @@ addEventListener('keydown', e => {   // arrow keys move the line too
 // ---------- finishing ----------
 function solved() {
   game.status = 'won'; game.t1 = Date.now();
+  const ms0 = game.t1 - game.t0, old = gs.stats?.best ?? null, lvl = C.timeLevel(ms0, gs.stats);
+  const fk = () => C.finished({ key: finKey(), won: true, level: lvl, tag: '', board: $('pb'), delay: 200, daily: mode === 'daily', day: game.day, streak: gs.stats?.streak, ms: ms0, old });
   if (mode === 'daily') {
     const s = gs.stats ||= blankStats(), ms = game.t1 - game.t0;
     s.played++; s.total += ms; s.best = s.best == null ? ms : Math.min(s.best, ms);
     s.streak = s.last === game.day - 1 ? s.streak + 1 : 1; s.last = game.day;
     C.markPlayed(game.day); summary();
   }
+  fk();
   C.save(); draw(true); paintSub();
   $('sr').textContent = `Solved in ${C.fmtTime(game.t1 - game.t0)}`;
   if (mode === 'daily') sendResult();
   setTimeout(openStats, 1600);
 }
+const finKey = () => mode === 'daily' ? 'd' + game.day : 'f' + game.k;
 async function sendResult() {
   const d = gs.daily;
   if (!C.online() || !C.store().profile || d.status !== 'won' || d.sent === d.day) return;
@@ -254,7 +258,7 @@ function openStats() {
   const done = game.status === 'won';
   $('stCap').textContent = done ? [mode === 'daily' ? `No. ${game.day + 1}` : 'Practice', `${P.n} × ${P.n}`, `${P.count} numbers`].join(' · ') : '';
   $('stTitle').hidden = done;
-  $('stWord').hidden = !done;
+  $('stWord').hidden = !done; C.moment(done && finKey());
   if (done) {
     $('wcThumb').setAttribute('viewBox', `0 0 ${P.n} ${P.n}`);
     $('wcThumb').innerHTML = lineSVG(game.path, P.T, .5);

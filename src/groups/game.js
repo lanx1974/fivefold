@@ -121,6 +121,7 @@ async function finish(result) {
     C.markPlayed(game.day); summary();
   }
   C.save();
+  C.finished({ key: finKey(), won: result === 'won', level: 3 - game.mistakes, board: $('gb'), delay: 250, daily: mode === 'daily', day: game.day, streak: gs.stats?.streak });
   if (result === 'lost') {   // show the groups that were missed, one at a time
     const n = 4 - game.found.length;
     for (reveal = 1; reveal <= n; reveal++) { draw(); await wait(650); }
@@ -130,6 +131,7 @@ async function finish(result) {
   if (mode === 'daily') sendResult();
   setTimeout(openStats, result === 'won' ? 1400 : 900);
 }
+const finKey = () => mode === 'daily' ? 'd' + game.day : 'f' + game.n;
 async function sendResult() {
   const d = gs.daily;
   if (!C.online() || !C.store().profile || d.status === 'play' || d.sent === d.day) return;
@@ -178,6 +180,7 @@ function openStats() {
     $('wcWord').textContent = game.status === 'won' ? (game.mistakes ? 'Solved' : 'Perfect') : 'So close';
     $('wcSub').textContent = game.status === 'won' ? (game.mistakes ? `with ${outcome()}` : 'not a single mistake') : `${game.found.length} of 4 groups found`;
   }
+  C.moment(done && finKey());
   $('stCopy').hidden = true;
   $('stEnd').innerHTML = done ? `<div class="end"><button class="btn" id="bShare">Share</button>${mode === 'daily'
     ? `<button class="link" id="bLb"><span id="rkTxt">${esc(C.store().profile?.name || 'You')} on today’s board</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><p class="cd">Next puzzle in <span id="cd">--:--:--</span></p>`
