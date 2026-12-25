@@ -364,6 +364,9 @@ dialog:focus,dialog:focus-visible{outline:none}
 @keyframes quipIn{from{opacity:0;transform:translateY(6px)}to{opacity:.9;transform:none}}
 .stats b.rolling{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion: reduce){.moment.reveal,.moment.reveal::after,.quip{animation:none}}
+/* v105: midnight on the results */
+.newday{display:inline-flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border:0;border-radius:999px;background:var(--key);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;transform-origin:50% 0}
+.newday span{padding:7px 14px;border-radius:999px;background:var(--ink);color:var(--bg)}
 /* Groups: a group's chores, who did them, and the points */
 main.fam{flex:1;overflow:auto;padding:4px 16px 24px;-webkit-overflow-scrolling:touch}
 .fwrap{max-width:440px;margin:0 auto}
@@ -1052,7 +1055,7 @@ body:not(.ingroup) main.fam{view-transition-name:today-card}
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 104, nudgeLive: true,   // the daily puzzle nudge's switch (its database part went live with v103)
+  version: 105, nudgeLive: true,   // the daily puzzle nudge's switch (its database part went live with v103)
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -1316,6 +1319,15 @@ function firstToday(rows) {   // from rankLine: if yours is the only result toda
   f.rare.push({ k: 'first', t: 'First to finish today', s: 'Everyone else is chasing you now.' });
   try { localStorage.setItem(finStore(), JSON.stringify({ ...f, fresh: false })); } catch {}
   if ($('dStats')?.open && !$('stWord').hidden) paintRare(f, true);
+}
+
+// v105: midnight while your results are open: the countdown flips to "New puzzles are here" instead of the page reloading
+function dayTurned() {
+  const cdEl = $('cd'), p = cdEl?.closest('.cd');
+  if (!$('dStats')?.open || !p) return boot();
+  p.innerHTML = `<button class="newday" id="bNewDay">New puzzles are here<span>Play</span></button>`;
+  if (!calm()) p.firstChild.animate([{ transform: 'perspective(400px) rotateX(-90deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+  $('bNewDay').onclick = () => { $('dStats').close(); boot(); };
 }
 
 // ---------- name + picture ----------
@@ -1892,7 +1904,7 @@ function start(game) {
     navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT }).catch(() => {});
 }
 
-window.Core = { finished, moment, cheer, timeLevel, nudgeOff: () => { store.nudge = 0; save(); }, canInstall, openInstall, isStandalone, boardText, shareOut, openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
+window.Core = { finished, moment, cheer, timeLevel, dayTurned, nudgeOff: () => { store.nudge = 0; save(); }, canInstall, openInstall, isStandalone, boardText, shareOut, openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
   maybeTip, markPlayed, keepToday, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
 }</script>
 <script>//---------------------------------------------------------------------

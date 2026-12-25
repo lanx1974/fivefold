@@ -275,7 +275,7 @@ function openStats() {
   clearInterval(tick);
   const cd = () => { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), t = Math.max(0, m - n) / 1000 | 0;
     const e = $('cd'); if (e) e.textContent = [t / 3600, t / 60 % 60, t % 60].map(x => String(x | 0).padStart(2, '0')).join(':');
-    if (dayIndex() !== gs.daily.day) { clearInterval(tick); C.reboot(); } };
+    if (dayIndex() !== gs.daily.day) { clearInterval(tick); C.dayTurned(); } };
   cd(); tick = setInterval(cd, 1000);
   C.show($('dStats'));
 }

@@ -10,7 +10,7 @@
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 104, nudgeLive: true,   // the daily puzzle nudge's switch (its database part went live with v103)
+  version: 105, nudgeLive: true,   // the daily puzzle nudge's switch (its database part went live with v103)
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -384,6 +384,9 @@ dialog:focus,dialog:focus-visible{outline:none}
 @keyframes quipIn{from{opacity:0;transform:translateY(6px)}to{opacity:.9;transform:none}}
 .stats b.rolling{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion: reduce){.moment.reveal,.moment.reveal::after,.quip{animation:none}}
+/* v105: midnight on the results */
+.newday{display:inline-flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border:0;border-radius:999px;background:var(--key);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;transform-origin:50% 0}
+.newday span{padding:7px 14px;border-radius:999px;background:var(--ink);color:var(--bg)}
 /* the hub: today's games, one card each, in each game's colour */
 .prog .bars{display:flex;gap:4px}
 .prog .bars i{width:22px;height:4px;border-radius:2px;background:var(--line)}
@@ -450,6 +453,37 @@ body.vgames #prog .bars{view-transition-name:pzdots}
 .htip .hta .btn{width:auto;min-height:36px;padding:0 16px;font-size:15px;border-radius:18px}
 @keyframes htipIn{from{opacity:0;transform:translateY(-6px) scale(.98)}}
 @media (prefers-reduced-motion:reduce){.htip{animation:none}}
+/* v105: the clean sweep and the weekly recap */
+body.vfront #sweep,body.vfront #recap{display:none}
+.sweep{flex:none;width:100%;max-width:440px;box-sizing:border-box;position:relative;display:grid;justify-items:center;gap:4px;padding:18px 18px 16px;margin:0 0 12px;border-radius:20px;text-align:center;
+ background:light-dark(linear-gradient(135deg,#fff6dc,#ffe2a6),linear-gradient(135deg,#4a3a12,#6b4e12));color:light-dark(#5b3d00,#ffe3a3);overflow:hidden}
+.sweep[hidden]{display:none}
+.sweep b{font-size:21px;font-weight:600;letter-spacing:-.3px}
+.sweep p{margin:0;font-size:15px;opacity:.85}
+.sw-dots{display:flex;gap:6px;margin-bottom:4px}
+.sw-dots i{width:14px;height:14px;border-radius:4px}
+.sweep.in{animation:swIn .7s var(--spr-snappy,cubic-bezier(.3,1.5,.5,1)) both}
+.sweep.in .sw-dots i{animation:swDot .5s cubic-bezier(.3,1.6,.5,1) both}
+.sweep.in .sw-dots i:nth-child(2){animation-delay:.08s}.sweep.in .sw-dots i:nth-child(3){animation-delay:.16s}
+.sweep.in .sw-dots i:nth-child(4){animation-delay:.24s}.sweep.in .sw-dots i:nth-child(5){animation-delay:.32s}
+.sweep::after{content:"";position:absolute;inset:-40% auto -40% -60%;width:45%;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,light-dark(#ffffffb0,#ffffff40),transparent);opacity:0}
+.sweep.in::after{animation:momSheen 1.3s .5s ease-out both}
+@keyframes swIn{from{opacity:0;transform:scale(.9) translateY(10px)}to{opacity:1;transform:none}}
+@keyframes swDot{from{transform:scale(0) rotate(-30deg)}to{transform:none}}
+.prog.swept .bars i{animation:barGlow 1.2s ease-in-out 2}
+@keyframes barGlow{50%{filter:brightness(1.25);transform:scaleY(1.6)}}
+.recap{flex:none;width:100%;max-width:440px;box-sizing:border-box;display:grid;gap:12px;padding:16px 18px 18px;margin:0 0 12px;border-radius:20px;background:var(--card);box-shadow:0 1px 3px light-dark(#0000000f,#0000004d),0 0 0 1px var(--rule)}
+.recap[hidden]{display:none}
+.rc-h{display:flex;align-items:center;justify-content:space-between}
+.rc-h b{font:400 26px/1.1 var(--serif);letter-spacing:-.4px}
+.rc-x{width:32px;height:32px;border-radius:50%;border:0;background:var(--key);color:var(--soft);font-size:20px;line-height:1;cursor:pointer}
+.rc-n{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px}
+.rc-n div{display:grid;gap:2px}
+.rc-n b{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.rc-n span{font-size:12.5px;color:var(--soft);line-height:1.25}
+.rc-b{margin:0;font-size:14px;color:var(--soft)}
+.recap.in{animation:swIn .6s var(--spr-snappy,cubic-bezier(.3,1.5,.5,1)) both}
+@media (prefers-reduced-motion: reduce){.sweep.in,.sweep.in .sw-dots i,.sweep.in::after,.recap.in,.prog.swept .bars i{animation:none}}
 </style>
 </head>
 <body>
@@ -461,7 +495,7 @@ body.vgames #prog .bars{view-transition-name:pzdots}
 </header>
 <div class="ttl hubttl"><h1 class="bigt" id="hubT">Elevenses</h1><p class="ttls"><span id="hubDate"></span></p></div>
 <div class="prog" id="prog"></div>
-<main class="hub"><div class="htip" id="htip" hidden></div><div class="cards" id="cards"></div></main>
+<main class="hub"><div class="htip" id="htip" hidden></div><div class="sweep" id="sweep" hidden role="status"></div><div class="recap" id="recap" hidden></div><div class="cards" id="cards"></div></main>
 <p class="cd hubcd">New puzzles in <span id="hubCd">--:--:--</span></p>
 <div class="standb" id="standW" hidden><button class="lbbtn" id="bStand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 14v4M8.5 20h7"/></svg>Leaderboard</button></div>
 
@@ -835,6 +869,15 @@ function firstToday(rows) {   // from rankLine: if yours is the only result toda
   f.rare.push({ k: 'first', t: 'First to finish today', s: 'Everyone else is chasing you now.' });
   try { localStorage.setItem(finStore(), JSON.stringify({ ...f, fresh: false })); } catch {}
   if ($('dStats')?.open && !$('stWord').hidden) paintRare(f, true);
+}
+
+// v105: midnight while your results are open: the countdown flips to "New puzzles are here" instead of the page reloading
+function dayTurned() {
+  const cdEl = $('cd'), p = cdEl?.closest('.cd');
+  if (!$('dStats')?.open || !p) return boot();
+  p.innerHTML = `<button class="newday" id="bNewDay">New puzzles are here<span>Play</span></button>`;
+  if (!calm()) p.firstChild.animate([{ transform: 'perspective(400px) rotateX(-90deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+  $('bNewDay').onclick = () => { $('dStats').close(); boot(); };
 }
 
 // ---------- name + picture ----------
@@ -1411,7 +1454,7 @@ function start(game) {
     navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT }).catch(() => {});
 }
 
-window.Core = { finished, moment, cheer, timeLevel, nudgeOff: () => { store.nudge = 0; save(); }, canInstall, openInstall, isStandalone, boardText, shareOut, openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
+window.Core = { finished, moment, cheer, timeLevel, dayTurned, nudgeOff: () => { store.nudge = 0; save(); }, canInstall, openInstall, isStandalone, boardText, shareOut, openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
   maybeTip, markPlayed, keepToday, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
 }</script>
 <script>// The hub. For a player in a group it opens on a front page with two tiles, Puzzles and Groups;
@@ -1443,16 +1486,98 @@ function draw() {
   if (front) return drawFront();
   const today = C.dayIndex(), live = SUITE.games.filter(g => g.live);
   const t = id => { const s = C.store().g?.[id]?.today; return s && s.day === today ? s : null; };
-  const solved = live.filter(g => t(g.id)?.done).length, streak = C.suiteStreak();
+  const solved = live.filter(g => t(g.id)?.done).length, streak = C.suiteStreak(), sweep = solved === live.length && live.length > 0;
+  if (sweep) markSweep(today);
   $('prog').innerHTML = `<span class="bars" aria-hidden="true">${live.map(g => `<i${t(g.id)?.done ? ` style="background:var(--a-${g.id})"` : ''}></i>`).join('')}</span><span>${solved} of ${live.length} solved${streak ? ` · ${streak}-day streak` : ''}</span>`;
+  $('prog').classList.toggle('swept', sweep);
+  drawSweep(sweep, today); drawRecap();
   $('cards').innerHTML = SUITE.games.map(g => {
     const s = t(g.id), a = `var(--a-${g.id})`;
     const mark = `<span class="mk" style="background:var(--t-${g.id})"><svg viewBox="0 0 24 24" aria-hidden="true">${MARK[g.id]?.(a) || ''}</svg></span>`;
     if (!g.live) return `<div class="card soon">${mark}<span class="tx"><span class="nm">${esc(g.name)}</span><span class="ds">${esc(g.blurb)}</span></span><span class="soon">Soon</span></div>`;
     const right = s?.done ? `<span class="done" style="color:${a}">${s.won === false ? "" : CHECK}${esc(s.result)}</span>`
       : `<span class="pill" style="background:${a}">${s?.progress ? 'Continue' : 'Play'}</span>`;
-    return `<a class="card" href="games/${g.id}/">${mark}<span class="tx"><span class="nm">${esc(g.name)}</span><span class="ds">${esc(s?.progress || g.blurb)}</span></span>${right}</a>`;
+    return `<a class="card" href="games/${g.id}/">${mark}<span class="tx"><span class="nm">${esc(g.name)}</span><span class="ds">${esc(liveLine(g.id, s) || s?.progress || g.blurb)}</span></span>${right}</a>`;
   }).join('');
+}
+// ---------- v105: live info on the cards, the clean sweep, the weekly recap ----------
+let todayRes = null;   // today's results on the shared board: [{game, player_id, guesses, won, ms}]
+async function pullToday() {
+  if (!C.online() || !C.store().profile) return;
+  try { todayRes = (await C.api(`results?select=game,player_id,guesses,won,ms&day=eq.${C.dayIndex()}`)) || []; if (view === 'games') draw(); } catch {}
+}
+function liveLine(id, s) {   // "2nd of 4 today" once you've played; "3 played today" before
+  if (!todayRes) return '';
+  const rows = todayRes.filter(r => r.game === id), me = C.myId(), o = byOrder(id);
+  if (s?.done) {
+    if (rows.length < 2 || !rows.some(r => r.player_id === me)) return '';
+    rows.sort(o); const i = rows.findIndex(r => r.player_id === me);
+    let p = i; while (p > 0 && o(rows[p - 1], rows[i]) === 0) p--;
+    return `${C.ord(p + 1)} of ${rows.length} today`;
+  }
+  const n = rows.filter(r => r.player_id !== me).length;
+  return n ? `${s?.progress ? s.progress + ' · ' : ''}${n} played today` : '';
+}
+function markSweep(day) { const S = C.store(), d = S.sweeps ||= []; if (!d.includes(day)) { d.push(day); if (d.length > 400) d.splice(0, d.length - 400); C.save(); } }
+function sweepStreak() { const d = new Set(C.store().sweeps || []); let t = C.dayIndex(), n = 0; if (!d.has(t)) t--; while (d.has(t)) { n++; t--; } return n; }
+function drawSweep(on, today) {
+  const el = $('sweep'); if (!el) return;
+  if (!on) { el.hidden = true; return; }
+  const n = sweepStreak(), S = C.store(), first = S.sweepSeen !== today;
+  el.innerHTML = `<span class="sw-dots" aria-hidden="true">${SUITE.games.filter(g => g.live).map(g => `<i style="background:var(--a-${g.id})"></i>`).join('')}</span><b>Clean sweep</b><p>All five solved today.${n > 1 ? ` That’s ${n} days running.` : ''} New puzzles at midnight.</p>`;
+  el.hidden = false;
+  if (first) { S.sweepSeen = today; C.save();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+      setTimeout(() => el.isConnected && C.cheer(el, 3), 450); } }
+}
+// The weekly recap: on Sunday (this week so far) and Monday (last week), a card of your week, until you close it.
+const weekOf = today => { const wd = (new Date().getDay() + 6) % 7; return wd === 6 ? [today - 6, today] : wd === 0 ? [today - 7, today - 1] : null; };
+let recap = null;
+async function pullRecap() {
+  const today = C.dayIndex(), w = weekOf(today), S = C.store();
+  if (!w || S.recapShut === w[0] || !C.online() || !S.profile) return;
+  try {
+    const [pl, res] = await Promise.all([C.api('players?select=id,name,avatar'), C.api(`results?select=game,day,player_id,guesses,won,ms&day=gte.${w[0]}&day=lte.${w[1]}&limit=5000`)]);
+    const me = C.myId(), mine = (res || []).filter(r => r.player_id === me), live = SUITE.games.filter(g => g.live).map(g => g.id);
+    if (!mine.length) return;
+    const days = range(w[0], w[1]), solved = mine.filter(r => r.won).length;
+    const sweeps = days.filter(d => live.every(g => mine.some(r => r.day === d && r.game === g && r.won))).length;
+    const st = standings(res || [], Object.fromEntries((pl || []).map(p => [p.id, p])), days), rk = st.rows.find(r => r.id === me);
+    const fast = id => { const t = mine.filter(r => r.game === id && r.won && r.ms != null).map(r => r.ms); return t.length ? Math.min(...t) : null; };
+    recap = { w, solved, of: days.length * live.length, played: new Set(mine.map(r => r.day)).size, sweeps, rank: rk?.rank, of2: st.rows.length,
+      perfect: mine.filter(r => r.game === 'groups' && r.won && !r.guesses).length, logic: fast('logic'), path: fast('path'),
+      ace: mine.filter(r => r.game === 'fivefold' && r.won).reduce((m, r) => Math.min(m, r.guesses), 9), done: weekOf(today)[1] < today };
+    if (view === 'games') draw();
+  } catch {}
+}
+function recapText(r) {
+  return [`${SUITE.brand} · my week`, `${r.solved} of ${r.of} puzzles solved · ${r.played} of 7 days`, r.sweeps ? `${r.sweeps} clean sweep${r.sweeps > 1 ? 's' : ''}` : '',
+    r.rank && r.of2 > 1 ? `${C.ord(r.rank)} of ${r.of2} on the weekly standings` : '', r.ace < 9 ? `Best Fivefold: ${r.ace}/6` : '',
+    r.logic != null ? `Fastest Logic: ${C.fmtTime(r.logic)}` : '', r.path != null ? `Fastest Path: ${C.fmtTime(r.path)}` : ''].filter(Boolean).join('\n');
+}
+function drawRecap() {
+  const el = $('recap'); if (!el) return;
+  const r = recap, today = C.dayIndex(), w = weekOf(today);
+  if (!r || !w || r.w[0] !== w[0] || C.store().recapShut === w[0]) { el.hidden = true; return; }
+  const tile = (v, l, raw) => `<div><b${raw == null ? '' : ` data-roll="${raw}"`}>${esc(v)}</b><span>${esc(l)}</span></div>`;
+  const tiles = [tile(r.solved, `of ${r.of} solved`, r.solved), tile(r.played, r.played === 1 ? 'day played' : 'days played', r.played)];
+  if (r.sweeps) tiles.push(tile(r.sweeps, r.sweeps === 1 ? 'clean sweep' : 'clean sweeps', r.sweeps));
+  if (r.rank && r.of2 > 1) tiles.push(tile(C.ord(r.rank), `of ${r.of2} this week`));
+  else if (r.perfect) tiles.push(tile(r.perfect, 'perfect Fours', r.perfect));
+  const best = [r.ace < 9 ? `Fivefold in ${r.ace}` : '', r.logic != null ? `Logic ${C.fmtTime(r.logic)}` : '', r.path != null ? `Path ${C.fmtTime(r.path)}` : ''].filter(Boolean).join(' · ');
+  const fresh = el.hidden || el.dataset.w !== String(w[0]);
+  el.dataset.w = w[0];
+  el.innerHTML = `<div class="rc-h"><b>${r.done ? 'Last week' : 'Your week'}</b><button class="rc-x" id="rcX" aria-label="Close the weekly recap">×</button></div>
+    <div class="rc-n">${tiles.join('')}</div>${best ? `<p class="rc-b">Best: ${esc(best)}</p>` : ''}<button class="btn alt" id="rcShare">Share my week</button>`;
+  el.hidden = false;
+  $('rcX').onclick = () => { C.store().recapShut = w[0]; C.save(); el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.98)' }], { duration: 200 }).onfinish = () => { el.hidden = true; }; };
+  $('rcShare').onclick = () => C.shareOut(recapText(r));
+  if (fresh && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+    el.querySelectorAll('b[data-roll]').forEach((b, i) => { const goal = +b.dataset.roll; if (!goal) return; const t0 = performance.now() + 250 + i * 110;
+      const step = now => { const k = Math.min(1, Math.max(0, (now - t0) / 700)); b.textContent = Math.round(goal * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+      b.textContent = 0; requestAnimationFrame(step); });
+  }
 }
 function drawFront() {
   const today = C.dayIndex(), live = SUITE.games.filter(g => g.live), S = C.store();
@@ -1568,7 +1693,7 @@ addEventListener('hashchange', () => { fromFront = location.hash === '#puzzles';
 const cd = () => { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), t = Math.max(0, m - n) / 1000 | 0;
   $('hubCd').textContent = [t / 3600, t / 60 % 60, t % 60].map(x => String(x | 0).padStart(2, '0')).join(':'); };
 let day;
-setInterval(() => { cd(); if (C.dayIndex() !== day) { day = C.dayIndex(); draw(); } }, 1000);
+setInterval(() => { cd(); if (C.dayIndex() !== day) { day = C.dayIndex(); todayRes = null; recap = null; draw(); pullToday(); pullRecap(); } }, 1000);
 // v104: in a phone's browser (not the Home Screen app), a friendly card about adding it to the Home Screen. Not on
 // the first day; "Not now" hides it for a week; after three it stops for good; never once installed.
 function homeTip() {
@@ -1584,7 +1709,7 @@ function homeTip() {
     el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px) scale(.98)' }], { duration: 220, easing: 'ease-in' }).onfinish = () => { el.hidden = true; }; };
 }
 addEventListener('pageshow', e => { if (e.persisted) C.reboot(); });   // back from a game: read its results afresh
-C.start({ boot() { day = C.dayIndex(); pickView(); draw(); cd(); setTimeout(groupSummary, 2600); setTimeout(homeTip, 900); }, render: draw,
+C.start({ boot() { day = C.dayIndex(); pickView(); draw(); cd(); setTimeout(groupSummary, 2600); setTimeout(homeTip, 900); setTimeout(pullToday, 700); setTimeout(pullRecap, 1200); }, render: draw,
   onGroups() { const was = view; pickView(); if (view !== was) draw(); groupSummary(); } });   // joined or left a group since last time
 }</script>
 </body>

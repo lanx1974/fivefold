@@ -157,6 +157,11 @@ The day's finish is kept in localStorage `elevenses.fin.<game>` so reopening sho
 finish today" is found by `rankLine` (yours is the only result). Banners stay gold: each puzzle's colour is its own.
 Test: t105.
 
+v105 on the puzzles page (`src/hub/hub.js`): `liveLine` (today's results from the server: count, then your place by
+the game's leaderboard order), `drawSweep` (all five done; `store.sweeps` for the sweep streak, `sweepSeen` so the show
+plays once a day), `drawRecap` (Sunday/Monday, `store.recapShut` per week). `C.dayTurned()` replaces the old reload at
+midnight in each game's countdown. Test: t106.
+
 ## Home Screen hand-over and the puzzle nudge (v103)
 
 - iPhone gives a Home Screen app its own storage: someone who played in Safari starts as a new player there. The install

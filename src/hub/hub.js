@@ -27,16 +27,98 @@ function draw() {
   if (front) return drawFront();
   const today = C.dayIndex(), live = SUITE.games.filter(g => g.live);
   const t = id => { const s = C.store().g?.[id]?.today; return s && s.day === today ? s : null; };
-  const solved = live.filter(g => t(g.id)?.done).length, streak = C.suiteStreak();
+  const solved = live.filter(g => t(g.id)?.done).length, streak = C.suiteStreak(), sweep = solved === live.length && live.length > 0;
+  if (sweep) markSweep(today);
   $('prog').innerHTML = `<span class="bars" aria-hidden="true">${live.map(g => `<i${t(g.id)?.done ? ` style="background:var(--a-${g.id})"` : ''}></i>`).join('')}</span><span>${solved} of ${live.length} solved${streak ? ` · ${streak}-day streak` : ''}</span>`;
+  $('prog').classList.toggle('swept', sweep);
+  drawSweep(sweep, today); drawRecap();
   $('cards').innerHTML = SUITE.games.map(g => {
     const s = t(g.id), a = `var(--a-${g.id})`;
     const mark = `<span class="mk" style="background:var(--t-${g.id})"><svg viewBox="0 0 24 24" aria-hidden="true">${MARK[g.id]?.(a) || ''}</svg></span>`;
     if (!g.live) return `<div class="card soon">${mark}<span class="tx"><span class="nm">${esc(g.name)}</span><span class="ds">${esc(g.blurb)}</span></span><span class="soon">Soon</span></div>`;
     const right = s?.done ? `<span class="done" style="color:${a}">${s.won === false ? "" : CHECK}${esc(s.result)}</span>`
       : `<span class="pill" style="background:${a}">${s?.progress ? 'Continue' : 'Play'}</span>`;
-    return `<a class="card" href="games/${g.id}/">${mark}<span class="tx"><span class="nm">${esc(g.name)}</span><span class="ds">${esc(s?.progress || g.blurb)}</span></span>${right}</a>`;
+    return `<a class="card" href="games/${g.id}/">${mark}<span class="tx"><span class="nm">${esc(g.name)}</span><span class="ds">${esc(liveLine(g.id, s) || s?.progress || g.blurb)}</span></span>${right}</a>`;
   }).join('');
+}
+// ---------- v105: live info on the cards, the clean sweep, the weekly recap ----------
+let todayRes = null;   // today's results on the shared board: [{game, player_id, guesses, won, ms}]
+async function pullToday() {
+  if (!C.online() || !C.store().profile) return;
+  try { todayRes = (await C.api(`results?select=game,player_id,guesses,won,ms&day=eq.${C.dayIndex()}`)) || []; if (view === 'games') draw(); } catch {}
+}
+function liveLine(id, s) {   // "2nd of 4 today" once you've played; "3 played today" before
+  if (!todayRes) return '';
+  const rows = todayRes.filter(r => r.game === id), me = C.myId(), o = byOrder(id);
+  if (s?.done) {
+    if (rows.length < 2 || !rows.some(r => r.player_id === me)) return '';
+    rows.sort(o); const i = rows.findIndex(r => r.player_id === me);
+    let p = i; while (p > 0 && o(rows[p - 1], rows[i]) === 0) p--;
+    return `${C.ord(p + 1)} of ${rows.length} today`;
+  }
+  const n = rows.filter(r => r.player_id !== me).length;
+  return n ? `${s?.progress ? s.progress + ' · ' : ''}${n} played today` : '';
+}
+function markSweep(day) { const S = C.store(), d = S.sweeps ||= []; if (!d.includes(day)) { d.push(day); if (d.length > 400) d.splice(0, d.length - 400); C.save(); } }
+function sweepStreak() { const d = new Set(C.store().sweeps || []); let t = C.dayIndex(), n = 0; if (!d.has(t)) t--; while (d.has(t)) { n++; t--; } return n; }
+function drawSweep(on, today) {
+  const el = $('sweep'); if (!el) return;
+  if (!on) { el.hidden = true; return; }
+  const n = sweepStreak(), S = C.store(), first = S.sweepSeen !== today;
+  el.innerHTML = `<span class="sw-dots" aria-hidden="true">${SUITE.games.filter(g => g.live).map(g => `<i style="background:var(--a-${g.id})"></i>`).join('')}</span><b>Clean sweep</b><p>All five solved today.${n > 1 ? ` That’s ${n} days running.` : ''} New puzzles at midnight.</p>`;
+  el.hidden = false;
+  if (first) { S.sweepSeen = today; C.save();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+      setTimeout(() => el.isConnected && C.cheer(el, 3), 450); } }
+}
+// The weekly recap: on Sunday (this week so far) and Monday (last week), a card of your week, until you close it.
+const weekOf = today => { const wd = (new Date().getDay() + 6) % 7; return wd === 6 ? [today - 6, today] : wd === 0 ? [today - 7, today - 1] : null; };
+let recap = null;
+async function pullRecap() {
+  const today = C.dayIndex(), w = weekOf(today), S = C.store();
+  if (!w || S.recapShut === w[0] || !C.online() || !S.profile) return;
+  try {
+    const [pl, res] = await Promise.all([C.api('players?select=id,name,avatar'), C.api(`results?select=game,day,player_id,guesses,won,ms&day=gte.${w[0]}&day=lte.${w[1]}&limit=5000`)]);
+    const me = C.myId(), mine = (res || []).filter(r => r.player_id === me), live = SUITE.games.filter(g => g.live).map(g => g.id);
+    if (!mine.length) return;
+    const days = range(w[0], w[1]), solved = mine.filter(r => r.won).length;
+    const sweeps = days.filter(d => live.every(g => mine.some(r => r.day === d && r.game === g && r.won))).length;
+    const st = standings(res || [], Object.fromEntries((pl || []).map(p => [p.id, p])), days), rk = st.rows.find(r => r.id === me);
+    const fast = id => { const t = mine.filter(r => r.game === id && r.won && r.ms != null).map(r => r.ms); return t.length ? Math.min(...t) : null; };
+    recap = { w, solved, of: days.length * live.length, played: new Set(mine.map(r => r.day)).size, sweeps, rank: rk?.rank, of2: st.rows.length,
+      perfect: mine.filter(r => r.game === 'groups' && r.won && !r.guesses).length, logic: fast('logic'), path: fast('path'),
+      ace: mine.filter(r => r.game === 'fivefold' && r.won).reduce((m, r) => Math.min(m, r.guesses), 9), done: weekOf(today)[1] < today };
+    if (view === 'games') draw();
+  } catch {}
+}
+function recapText(r) {
+  return [`${SUITE.brand} · my week`, `${r.solved} of ${r.of} puzzles solved · ${r.played} of 7 days`, r.sweeps ? `${r.sweeps} clean sweep${r.sweeps > 1 ? 's' : ''}` : '',
+    r.rank && r.of2 > 1 ? `${C.ord(r.rank)} of ${r.of2} on the weekly standings` : '', r.ace < 9 ? `Best Fivefold: ${r.ace}/6` : '',
+    r.logic != null ? `Fastest Logic: ${C.fmtTime(r.logic)}` : '', r.path != null ? `Fastest Path: ${C.fmtTime(r.path)}` : ''].filter(Boolean).join('\n');
+}
+function drawRecap() {
+  const el = $('recap'); if (!el) return;
+  const r = recap, today = C.dayIndex(), w = weekOf(today);
+  if (!r || !w || r.w[0] !== w[0] || C.store().recapShut === w[0]) { el.hidden = true; return; }
+  const tile = (v, l, raw) => `<div><b${raw == null ? '' : ` data-roll="${raw}"`}>${esc(v)}</b><span>${esc(l)}</span></div>`;
+  const tiles = [tile(r.solved, `of ${r.of} solved`, r.solved), tile(r.played, r.played === 1 ? 'day played' : 'days played', r.played)];
+  if (r.sweeps) tiles.push(tile(r.sweeps, r.sweeps === 1 ? 'clean sweep' : 'clean sweeps', r.sweeps));
+  if (r.rank && r.of2 > 1) tiles.push(tile(C.ord(r.rank), `of ${r.of2} this week`));
+  else if (r.perfect) tiles.push(tile(r.perfect, 'perfect Fours', r.perfect));
+  const best = [r.ace < 9 ? `Fivefold in ${r.ace}` : '', r.logic != null ? `Logic ${C.fmtTime(r.logic)}` : '', r.path != null ? `Path ${C.fmtTime(r.path)}` : ''].filter(Boolean).join(' · ');
+  const fresh = el.hidden || el.dataset.w !== String(w[0]);
+  el.dataset.w = w[0];
+  el.innerHTML = `<div class="rc-h"><b>${r.done ? 'Last week' : 'Your week'}</b><button class="rc-x" id="rcX" aria-label="Close the weekly recap">×</button></div>
+    <div class="rc-n">${tiles.join('')}</div>${best ? `<p class="rc-b">Best: ${esc(best)}</p>` : ''}<button class="btn alt" id="rcShare">Share my week</button>`;
+  el.hidden = false;
+  $('rcX').onclick = () => { C.store().recapShut = w[0]; C.save(); el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.98)' }], { duration: 200 }).onfinish = () => { el.hidden = true; }; };
+  $('rcShare').onclick = () => C.shareOut(recapText(r));
+  if (fresh && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+    el.querySelectorAll('b[data-roll]').forEach((b, i) => { const goal = +b.dataset.roll; if (!goal) return; const t0 = performance.now() + 250 + i * 110;
+      const step = now => { const k = Math.min(1, Math.max(0, (now - t0) / 700)); b.textContent = Math.round(goal * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+      b.textContent = 0; requestAnimationFrame(step); });
+  }
 }
 function drawFront() {
   const today = C.dayIndex(), live = SUITE.games.filter(g => g.live), S = C.store();
@@ -152,7 +234,7 @@ addEventListener('hashchange', () => { fromFront = location.hash === '#puzzles';
 const cd = () => { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), t = Math.max(0, m - n) / 1000 | 0;
   $('hubCd').textContent = [t / 3600, t / 60 % 60, t % 60].map(x => String(x | 0).padStart(2, '0')).join(':'); };
 let day;
-setInterval(() => { cd(); if (C.dayIndex() !== day) { day = C.dayIndex(); draw(); } }, 1000);
+setInterval(() => { cd(); if (C.dayIndex() !== day) { day = C.dayIndex(); todayRes = null; recap = null; draw(); pullToday(); pullRecap(); } }, 1000);
 // v104: in a phone's browser (not the Home Screen app), a friendly card about adding it to the Home Screen. Not on
 // the first day; "Not now" hides it for a week; after three it stops for good; never once installed.
 function homeTip() {
@@ -168,6 +250,6 @@ function homeTip() {
     el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px) scale(.98)' }], { duration: 220, easing: 'ease-in' }).onfinish = () => { el.hidden = true; }; };
 }
 addEventListener('pageshow', e => { if (e.persisted) C.reboot(); });   // back from a game: read its results afresh
-C.start({ boot() { day = C.dayIndex(); pickView(); draw(); cd(); setTimeout(groupSummary, 2600); setTimeout(homeTip, 900); }, render: draw,
+C.start({ boot() { day = C.dayIndex(); pickView(); draw(); cd(); setTimeout(groupSummary, 2600); setTimeout(homeTip, 900); setTimeout(pullToday, 700); setTimeout(pullRecap, 1200); }, render: draw,
   onGroups() { const was = view; pickView(); if (view !== was) draw(); groupSummary(); } });   // joined or left a group since last time
 }

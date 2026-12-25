@@ -318,3 +318,6 @@ dialog:focus,dialog:focus-visible{outline:none}
 @keyframes quipIn{from{opacity:0;transform:translateY(6px)}to{opacity:.9;transform:none}}
 .stats b.rolling{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion: reduce){.moment.reveal,.moment.reveal::after,.quip{animation:none}}
+/* v105: midnight on the results */
+.newday{display:inline-flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border:0;border-radius:999px;background:var(--key);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;transform-origin:50% 0}
+.newday span{padding:7px 14px;border-radius:999px;background:var(--ink);color:var(--bg)}

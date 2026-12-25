@@ -254,6 +254,15 @@ function firstToday(rows) {   // from rankLine: if yours is the only result toda
   if ($('dStats')?.open && !$('stWord').hidden) paintRare(f, true);
 }
 
+// v105: midnight while your results are open: the countdown flips to "New puzzles are here" instead of the page reloading
+function dayTurned() {
+  const cdEl = $('cd'), p = cdEl?.closest('.cd');
+  if (!$('dStats')?.open || !p) return boot();
+  p.innerHTML = `<button class="newday" id="bNewDay">New puzzles are here<span>Play</span></button>`;
+  if (!calm()) p.firstChild.animate([{ transform: 'perspective(400px) rotateX(-90deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+  $('bNewDay').onclick = () => { $('dStats').close(); boot(); };
+}
+
 // ---------- name + picture ----------
 let draft;
 function nmPaint() {
@@ -828,6 +837,6 @@ function start(game) {
     navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT }).catch(() => {});
 }
 
-window.Core = { finished, moment, cheer, timeLevel, nudgeOff: () => { store.nudge = 0; save(); }, canInstall, openInstall, isStandalone, boardText, shareOut, openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
+window.Core = { finished, moment, cheer, timeLevel, dayTurned, nudgeOff: () => { store.nudge = 0; save(); }, canInstall, openInstall, isStandalone, boardText, shareOut, openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
   maybeTip, markPlayed, keepToday, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
 }
