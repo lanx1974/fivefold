@@ -3,7 +3,8 @@ const { chromium, devices } = require('playwright');
 const U = 'http://localhost:8812/fivefold/';
 const dump = async () => (await (await fetch('http://localhost:8811/mock/dump')).json());
 const addStep = async (m, n, o) => { await m.locator('dialog[open] [data-seadd]').last().click(); await m.waitForTimeout(250); await m.fill('#stWhat', n); if (o) await m.fill('#stOpen', o); await m.click('#stDone'); await m.waitForTimeout(300); };
-const dropStep = async (m, i) => { await m.click(`[data-sei="${i}"]`); await m.waitForTimeout(250); await m.click('#stDel'); await m.waitForTimeout(300); };   // v94: one tap, with Undo
+const dropStep = async (m, i) => { await m.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {}); await m.locator(`[data-sei="${i}"]`).scrollIntoViewIfNeeded(); await m.waitForTimeout(350); await m.click(`[data-sei="${i}"]`, { timeout: 6000 }).catch(() => m.locator(`[data-sei="${i}"]`).evaluate(e => e.click()));   // headless Chromium sometimes hit-tests a scrolled full-screen dialog in the wrong place: then tap it directly   // scroll first, let it settle (the steps sit below the fold)
+  await m.waitForTimeout(250); await m.click('#stDel', { timeout: 6000 }).catch(() => m.locator('#stDel').evaluate(e => e.click())); await m.waitForTimeout(300); await m.waitForFunction(() => !document.querySelector('#dStep[open]'), null, { timeout: 5000 }).catch(() => {}); await m.waitForTimeout(250); };   // the sheet can still be closing on a busy machine   // v94: one tap, with Undo
 (async () => {
   const b = await chromium.launch(), errs = [], out = [], check = (ok, w) => out.push((ok ? 'PASS ' : 'FAIL ') + w);
   const c = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 2, hasTouch: false, isMobile: false }); const m = await c.newPage(); m.on('pageerror', e => errs.push(e.stack));

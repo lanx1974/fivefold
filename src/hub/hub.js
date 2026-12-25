@@ -153,7 +153,21 @@ const cd = () => { const n = new Date(), m = new Date(n.getFullYear(), n.getMont
   $('hubCd').textContent = [t / 3600, t / 60 % 60, t % 60].map(x => String(x | 0).padStart(2, '0')).join(':'); };
 let day;
 setInterval(() => { cd(); if (C.dayIndex() !== day) { day = C.dayIndex(); draw(); } }, 1000);
+// v104: in a phone's browser (not the Home Screen app), a friendly card about adding it to the Home Screen. Not on
+// the first day; "Not now" hides it for a week; after three it stops for good; never once installed.
+function homeTip() {
+  const el = $('htip'), st = C.store(), today = C.dayIndex(); if (!el) return;
+  if (st.firstDay == null) { st.firstDay = today; C.save(); }
+  const show = C.canInstall() && /iPhone|iPod|Android/.test(navigator.userAgent) && st.profile && today > st.firstDay && (st.tipNo || 0) < 3 && (st.tipNext || 0) <= today;
+  if (!show) { el.hidden = true; return; }
+  el.innerHTML = `<img src="icon-192.png" alt=""><b>Make it an app</b><p>Add ${C.BRAND} to your Home Screen: it opens full screen, works offline, and can nudge you each day.</p>
+    <div class="hta"><button class="btn go" id="htGo">Show me</button><button class="btn alt" id="htNo">Not now</button></div>`;
+  el.hidden = false;
+  $('htGo').onclick = () => { st.tipNext = today + 3; C.save(); C.openInstall(); };
+  $('htNo').onclick = () => { st.tipNo = (st.tipNo || 0) + 1; st.tipNext = today + 7; C.save();
+    el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px) scale(.98)' }], { duration: 220, easing: 'ease-in' }).onfinish = () => { el.hidden = true; }; };
+}
 addEventListener('pageshow', e => { if (e.persisted) C.reboot(); });   // back from a game: read its results afresh
-C.start({ boot() { day = C.dayIndex(); pickView(); draw(); cd(); setTimeout(groupSummary, 2600); }, render: draw,
+C.start({ boot() { day = C.dayIndex(); pickView(); draw(); cd(); setTimeout(groupSummary, 2600); setTimeout(homeTip, 900); }, render: draw,
   onGroups() { const was = view; pickView(); if (view !== was) draw(); groupSummary(); } });   // joined or left a group since last time
 }

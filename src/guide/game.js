@@ -14,7 +14,8 @@ const CH = [
       <ul class="pts"><li><b>Puzzles</b> are new every day at midnight and take a few minutes each.</li>
       <li><b>Groups</b> is your day as a timeline: what's open now, what's next, and what you've done.</li>
       <li>Every page has a round <b>back</b> button top left and a <b>•••</b> menu top right.</li></ul>
-      <p>Tip: add it to your Home Screen (••• › Settings › Install) so it opens like an app, works with no signal and can send reminders.</p>
+      <p>Tip: add it to your Home Screen (••• › Settings › Install, or the <b>Make it an app</b> card) so it opens like an app, works with no signal and can send reminders.</p>
+      <p>On iPhone, the Home Screen app starts empty, so <b>Show me</b> first copies your player name and five words. When the app opens, tap <b>Paste my words</b> and you're back, with your scores and streak.</p>
       <p class="lede">Each topic has a <b>Try it</b> panel. It's pretend: nothing you tap here changes your real puzzles or groups.</p>` },
 
   { id: 'puzzles', t: 'The daily puzzles', s: 'Five games, a fresh set every day',
@@ -24,6 +25,7 @@ const CH = [
       <li><b>Logic</b>: fill the grid from the number clues to reveal a picture.</li>
       <li><b>Path</b>: draw one line through every square. A 3, 2, 1 countdown starts its clock.</li></ul>
       <p>The bars under the title show how many of today's five you've solved, and your streak counts the days in a row you've played. Finish a puzzle to see your result, your place today and that puzzle's own leaderboard.</p>
+      <p>Each puzzle greets you with a short opening on the day's first visit (tap to skip it).</p>
       <p>In any puzzle, the <b>•••</b> menu has <b>How to play</b>, that puzzle's <b>Leaderboard</b>, <b>Practice</b> (more puzzles, just for fun, not on the leaderboard) and <b>Settings</b>. Your profile, the Guide and joining a group are in the home screen's <b>•••</b> menu.</p>` },
 
   { id: 'board', t: 'The Leaderboard', s: 'Placings across all five, averaged',
@@ -113,7 +115,7 @@ const CH = [
     h: `<p>The <b>•••</b> button top right holds what belongs to the screen you're on. On the home screen: your profile, Settings, joining (or, for organisers, managing) groups, and this Guide. On Groups: the same, less the Guide. In a puzzle: How to play, the Leaderboard, Practice and Settings.</p>`,
     demo: el => { el.innerHTML = `<span class="cap">In the menu</span><ul class="dmenu">
       <li><b>Profile</b><span>Your player name and picture, as others see them on leaderboards.</span></li>
-      <li><b>Settings</b><span>Light, dark or automatic theme; reminders when a timed habit opens (on Groups); install on your phone.</span></li>
+      <li><b>Settings</b><span>Light, dark or automatic theme; reminders when a timed habit opens (on Groups); in a puzzle, the <b>Daily puzzle nudge</b>: one notification a day if you haven't played, from 11am once someone has set the first score (or at 5pm); install on your phone.</span></li>
       <li><b>Manage groups</b><span>For whoever runs groups: members, chores and invite codes.</span></li>
       <li><b>Join a group</b><span>Enter an invite code.</span></li>
       <li><b>Guide</b><span>This page.</span></li></ul>`; } },

@@ -327,6 +327,34 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:
 .dbcap{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dttl{padding:24px 0 2px}
 dialog:focus,dialog:focus-visible{outline:none}
+/* v104: carrying your player from Safari into the Home Screen app */
+.keep{margin:4px 0 8px}
+.keep .kh{margin:10px 0 8px;display:grid;gap:3px;font-size:15px}.keep .kh span{color:var(--soft);font-size:14px;line-height:1.35}
+.keep .kh2{margin:16px 0 0}
+.kcard{display:grid;gap:8px;justify-items:center;padding:14px 12px;border-radius:16px;background:var(--key);margin-bottom:10px}
+.kcard .kn{font-weight:700;font-size:17px}
+.kcard .kw{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.kcard .kw i{font-style:normal;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:14px;padding:5px 9px;border-radius:9px;background:var(--bg)}
+#instCopy{width:100%}#instCopy.done{background:var(--hit)}
+.keep .fine{text-align:center;margin:8px 0 0}
+.hsback{display:grid;gap:10px;padding:16px;margin:4px 0 6px;border-radius:18px;background:var(--key);text-align:center}
+.hsback p{margin:0;display:grid;gap:3px}.hsback p span{color:var(--soft);font-size:14px}
+.hsback[hidden]{display:none}
+.hsback .or{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:13px;margin-top:4px}
+.hsback .or::before,.hsback .or::after{content:'';flex:1;height:1px;background:var(--line)}
+.hsback .link{justify-self:center}
+/* launch splash: split-flap tiles settle on the app logo */
+#splash{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;transition:opacity .35s ease}
+#splash.out{opacity:0;pointer-events:none}
+.sg{display:grid;grid-template-columns:repeat(2,84px);gap:10px}
+.fl{position:relative;width:84px;height:84px;perspective:700px;font:700 48px/84px Inter,system-ui,sans-serif;color:#fff;text-align:center}
+.fl>div{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:var(--flap);backface-visibility:hidden}
+.fl span{display:block;height:84px}
+.fl .a,.fl .fa{top:0;border-radius:15px 15px 0 0;transform-origin:50% 100%}
+.fl .b,.fl .fb{bottom:0;border-radius:0 0 15px 15px;transform-origin:50% 0}
+.fl .b span,.fl .fb span{margin-top:-42px}
+.fl .a,.fl .fa{box-shadow:inset 0 -1px 0 rgb(0 0 0/.28)}
+.fl .fb{transform:rotateX(90deg)}
 /* Logic: number clues, a hidden picture */
 main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;container-type:size}
 .lwrap{display:grid;justify-items:center;gap:12px}
@@ -367,6 +395,54 @@ main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;con
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="ilg" id="ilg"></div></div>
+<style>
+/* v103 Logic's opening: a grid is solved the way a person would (full rows first, then bursts, blanks dotted), then the filled squares take Logic's colour,
+   the blanks fall away and the gaps close into a pixel heart */
+.ilg{display:grid;grid-template-columns:repeat(7,30px);gap:3px;transition:gap .32s cubic-bezier(.3,1.2,.5,1)}
+.ilg i{width:30px;height:30px;border-radius:5px;background:var(--key);transition:background .2s ease,border-radius .3s ease,opacity .25s ease}
+.ilg i{position:relative}.ilg i.x::after{content:'';position:absolute;inset:12px;border-radius:50%;background:var(--soft);opacity:.7}
+.ilg i.ink{background:var(--ink)}.ilg i.hot{background:var(--a-logic)}.ilg i.gone{opacity:0}
+.ilg.tight{gap:0}.ilg.tight i{border-radius:0}
+</style>
+<script>// v103: a puzzle's opening, made from its own puzzle. Like Fivefold's departure board it plays once a day, on the
+// day's first open; a tap skips it; reduced motion shows the last frame. window.splashDone holds How to play back.
+window.introRun = (key, play) => { window.splashDone = new Promise(done => {
+  const S = document.getElementById('splash'); let ended = false;
+  try { const d = new Date(), day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(), k = 'elevenses.intro.' + key;
+    if (localStorage.getItem(k) === day) { S.remove(); done(); return; } localStorage.setItem(k, day); } catch {}
+  const end = () => { if (ended) return; ended = true; S.classList.add('out'); setTimeout(() => S.remove(), 400); done(); };
+  S.addEventListener('click', end); setTimeout(end, 3600);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !S.animate;
+  Promise.resolve(play(S, calm)).then(() => setTimeout(end, calm ? 700 : 380), end);
+}); };
+window.introNap = ms => new Promise(r => setTimeout(r, ms));</script>
+<script>
+introRun('logic', async (S, calm) => {
+  const B = document.getElementById('ilg'), nap = introNap;
+  const PIC = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'].join('');
+  const C = [...PIC].map(() => { const e = document.createElement('i'); B.appendChild(e); return e; }), on = i => PIC[i] === 'X', diag = i => i % 7 + (i / 7 | 0);
+  if (calm) { C.forEach((e, i) => e.classList.add(on(i) ? 'hot' : 'gone')); B.classList.add('tight'); return; }
+  C.forEach((e, i) => e.animate([{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 220, delay: diag(i) * 22, easing: 'ease-out', fill: 'backwards' }));
+  await nap(300);
+  // solving, the way people do: the full rows first, each a quick run in its own direction; then the rest in bursts
+  // around the grid, with blanks marked as they're worked out
+  const sh = a => a.sort(() => Math.random() - .5), steps = [];
+  for (const r of sh([1, 2, 3])) { const run = [...Array(7)].map((_, c) => r * 7 + c); if (Math.random() < .5) run.reverse(); run.forEach((i, k) => steps.push([i, k ? 18 : 70])); }
+  const rest = sh([...C.keys()].filter(i => !steps.some(s => s[0] === i)));
+  rest.forEach(i => steps.push([i, Math.random() < .2 ? 50 + Math.random() * 40 : 10 + Math.random() * 12]));
+  let t = 0; for (const [i, gap] of steps) { t += gap; setTimeout(() => { const e = C[i];
+    if (on(i)) { e.classList.add('ink'); e.animate([{ transform: 'scale(.82)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' }); }
+    else e.classList.add('x'); }, t); }
+  await nap(t + 240);
+  const mid = i => Math.hypot(i % 7 - 3, (i / 7 | 0) - 3);   // solved: colour ripples out from the middle, blanks fall away
+  C.forEach((e, i) => setTimeout(() => e.classList.add(on(i) ? 'hot' : 'gone'), mid(i) * 55));
+  await nap(4.3 * 55 + 160);
+  B.classList.add('tight');
+  B.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'scale(1)' }], { duration: 420, delay: 120, easing: 'ease-out' });
+  await nap(520);
+});
+</script>
 <header class="tbar gbar">
  <a class="rb" id="bk" href="../../#puzzles" aria-label="Puzzles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
  <div class="tbm"><h1>Logic</h1><div class="sub" id="sub"></div></div>
@@ -415,12 +491,25 @@ main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;con
  <div class="hs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i class="me"><b></b><b></b><b></b><b></b></i><i></i><i></i></div>
  <h2 id="instH">Keep Elevenses on your phone</h2>
  <p class="lede" id="instLede">Add it to your Home Screen and it opens like an app, full screen, one tap away.</p>
+ <div class="keep" id="instKeep" hidden>
+  <p class="kh"><b>1. Bring your scores with you</b><span>The Home Screen app starts empty. Copy your name and words now; when it opens, tap <b>Paste my words</b>.</span></p>
+  <div class="kcard" id="instCard"></div>
+  <button class="btn" id="instCopy">Copy my name and words</button>
+  <p class="fine" id="instKeepNote">Or take a screenshot of this card, just in case.</p>
+  <p class="kh kh2"><b>2. Add it to your Home Screen</b></p>
+ </div>
  <ol class="steps" id="instSteps"></ol>
  <div class="acts"><button class="btn alt" data-close>Not now</button><button class="btn" id="instGo">Got it</button></div>
 </div></dialog>
 
 <dialog id="dName" class="full" aria-labelledby="nmCur"><div class="dc">
  <div class="dbar" id="nmHead"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
+ <div class="hsback" id="nmHome" hidden>
+  <p><b>Played in Safari already?</b><span>Bring your name, scores and streak into the app.</span></p>
+  <button class="btn" id="nmPasteGo">Paste my words</button>
+  <button class="link" id="nmType">Type them instead</button>
+  <p class="or"><span>or start fresh</span></p>
+ </div>
  <div class="nmtop">
   <div class="pickav"><button class="av big" id="nmAv" aria-label="Choose a picture"></button><span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
   <p class="nmlead">You’ll play as</p>
@@ -485,6 +574,7 @@ main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;con
  <div class="ttl dttl"><h2 class="bigt" id="setH">Settings</h2></div>
  <div class="set"><span>Theme<small>Auto follows your phone</small></span><div class="seg" role="group" aria-label="Theme"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
  <div id="setGame"></div>
+ <div id="setNudge"></div>
  <div class="set"><span>Join a group<small>Got an invite code?</small></span><a class="btn alt sm" href="../../games/tasks/#join" style="text-decoration:none">Join</a></div>
  <div class="set"><span>Install on your phone<small id="instTxt">Add Elevenses to your Home Screen</small></span><button class="btn alt sm" id="bHow">Show me</button></div>
  <div id="adRow" hidden>
@@ -502,7 +592,7 @@ main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;con
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 102,
+  version: 103, nudgeLive: true,   // the daily puzzle nudge's switch (its database part went live with v103)
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -681,6 +771,7 @@ function openName(first) {
   $('nmErr').textContent = ''; $('nmGo').textContent = first ? 'Start playing' : 'Save';
   $('nmHead').style.visibility = first ? 'hidden' : '';
   $('nmReal').value = store.priv?.real || '';
+  $('nmHome').hidden = !(first && isStandalone() && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent));   // v104: a fresh Home Screen app on iPhone
   nmPaint(); show($('dName'));
 }
 $('nmMore').onclick = () => { let n; do n = genNames(1)[0]; while (n === draft.name); draft.name = n; nmPaint(); };
@@ -852,14 +943,33 @@ async function syncMe() {
 $('nmBack').onclick = () => { $('rsErr').textContent = ''; show($('dRestore')); };
 const WHY = { name: 'No player has that name. Check the spelling.', nocode: 'That player never saved recovery words. Ask the organiser to restore you.',
   code: 'Those words don’t match. Check the spelling and order.', locked: 'Too many tries. Wait 15 minutes, then try again.', same: 'You’re already playing as that name.' };
-$('rsGo').onclick = async () => {
-  const name = $('rsName').value.trim(), code = $('rsCode').value.toLowerCase().replace(/[^a-z]+/g, ' ').trim(), E = $('rsErr');
+$('rsGo').onclick = () => restoreWith($('rsName').value.trim(), $('rsCode').value.toLowerCase().replace(/[^a-z]+/g, ' ').trim(), $('rsErr'), $('rsGo'), 'Restore');
+// v104: "Elevenses player: Spry Otter / Words: a b c d e" (the install sheet's copy), or the older "… recovery for NAME: words"
+function readKeep(t) {
+  t = String(t || ''); const words = c => (c || '').toLowerCase().replace(/[^a-z]+/g, ' ').trim();
+  let m = t.match(/player:\s*([^\n]{3,30})\s*\n\s*words:\s*([a-z ,.-]+)/i) || t.match(/recovery for\s+([^:\n]{3,30}):\s*([a-z ,.-]+)/i);
+  if (m && words(m[2]).split(' ').length === 5) return { name: m[1].trim(), code: words(m[2]) };
+  const w = words(t).split(' ').filter(x => WORDS.includes(x)); return w.length === 5 ? { name: '', code: w.join(' ') } : null;
+}
+['rsName', 'rsCode'].forEach(id => $(id).addEventListener('paste', e => {   // pasting the whole copied block into either box fills both
+  const k = readKeep(e.clipboardData?.getData('text')); if (!k) return; e.preventDefault();
+  if (k.name) $('rsName').value = k.name; $('rsCode').value = k.code; }));
+$('nmType').onclick = () => { $('rsErr').textContent = ''; show($('dRestore')); };
+$('nmPasteGo').onclick = async () => {
+  let t = ''; try { t = await navigator.clipboard.readText(); } catch {}
+  const k = readKeep(t);
+  if (k?.name) return restoreWith(k.name, k.code, $('nmErr'), $('nmPasteGo'), 'Paste my words');
+  if (k) $('rsCode').value = k.code;
+  $('rsErr').textContent = t ? 'Couldn’t find your name and words in what you copied. Type them here.' : 'Nothing to paste. Type your player name and five words here.';
+  show($('dRestore'));
+};
+async function restoreWith(name, code, E, B, label) {
   if (!name || code.split(' ').length !== 5) { E.textContent = 'Enter your player name and all five words.'; return; }
   if (!online()) { E.textContent = 'Restoring needs the shared leaderboard.'; return; }
-  const B = $('rsGo'); B.disabled = true; B.textContent = 'Restoring…'; E.textContent = '';
+  B.disabled = true; B.textContent = 'Restoring…'; E.textContent = '';
   try {
     const r = await api('rpc/restore_player', { method: 'POST', body: JSON.stringify({ p_name: name, p_code: code }) });
-    if (!r?.ok) { E.textContent = WHY[r?.why] || 'That didn’t work. Try again.'; return; }
+    if (!r?.ok) { E.textContent = WHY[r?.why] || 'That didn’t work. Try again.'; if (B.id === 'nmPasteGo') { $('rsName').value = name; $('rsCode').value = code; $('rsErr').textContent = E.textContent; show($('dRestore')); } return; }
     Object.assign(store, { resPulled: 0, profile: { name: r.name, avatar: r.avatar || '' }, profileSynced: 1, priv: { real: r.real_name || '' }, privSynced: 1,
       askedPriv: 1, recSeen: 1, recovery: { code, synced: 1 } });
     if (G.id) gstate(G.id).seenHelp = 1;
@@ -867,8 +977,8 @@ $('rsGo').onclick = async () => {
     await syncMe(); paintMe(); G.render?.(); checkAdmin(); checkGroups();
     toast(`Welcome back, ${r.name}`, 2400);
   } catch { E.textContent = 'Couldn’t reach the leaderboard. Check your connection.'; }
-  finally { B.disabled = false; B.textContent = 'Restore'; }
-};
+  finally { B.disabled = false; B.textContent = label; }
+}
 
 // ---------- admin ----------
 async function checkAdmin() {
@@ -999,7 +1109,22 @@ function installSteps() {
   if (/Android/.test(ua)) return { steps: [[`Tap ${GL.kebab} in the top corner of the browser`], [`Choose <b>Add to Home screen</b> or <b>Install app</b>`], ['Tap <b>Install</b>', `${BRAND} appears with your other apps`]] };
   return { lede: 'On a computer, you can install it as a desktop app.', steps: [[`In Chrome or Edge, click ${GL.inst} in the address bar`, 'Or open the browser menu and choose Install'], ['In Safari on a Mac, choose <b>File → Add to Dock</b>'], ['On your phone, open this same page to add it there']] };
 }
+const keepText = () => `${BRAND} player: ${store.profile?.name}\nWords: ${store.recovery?.code}`;
+function paintKeep() {   // v104: the Home Screen app on iPhone has its own storage, so the player has to be carried across
+  const K = $('instKeep'), ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  K.hidden = !(ios && !deferred && store.profile && !isStandalone()); if (K.hidden) return;
+  ensureRecovery(); syncRecovery();
+  $('instCard').innerHTML = `<span class="kn">${esc(store.profile.name)}</span><span class="kw">${store.recovery.code.split(' ').map(w => `<i>${esc(w)}</i>`).join('')}</span>`;
+  $('instCopy').textContent = 'Copy my name and words'; $('instCopy').classList.remove('done');
+}
+$('instCopy').onclick = async () => {
+  if (store.recovery && !store.recovery.synced) await syncRecovery();
+  if (store.recovery && !store.recovery.synced) { $('instKeepNote').textContent = 'Connect to the internet first, so your words are saved for the app to find.'; return; }
+  try { await navigator.clipboard.writeText(keepText()); $('instCopy').textContent = 'Copied ✓'; $('instCopy').classList.add('done'); store.keptAt = Date.now(); save(); }
+  catch { $('instKeepNote').textContent = 'Couldn’t copy. Take a screenshot of this card instead.'; }
+};
 function openInstall() {
+  paintKeep();
   const c = installSteps();
   $('instLede').textContent = c.lede || 'Add it to your Home Screen and it opens like an app, full screen, one tap away.';
   $('instSteps').innerHTML = c.steps.map(([a, b]) => `<li><div>${a}${b ? `<small>${b}</small>` : ''}</div></li>`).join('');
@@ -1107,7 +1232,49 @@ if ($('bMore')) {
     if (b.dataset.go) return b.dataset.go === 'board' ? openBoard() : G.onMenu?.(b.dataset.go);
   };
 }
-function openSettings() { G.settingsOpen?.(); show($('dSet')); }   // a page can add its own rows first (Groups: reminders)
+function openSettings() { G.settingsOpen?.(); paintNudge(); show($('dSet')); }
+// ---------- v104: the daily puzzle nudge, in a puzzle's Settings ----------
+// One notification a day if you haven't played: from 11am once someone has set the day's first score, or at 5pm
+// (the database decides; see nudge_due in supabase.sql). It shares this phone's push address with Groups' reminders.
+const VAPID_PUB = 'BBiXyKapL-kz00b-l6_ZeBzzNjKG6uLKzOcDXtsHg9DHND-vIWX7nRWwhOQBnD4cQeuICM-Sig0J1oUl45lNS4s';
+const swReg = () => navigator.serviceWorker?.getRegistration(new URL(ROOT, location.href).href);
+const iOSish = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
+const saveNudge = (sub, want) => { const j = sub.toJSON(); return api('rpc/push_nudge', { method: 'POST', body: JSON.stringify({ e: j.endpoint, k: j.keys.p256dh, a: j.keys.auth, want }) }); };
+async function nudgeState() {
+  if (iOSish() && !isStandalone()) return 'install';
+  if (!('serviceWorker' in navigator) || !window.Notification || !('PushManager' in window)) return 'none';
+  if (Notification.permission === 'denied') return 'denied';
+  const sub = await (await swReg())?.pushManager.getSubscription().catch(() => null);
+  if (sub && store.nudge) saveNudge(sub, true).catch(() => {});   // keep the server's copy current, and with whoever plays here now
+  return sub && store.nudge ? 'on' : 'off';
+}
+async function paintNudge() {
+  const box = $('setNudge'); if (!box) return;
+  const live = SUITE.nudgeLive || localStorage.getItem('elevenses.nudgeTest') === '1';   // tests turn it on early
+  if (!(G.menu || G.lb) || !live) { box.innerHTML = ''; return; }
+  const st = await nudgeState(), tip = 'Once a day if you haven’t played yet, from 11am';
+  box.innerHTML = st === 'install' ? `<div class="set"><span>Daily puzzle nudge<small>On iPhone, add ${BRAND} to your Home Screen and open it from there to turn this on.</small></span></div>`
+    : st === 'denied' ? `<div class="set"><span>Daily puzzle nudge<small>Notifications are switched off for this app in your phone’s settings.</small></span></div>`
+    : st === 'none' ? ''
+    : `<label class="set"><span>Daily puzzle nudge<small>${tip}</small></span><input type="checkbox" class="sw" id="sNudge"${st === 'on' ? ' checked' : ''}></label>`;
+}
+$('setNudge')?.addEventListener('change', async e => {
+  const sw = e.target.closest('#sNudge'); if (!sw) return;
+  const want = sw.checked; sw.disabled = true;
+  try {
+    if (want) {
+      const p = await Notification.requestPermission();
+      if (p !== 'granted') { sw.checked = false; sw.disabled = false; if (p === 'denied') paintNudge(); return; }
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(VAPID_PUB.replace(/-/g, '+').replace(/_/g, '/') + '='), c => c.charCodeAt(0)) });
+      await saveNudge(sub, true); store.nudge = 1; save(); toast('Daily puzzle nudge on', 1400);
+    } else {
+      const sub = await (await swReg())?.pushManager.getSubscription(); if (sub) await saveNudge(sub, false);
+      store.nudge = 0; save(); toast('Daily puzzle nudge off', 1400);
+    }
+  } catch { sw.checked = !want; toast('Couldn’t change that. Check your connection and try again.', 2400); }
+  sw.disabled = false;
+});   // a page can add its own rows first (Groups: reminders)
 $('dMenu').addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (!b) return;
   $('dMenu').close();
@@ -1166,7 +1333,7 @@ function start(game) {
     navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT }).catch(() => {});
 }
 
-window.Core = { boardText, shareOut, openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
+window.Core = { nudgeOff: () => { store.nudge = 0; save(); }, canInstall, openInstall, isStandalone, boardText, shareOut, openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
   maybeTip, markPlayed, keepToday, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
 }</script>
 <script>// Logic: the daily pictures, drawn by hand. '#' is filled. Each can be solved from its clues alone, one row or

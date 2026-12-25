@@ -1,7 +1,7 @@
 // Offline support for the whole suite: the hub and every game.
 // Pages are fetched fresh from the network first (so updates arrive on the next launch) and fall back to the
 // saved copy when offline, when the server errors or when it's too slow. build.js sets VERSION from src/shared/suite.js; a new version clears the old cache.
-const VERSION = 'fivefold-v102';
+const VERSION = 'fivefold-v103';
 const PAGES = ['./', 'games/fivefold/', 'games/groups/', 'games/search/', 'games/logic/', 'games/path/', 'games/tasks/', 'games/guide/'];
 const FILES = [...PAGES, 'games/fivefold/defs.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'fonts/inter-normal.woff2', 'fonts/newsreader-normal.woff2', 'fonts/newsreader-italic.woff2'];
@@ -47,7 +47,7 @@ self.addEventListener('push', e => {
   let m = {}; try { m = e.data ? e.data.json() : {}; } catch {}
   e.waitUntil(self.registration.showNotification(m.title || 'Reminder', {
     body: m.body || '', tag: m.tag || 'reminder', icon: 'icon-192.png', badge: 'icon-192.png',
-    data: { url: new URL(m.url || 'games/tasks/', self.registration.scope).href } }));
+    data: { url: new URL(String(m.tag || '').startsWith('nudge-') ? './#puzzles' : m.url || 'games/tasks/', self.registration.scope).href } }));   // v104: a puzzle nudge opens the puzzles
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

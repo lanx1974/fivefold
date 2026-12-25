@@ -12,12 +12,25 @@
  <div class="hs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i class="me"><b></b><b></b><b></b><b></b></i><i></i><i></i></div>
  <h2 id="instH">Keep {{BRAND}} on your phone</h2>
  <p class="lede" id="instLede">Add it to your Home Screen and it opens like an app, full screen, one tap away.</p>
+ <div class="keep" id="instKeep" hidden>
+  <p class="kh"><b>1. Bring your scores with you</b><span>The Home Screen app starts empty. Copy your name and words now; when it opens, tap <b>Paste my words</b>.</span></p>
+  <div class="kcard" id="instCard"></div>
+  <button class="btn" id="instCopy">Copy my name and words</button>
+  <p class="fine" id="instKeepNote">Or take a screenshot of this card, just in case.</p>
+  <p class="kh kh2"><b>2. Add it to your Home Screen</b></p>
+ </div>
  <ol class="steps" id="instSteps"></ol>
  <div class="acts"><button class="btn alt" data-close>Not now</button><button class="btn" id="instGo">Got it</button></div>
 </div></dialog>
 
 <dialog id="dName" class="full" aria-labelledby="nmCur"><div class="dc">
  <div class="dbar" id="nmHead"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
+ <div class="hsback" id="nmHome" hidden>
+  <p><b>Played in Safari already?</b><span>Bring your name, scores and streak into the app.</span></p>
+  <button class="btn" id="nmPasteGo">Paste my words</button>
+  <button class="link" id="nmType">Type them instead</button>
+  <p class="or"><span>or start fresh</span></p>
+ </div>
  <div class="nmtop">
   <div class="pickav"><button class="av big" id="nmAv" aria-label="Choose a picture"></button><span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
   <p class="nmlead">You’ll play as</p>
@@ -82,6 +95,7 @@
  <div class="ttl dttl"><h2 class="bigt" id="setH">Settings</h2></div>
  <div class="set"><span>Theme<small>Auto follows your phone</small></span><div class="seg" role="group" aria-label="Theme"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
  <div id="setGame"></div>
+ <div id="setNudge"></div>
  <div class="set"><span>Join a group<small>Got an invite code?</small></span><a class="btn alt sm" href="{{ROOT}}games/tasks/#join" style="text-decoration:none">Join</a></div>
  <div class="set"><span>Install on your phone<small id="instTxt">Add {{BRAND}} to your Home Screen</small></span><button class="btn alt sm" id="bHow">Show me</button></div>
  <div id="adRow" hidden>

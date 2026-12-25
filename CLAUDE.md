@@ -141,6 +141,21 @@ Whenever the puzzles change (`tools/search-gen.js`), rerun `tools/search-bonus.j
 (clone github.com/en-wl/wordlist, read only as data), or new grids will have the wrong words and hints can't be
 earned. Words SCOWL marks offensive or vulgar are excluded, plus the tool's BLOCK list; add to BLOCK if one slips through.
 
+## Puzzle openings (v103)
+
+Fivefold (`shared/splash.html`), Four, Search and Logic (`<game>/intro.html`, using `shared/intro.js`) play a short
+opening once a day, on the day's first open (localStorage `fivefold.splash` / `elevenses.intro.<game>`); Path counts
+down before each new puzzle instead. Openings set `window.splashDone`; core holds first-visit dialogs until it
+resolves. Keep openings under about 2.5 s (tap skips, 3.6 s cap): tests open these pages and wait it out.
+
+## Home Screen hand-over and the puzzle nudge (v103)
+
+- iPhone gives a Home Screen app its own storage: someone who played in Safari starts as a new player there. The install
+  sheet copies `Elevenses player: NAME\nWords: five words` first (`keepText`); the fresh app's welcome screen offers
+  Paste my words (`readKeep`, `restoreWith`). Words must be saved to the server before copying (`syncRecovery`).
+- The puzzle nudge is `private.nudge_due()`, called by the 5-minute push job with the reminders; `push_subs.nudge` per phone.
+  The service worker opens the puzzles for a tag starting `nudge-`. Push can't be tested for real here: t104 fakes PushManager.
+
 ## Phones on their side (v95)
 
 iPhone ignores the manifest's portrait lock for Home Screen apps. Any wide-screen layout must also require height

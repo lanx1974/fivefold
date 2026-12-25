@@ -1,0 +1,38 @@
+<div id="splash" aria-hidden="true"><svg class="isr" id="isr" viewBox="0 0 4 4"></svg></div>
+<style>
+/* v103 Search's opening: a line traces SEARCH through a grid of letters; each letter lights as it's reached, the rest
+   fade, and the word gathers into a row */
+.isr{width:240px;height:240px;overflow:visible}
+.isr .ln{fill:none;stroke:var(--a-search);stroke-width:.2;stroke-linecap:round;stroke-linejoin:round;opacity:.35}
+.isr circle{fill:var(--key);transition:fill .18s ease}
+.isr text{font:600 .42px Inter,system-ui,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central;transition:fill .18s ease}
+.isr g.on circle{fill:var(--a-search)}.isr g.on text{fill:#fff}
+</style>
+<script><!--@ shared/intro.js --></script>
+<script>
+introRun('search', async (S, calm) => {
+  const V = document.getElementById('isr'), NS = 'http://www.w3.org/2000/svg', nap = introNap;
+  const WORD = 'SEARCH', PATH = [0, 5, 9, 10, 15, 11], FILL = 'TLOMIPUNDK', xy = c => [c % 4 + .5, (c / 4 | 0) + .5];
+  const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
+  const line = mk('polyline', { class: 'ln', points: PATH.map(c => xy(c).join(',')).join(' '), pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 });
+  V.appendChild(line);
+  let f = 0; const G = [...Array(16)].map((_, c) => { const g = mk('g', {}), [x, y] = xy(c), w = PATH.indexOf(c);
+    g.style.transform = `translate(${x}px,${y}px)`; g.appendChild(mk('circle', { r: .4 })); const t = mk('text', {}); t.textContent = w >= 0 ? WORD[w] : FILL[f++ % FILL.length];
+    g.appendChild(t); V.appendChild(g); return g; });
+  const word = PATH.map(c => G[c]), others = G.filter(g => !word.includes(g));
+  const row = i => `translate(${2 + (i - 2.5) * .76}px,2px) scale(.92)`;
+  if (calm) { others.forEach(g => g.style.opacity = 0); line.style.opacity = 0; word.forEach((g, i) => { g.classList.add('on'); g.style.transform = row(i); }); return; }
+  G.forEach((g, c) => g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: ((c % 4) + (c / 4 | 0)) * 35, fill: 'backwards' }));
+  await nap(380);
+  const D = 820;   // the trace: the line grows at an even pace; each letter lights as the line reaches it
+  line.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: D, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'forwards' });
+  word.forEach((g, i) => setTimeout(() => { g.classList.add('on');
+    g.firstChild.animate([{ r: .4 }, { r: .47 }, { r: .4 }], { duration: 260, easing: 'ease-out' }); }, i / (word.length - 1) * D * .92));
+  await nap(D + 220);
+  others.forEach(g => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }));
+  line.animate([{ opacity: .35 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
+  word.forEach((g, i) => { const from = g.style.transform; g.style.transform = row(i);
+    g.animate([{ transform: from }, { transform: row(i) }], { duration: 460, delay: 120 + i * 30, easing: 'cubic-bezier(.3,1.2,.5,1)', fill: 'backwards' }); });
+  await nap(900);
+});
+</script>

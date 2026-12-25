@@ -1,0 +1,34 @@
+<div id="splash" aria-hidden="true"><div class="i4" id="i4"></div></div>
+<style>
+/* v103 Four's opening: sixteen tiles shuffle, then each group of four slides into its row and takes its colour; the rows spell FOUR */
+.i4{position:relative;width:236px;height:236px}
+.i4 i{position:absolute;left:0;top:0;width:53px;height:53px;border-radius:12px;background:var(--key);transition:background .22s ease}
+.i4 b{position:absolute;left:0;width:236px;height:53px;border-radius:12px;display:grid;place-items:center;font:700 26px Inter,system-ui,sans-serif;letter-spacing:.02em;opacity:0}
+</style>
+<script><!--@ shared/intro.js --></script>
+<script>
+introRun('groups', async (S, calm) => {
+  const B = document.getElementById('i4'), P = 61, at = s => [s % 4 * P, (s / 4 | 0) * P], nap = introNap;
+  const T = [...Array(16)].map((_, i) => { const e = document.createElement('i'); e.dataset.g = i % 4; B.appendChild(e); return e; });
+  const bars = [...'FOUR'].map((ch, r) => { const e = document.createElement('b'); e.textContent = ch; e.style.top = r * P + 'px';
+    e.style.background = `var(--g${r})`; e.style.color = `var(--g${r}i)`; B.appendChild(e); return e; });
+  let slot = [...Array(16).keys()].sort(() => Math.random() - .5);
+  const place = (e, s, dur = 0, delay = 0, pop) => { const [x, y] = at(s), to = `translate(${x}px,${y}px)`;
+    if (dur) e.animate([{ transform: e.style.transform || to }, ...(pop ? [{ transform: to + ' scale(1.08)', offset: .7 }] : []), { transform: to }],
+      { duration: dur, delay, easing: 'cubic-bezier(.3,1.25,.5,1)', fill: 'backwards' });
+    e.style.transform = to; };
+  if (calm) { bars.forEach(b => b.style.opacity = 1); return; }
+  T.forEach((e, i) => { place(e, slot[i]); e.animate([{ opacity: 0, scale: .6 }, { opacity: 1, scale: 1 }], { duration: 260, delay: i * 18, easing: 'ease-out', fill: 'backwards' }); });
+  await nap(380);
+  for (let k = 0; k < 2; k++) { slot = [...Array(16).keys()].sort(() => Math.random() - .5); T.forEach((e, i) => place(e, slot[i], 300)); await nap(330); }
+  for (let r = 0; r < 4; r++) {   // group r takes row r; the rest close up below in their current order
+    const mine = T.filter(e => +e.dataset.g === r), rest = T.filter(e => +e.dataset.g > r).sort((a, b) => slot[T.indexOf(a)] - slot[T.indexOf(b)]);
+    mine.forEach((e, j) => { slot[T.indexOf(e)] = r * 4 + j; place(e, r * 4 + j, 340, j * 30, true); e.style.background = `var(--g${r})`; });
+    rest.forEach((e, j) => { slot[T.indexOf(e)] = (r + 1) * 4 + j; place(e, (r + 1) * 4 + j, 340); });
+    await nap(210);
+  }
+  await nap(160);
+  bars.forEach((b, r) => b.animate([{ opacity: 0, transform: 'scaleX(.92)' }, { opacity: 1, transform: 'scaleX(1)' }], { duration: 260, delay: r * 60, easing: 'cubic-bezier(.3,1.3,.5,1)', fill: 'forwards' }));
+  await nap(560);
+});
+</script>

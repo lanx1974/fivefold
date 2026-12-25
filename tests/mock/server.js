@@ -30,6 +30,7 @@ function family(q, u, body, uid, adm, send) {
     for (const d of F.task_done.filter(d => see.task_done(d, uid, adm) && tG(d.task_id) === body.g)) { const x = o[d.player_id] ||= { player_id: d.player_id, week: 0, total: 0 }; x.total += d.points; if (d.period >= mon) x.week += d.points; }
     return send(200, Object.values(o)); }
   if (t === 'rpc/push_on') { F.push_subs = (F.push_subs || []).filter(x => x.endpoint !== body.e); F.push_subs.push({ endpoint: body.e, player_id: uid, p256dh: body.k, auth: body.a }); return send(200, true); }
+  if (t === 'rpc/push_nudge') { F.push_subs = (F.push_subs || []).filter(x => x.endpoint !== body.e); F.push_subs.push({ endpoint: body.e, player_id: uid, p256dh: body.k, auth: body.a, nudge: !!body.want }); return send(200, !!body.want); }
   if (t === 'rpc/push_test') { F.tests = (F.tests || 0) + 1; return send(200, (F.push_subs || []).filter(x => x.player_id === uid).length); }
   if (t === 'rpc/push_off') { F.push_subs = (F.push_subs || []).filter(x => !(x.endpoint === body.e && x.player_id === uid)); return send(200, null); }
   if (t === 'rpc/start_own') { if (F.groups.filter(g => g.owner === uid).length >= 5) return send(400, { message: 'too many groups' });

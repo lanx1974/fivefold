@@ -167,6 +167,7 @@ function openName(first) {
   $('nmErr').textContent = ''; $('nmGo').textContent = first ? 'Start playing' : 'Save';
   $('nmHead').style.visibility = first ? 'hidden' : '';
   $('nmReal').value = store.priv?.real || '';
+  $('nmHome').hidden = !(first && isStandalone() && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent));   // v104: a fresh Home Screen app on iPhone
   nmPaint(); show($('dName'));
 }
 $('nmMore').onclick = () => { let n; do n = genNames(1)[0]; while (n === draft.name); draft.name = n; nmPaint(); };
@@ -338,14 +339,33 @@ async function syncMe() {
 $('nmBack').onclick = () => { $('rsErr').textContent = ''; show($('dRestore')); };
 const WHY = { name: 'No player has that name. Check the spelling.', nocode: 'That player never saved recovery words. Ask the organiser to restore you.',
   code: 'Those words don’t match. Check the spelling and order.', locked: 'Too many tries. Wait 15 minutes, then try again.', same: 'You’re already playing as that name.' };
-$('rsGo').onclick = async () => {
-  const name = $('rsName').value.trim(), code = $('rsCode').value.toLowerCase().replace(/[^a-z]+/g, ' ').trim(), E = $('rsErr');
+$('rsGo').onclick = () => restoreWith($('rsName').value.trim(), $('rsCode').value.toLowerCase().replace(/[^a-z]+/g, ' ').trim(), $('rsErr'), $('rsGo'), 'Restore');
+// v104: "Elevenses player: Spry Otter / Words: a b c d e" (the install sheet's copy), or the older "… recovery for NAME: words"
+function readKeep(t) {
+  t = String(t || ''); const words = c => (c || '').toLowerCase().replace(/[^a-z]+/g, ' ').trim();
+  let m = t.match(/player:\s*([^\n]{3,30})\s*\n\s*words:\s*([a-z ,.-]+)/i) || t.match(/recovery for\s+([^:\n]{3,30}):\s*([a-z ,.-]+)/i);
+  if (m && words(m[2]).split(' ').length === 5) return { name: m[1].trim(), code: words(m[2]) };
+  const w = words(t).split(' ').filter(x => WORDS.includes(x)); return w.length === 5 ? { name: '', code: w.join(' ') } : null;
+}
+['rsName', 'rsCode'].forEach(id => $(id).addEventListener('paste', e => {   // pasting the whole copied block into either box fills both
+  const k = readKeep(e.clipboardData?.getData('text')); if (!k) return; e.preventDefault();
+  if (k.name) $('rsName').value = k.name; $('rsCode').value = k.code; }));
+$('nmType').onclick = () => { $('rsErr').textContent = ''; show($('dRestore')); };
+$('nmPasteGo').onclick = async () => {
+  let t = ''; try { t = await navigator.clipboard.readText(); } catch {}
+  const k = readKeep(t);
+  if (k?.name) return restoreWith(k.name, k.code, $('nmErr'), $('nmPasteGo'), 'Paste my words');
+  if (k) $('rsCode').value = k.code;
+  $('rsErr').textContent = t ? 'Couldn’t find your name and words in what you copied. Type them here.' : 'Nothing to paste. Type your player name and five words here.';
+  show($('dRestore'));
+};
+async function restoreWith(name, code, E, B, label) {
   if (!name || code.split(' ').length !== 5) { E.textContent = 'Enter your player name and all five words.'; return; }
   if (!online()) { E.textContent = 'Restoring needs the shared leaderboard.'; return; }
-  const B = $('rsGo'); B.disabled = true; B.textContent = 'Restoring…'; E.textContent = '';
+  B.disabled = true; B.textContent = 'Restoring…'; E.textContent = '';
   try {
     const r = await api('rpc/restore_player', { method: 'POST', body: JSON.stringify({ p_name: name, p_code: code }) });
-    if (!r?.ok) { E.textContent = WHY[r?.why] || 'That didn’t work. Try again.'; return; }
+    if (!r?.ok) { E.textContent = WHY[r?.why] || 'That didn’t work. Try again.'; if (B.id === 'nmPasteGo') { $('rsName').value = name; $('rsCode').value = code; $('rsErr').textContent = E.textContent; show($('dRestore')); } return; }
     Object.assign(store, { resPulled: 0, profile: { name: r.name, avatar: r.avatar || '' }, profileSynced: 1, priv: { real: r.real_name || '' }, privSynced: 1,
       askedPriv: 1, recSeen: 1, recovery: { code, synced: 1 } });
     if (G.id) gstate(G.id).seenHelp = 1;
@@ -353,8 +373,8 @@ $('rsGo').onclick = async () => {
     await syncMe(); paintMe(); G.render?.(); checkAdmin(); checkGroups();
     toast(`Welcome back, ${r.name}`, 2400);
   } catch { E.textContent = 'Couldn’t reach the leaderboard. Check your connection.'; }
-  finally { B.disabled = false; B.textContent = 'Restore'; }
-};
+  finally { B.disabled = false; B.textContent = label; }
+}
 
 // ---------- admin ----------
 async function checkAdmin() {
@@ -485,7 +505,22 @@ function installSteps() {
   if (/Android/.test(ua)) return { steps: [[`Tap ${GL.kebab} in the top corner of the browser`], [`Choose <b>Add to Home screen</b> or <b>Install app</b>`], ['Tap <b>Install</b>', `${BRAND} appears with your other apps`]] };
   return { lede: 'On a computer, you can install it as a desktop app.', steps: [[`In Chrome or Edge, click ${GL.inst} in the address bar`, 'Or open the browser menu and choose Install'], ['In Safari on a Mac, choose <b>File → Add to Dock</b>'], ['On your phone, open this same page to add it there']] };
 }
+const keepText = () => `${BRAND} player: ${store.profile?.name}\nWords: ${store.recovery?.code}`;
+function paintKeep() {   // v104: the Home Screen app on iPhone has its own storage, so the player has to be carried across
+  const K = $('instKeep'), ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  K.hidden = !(ios && !deferred && store.profile && !isStandalone()); if (K.hidden) return;
+  ensureRecovery(); syncRecovery();
+  $('instCard').innerHTML = `<span class="kn">${esc(store.profile.name)}</span><span class="kw">${store.recovery.code.split(' ').map(w => `<i>${esc(w)}</i>`).join('')}</span>`;
+  $('instCopy').textContent = 'Copy my name and words'; $('instCopy').classList.remove('done');
+}
+$('instCopy').onclick = async () => {
+  if (store.recovery && !store.recovery.synced) await syncRecovery();
+  if (store.recovery && !store.recovery.synced) { $('instKeepNote').textContent = 'Connect to the internet first, so your words are saved for the app to find.'; return; }
+  try { await navigator.clipboard.writeText(keepText()); $('instCopy').textContent = 'Copied ✓'; $('instCopy').classList.add('done'); store.keptAt = Date.now(); save(); }
+  catch { $('instKeepNote').textContent = 'Couldn’t copy. Take a screenshot of this card instead.'; }
+};
 function openInstall() {
+  paintKeep();
   const c = installSteps();
   $('instLede').textContent = c.lede || 'Add it to your Home Screen and it opens like an app, full screen, one tap away.';
   $('instSteps').innerHTML = c.steps.map(([a, b]) => `<li><div>${a}${b ? `<small>${b}</small>` : ''}</div></li>`).join('');
@@ -593,7 +628,49 @@ if ($('bMore')) {
     if (b.dataset.go) return b.dataset.go === 'board' ? openBoard() : G.onMenu?.(b.dataset.go);
   };
 }
-function openSettings() { G.settingsOpen?.(); show($('dSet')); }   // a page can add its own rows first (Groups: reminders)
+function openSettings() { G.settingsOpen?.(); paintNudge(); show($('dSet')); }
+// ---------- v104: the daily puzzle nudge, in a puzzle's Settings ----------
+// One notification a day if you haven't played: from 11am once someone has set the day's first score, or at 5pm
+// (the database decides; see nudge_due in supabase.sql). It shares this phone's push address with Groups' reminders.
+const VAPID_PUB = 'BBiXyKapL-kz00b-l6_ZeBzzNjKG6uLKzOcDXtsHg9DHND-vIWX7nRWwhOQBnD4cQeuICM-Sig0J1oUl45lNS4s';
+const swReg = () => navigator.serviceWorker?.getRegistration(new URL(ROOT, location.href).href);
+const iOSish = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
+const saveNudge = (sub, want) => { const j = sub.toJSON(); return api('rpc/push_nudge', { method: 'POST', body: JSON.stringify({ e: j.endpoint, k: j.keys.p256dh, a: j.keys.auth, want }) }); };
+async function nudgeState() {
+  if (iOSish() && !isStandalone()) return 'install';
+  if (!('serviceWorker' in navigator) || !window.Notification || !('PushManager' in window)) return 'none';
+  if (Notification.permission === 'denied') return 'denied';
+  const sub = await (await swReg())?.pushManager.getSubscription().catch(() => null);
+  if (sub && store.nudge) saveNudge(sub, true).catch(() => {});   // keep the server's copy current, and with whoever plays here now
+  return sub && store.nudge ? 'on' : 'off';
+}
+async function paintNudge() {
+  const box = $('setNudge'); if (!box) return;
+  const live = SUITE.nudgeLive || localStorage.getItem('elevenses.nudgeTest') === '1';   // tests turn it on early
+  if (!(G.menu || G.lb) || !live) { box.innerHTML = ''; return; }
+  const st = await nudgeState(), tip = 'Once a day if you haven’t played yet, from 11am';
+  box.innerHTML = st === 'install' ? `<div class="set"><span>Daily puzzle nudge<small>On iPhone, add ${BRAND} to your Home Screen and open it from there to turn this on.</small></span></div>`
+    : st === 'denied' ? `<div class="set"><span>Daily puzzle nudge<small>Notifications are switched off for this app in your phone’s settings.</small></span></div>`
+    : st === 'none' ? ''
+    : `<label class="set"><span>Daily puzzle nudge<small>${tip}</small></span><input type="checkbox" class="sw" id="sNudge"${st === 'on' ? ' checked' : ''}></label>`;
+}
+$('setNudge')?.addEventListener('change', async e => {
+  const sw = e.target.closest('#sNudge'); if (!sw) return;
+  const want = sw.checked; sw.disabled = true;
+  try {
+    if (want) {
+      const p = await Notification.requestPermission();
+      if (p !== 'granted') { sw.checked = false; sw.disabled = false; if (p === 'denied') paintNudge(); return; }
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(VAPID_PUB.replace(/-/g, '+').replace(/_/g, '/') + '='), c => c.charCodeAt(0)) });
+      await saveNudge(sub, true); store.nudge = 1; save(); toast('Daily puzzle nudge on', 1400);
+    } else {
+      const sub = await (await swReg())?.pushManager.getSubscription(); if (sub) await saveNudge(sub, false);
+      store.nudge = 0; save(); toast('Daily puzzle nudge off', 1400);
+    }
+  } catch { sw.checked = !want; toast('Couldn’t change that. Check your connection and try again.', 2400); }
+  sw.disabled = false;
+});   // a page can add its own rows first (Groups: reminders)
 $('dMenu').addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (!b) return;
   $('dMenu').close();
@@ -652,6 +729,6 @@ function start(game) {
     navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT }).catch(() => {});
 }
 
-window.Core = { boardText, shareOut, openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
+window.Core = { nudgeOff: () => { store.nudge = 0; save(); }, canInstall, openInstall, isStandalone, boardText, shareOut, openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
   maybeTip, markPlayed, keepToday, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
 }

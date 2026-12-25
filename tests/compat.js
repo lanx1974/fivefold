@@ -49,9 +49,14 @@ function patch(page) {
 }
 // v82: the All done for today sheet would cover the page after the last tick, which the older tests don't expect;
 // a test that wants it sets window.__wantWin in its own init script
+// v103: the puzzle openings (once a day) would sit over pages that tests tap at once; mark today's as seen unless a
+// test asks for them with ?intros in its process (t103)
+const NOINTRO = () => { try { const d = new Date(), day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  for (const g of ['groups', 'search', 'logic']) if (!localStorage.getItem('elevenses.intro.' + g)) localStorage.setItem('elevenses.intro.' + g, day); } catch {} };
+const INTROS = /t103\.js$/.test(process.argv[1] || '');
 const NOWIN = () => { const o = HTMLDialogElement.prototype.showModal;
   HTMLDialogElement.prototype.showModal = function () { if (this.id === 'dWin' && !window.__wantWin) return; return o.call(this); }; };
 const launch = pw.chromium.launch.bind(pw.chromium);
 pw.chromium.launch = async (...a) => { const b = await launch(...a), nc = b.newContext.bind(b), np = b.newPage.bind(b);
-  b.newContext = async (...x) => { const c = await nc(...x), cp = c.newPage.bind(c); c.newPage = async () => { const p = await cp(); patch(p); await p.addInitScript(NOWIN); return p; }; return c; };
-  b.newPage = async (...x) => { const p = await np(...x); patch(p); await p.addInitScript(NOWIN); return p; }; return b; };
+  b.newContext = async (...x) => { const c = await nc(...x), cp = c.newPage.bind(c); c.newPage = async () => { const p = await cp(); patch(p); await p.addInitScript(NOWIN); if (!INTROS) await p.addInitScript(NOINTRO); return p; }; return c; };
+  b.newPage = async (...x) => { const p = await np(...x); patch(p); await p.addInitScript(NOWIN); if (!INTROS) await p.addInitScript(NOINTRO); return p; }; return b; };

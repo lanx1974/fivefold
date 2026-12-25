@@ -53,3 +53,14 @@ body.vgames #prog .bars{view-transition-name:pzdots}
 #tGroups .nm{view-transition-name:today-t}
 #tGroups{view-transition-name:today-card}
 ::view-transition-group(pzt),::view-transition-group(today-t){animation-timing-function:var(--spr-smooth)}
+/* v104: a friendly nudge to add the app to the Home Screen, in a phone's browser only */
+.htip{width:100%;max-width:440px;display:grid;grid-template-columns:44px 1fr;gap:4px 12px;align-items:center;padding:14px 14px 12px;margin-bottom:12px;
+  border-radius:18px;background:var(--card,var(--key));box-shadow:0 1px 0 var(--line) inset;animation:htipIn .45s cubic-bezier(.3,1.2,.5,1) both}
+.htip[hidden]{display:none}
+.htip img{width:44px;height:44px;border-radius:11px;grid-row:span 2}
+.htip b{font-size:16px;font-weight:600}
+.htip p{margin:0;font-size:14px;line-height:1.35;color:var(--soft)}
+.htip .hta{grid-column:2;display:flex;gap:8px;margin-top:8px}
+.htip .hta .btn{width:auto;min-height:36px;padding:0 16px;font-size:15px;border-radius:18px}
+@keyframes htipIn{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+@media (prefers-reduced-motion:reduce){.htip{animation:none}}

@@ -282,3 +282,19 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:
 .dbcap{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dttl{padding:24px 0 2px}
 dialog:focus,dialog:focus-visible{outline:none}
+/* v104: carrying your player from Safari into the Home Screen app */
+.keep{margin:4px 0 8px}
+.keep .kh{margin:10px 0 8px;display:grid;gap:3px;font-size:15px}.keep .kh span{color:var(--soft);font-size:14px;line-height:1.35}
+.keep .kh2{margin:16px 0 0}
+.kcard{display:grid;gap:8px;justify-items:center;padding:14px 12px;border-radius:16px;background:var(--key);margin-bottom:10px}
+.kcard .kn{font-weight:700;font-size:17px}
+.kcard .kw{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.kcard .kw i{font-style:normal;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:14px;padding:5px 9px;border-radius:9px;background:var(--bg)}
+#instCopy{width:100%}#instCopy.done{background:var(--hit)}
+.keep .fine{text-align:center;margin:8px 0 0}
+.hsback{display:grid;gap:10px;padding:16px;margin:4px 0 6px;border-radius:18px;background:var(--key);text-align:center}
+.hsback p{margin:0;display:grid;gap:3px}.hsback p span{color:var(--soft);font-size:14px}
+.hsback[hidden]{display:none}
+.hsback .or{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:13px;margin-top:4px}
+.hsback .or::before,.hsback .or::after{content:'';flex:1;height:1px;background:var(--line)}
+.hsback .link{justify-self:center}

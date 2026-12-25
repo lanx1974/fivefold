@@ -1,0 +1,37 @@
+<div id="splash" aria-hidden="true"><div class="ilg" id="ilg"></div></div>
+<style>
+/* v103 Logic's opening: a grid is solved the way a person would (full rows first, then bursts, blanks dotted), then the filled squares take Logic's colour,
+   the blanks fall away and the gaps close into a pixel heart */
+.ilg{display:grid;grid-template-columns:repeat(7,30px);gap:3px;transition:gap .32s cubic-bezier(.3,1.2,.5,1)}
+.ilg i{width:30px;height:30px;border-radius:5px;background:var(--key);transition:background .2s ease,border-radius .3s ease,opacity .25s ease}
+.ilg i{position:relative}.ilg i.x::after{content:'';position:absolute;inset:12px;border-radius:50%;background:var(--soft);opacity:.7}
+.ilg i.ink{background:var(--ink)}.ilg i.hot{background:var(--a-logic)}.ilg i.gone{opacity:0}
+.ilg.tight{gap:0}.ilg.tight i{border-radius:0}
+</style>
+<script><!--@ shared/intro.js --></script>
+<script>
+introRun('logic', async (S, calm) => {
+  const B = document.getElementById('ilg'), nap = introNap;
+  const PIC = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'].join('');
+  const C = [...PIC].map(() => { const e = document.createElement('i'); B.appendChild(e); return e; }), on = i => PIC[i] === 'X', diag = i => i % 7 + (i / 7 | 0);
+  if (calm) { C.forEach((e, i) => e.classList.add(on(i) ? 'hot' : 'gone')); B.classList.add('tight'); return; }
+  C.forEach((e, i) => e.animate([{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 220, delay: diag(i) * 22, easing: 'ease-out', fill: 'backwards' }));
+  await nap(300);
+  // solving, the way people do: the full rows first, each a quick run in its own direction; then the rest in bursts
+  // around the grid, with blanks marked as they're worked out
+  const sh = a => a.sort(() => Math.random() - .5), steps = [];
+  for (const r of sh([1, 2, 3])) { const run = [...Array(7)].map((_, c) => r * 7 + c); if (Math.random() < .5) run.reverse(); run.forEach((i, k) => steps.push([i, k ? 18 : 70])); }
+  const rest = sh([...C.keys()].filter(i => !steps.some(s => s[0] === i)));
+  rest.forEach(i => steps.push([i, Math.random() < .2 ? 50 + Math.random() * 40 : 10 + Math.random() * 12]));
+  let t = 0; for (const [i, gap] of steps) { t += gap; setTimeout(() => { const e = C[i];
+    if (on(i)) { e.classList.add('ink'); e.animate([{ transform: 'scale(.82)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' }); }
+    else e.classList.add('x'); }, t); }
+  await nap(t + 240);
+  const mid = i => Math.hypot(i % 7 - 3, (i / 7 | 0) - 3);   // solved: colour ripples out from the middle, blanks fall away
+  C.forEach((e, i) => setTimeout(() => e.classList.add(on(i) ? 'hot' : 'gone'), mid(i) * 55));
+  await nap(4.3 * 55 + 160);
+  B.classList.add('tight');
+  B.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'scale(1)' }], { duration: 420, delay: 120, easing: 'ease-out' });
+  await nap(520);
+});
+</script>

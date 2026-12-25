@@ -938,7 +938,7 @@ async function pushTest(b) {
 }
 async function pushOff(b) {
   b.disabled = true;
-  try { const sub = await (await swReg())?.pushManager.getSubscription(); if (sub) { await C.api('rpc/push_off', { method: 'POST', body: JSON.stringify({ e: sub.endpoint }) }).catch(() => {}); await sub.unsubscribe(); }
+  try { const sub = await (await swReg())?.pushManager.getSubscription(); if (sub) { await C.api('rpc/push_off', { method: 'POST', body: JSON.stringify({ e: sub.endpoint }) }).catch(() => {}); await sub.unsubscribe(); C.nudgeOff(); }   // v104: the puzzle nudge used the same address
     pushState = 'off'; C.toast('Reminders off', 1400); }
   catch { C.toast('Couldn’t turn reminders off. Try again.', 2400); }
   paint();

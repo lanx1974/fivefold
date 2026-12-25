@@ -795,27 +795,65 @@ begin
   return out;
 end $$;
 revoke all on function private.push_due() from public, anon, authenticated;
+-- v104 the daily puzzle nudge: a phone that switches it on (a puzzle's Settings) gets one notification a day, if its
+-- player hasn't finished any of today's puzzles: from 11am (UK) once someone has set the day's first score, or at
+-- 5pm if nobody has. It names the first player (nickname). Nothing after 9pm.
+alter table public.push_subs add column if not exists nudge boolean not null default false;
+create or replace function public.push_nudge(e text, k text, a text, want boolean) returns boolean
+  language sql security definer set search_path = public as $$
+  insert into push_subs (endpoint, player_id, p256dh, auth, nudge) select e, auth.uid(), k, a, want where exists (select 1 from players where id = auth.uid())
+  on conflict (endpoint) do update set player_id = excluded.player_id, p256dh = excluded.p256dh, auth = excluded.auth, nudge = excluded.nudge
+  returning nudge $$;
+revoke all on function public.push_nudge(text, text, text, boolean) from public, anon;
+grant execute on function public.push_nudge(text, text, text, boolean) to authenticated;
+create table if not exists private.nudge_sent (day int not null, player_id uuid not null, primary key (day, player_id));
+revoke all on private.nudge_sent from public, anon, authenticated;
+drop function if exists private.nudge_due();   -- an early draft took no argument
+create or replace function private.nudge_due(at timestamptz default now()) returns jsonb   -- "at" is for testing
+  language plpgsql security definer set search_path = public as $$
+declare uk timestamp := at at time zone 'Europe/London'; d int := uk::date - date '2026-01-01'; who text; out jsonb;
+begin
+  if uk::time < time '11:00' or uk::time >= time '21:00' then return '[]'::jsonb; end if;
+  select p.name into who from results r join players p on p.id = r.player_id where r.day = d order by r.created_at limit 1;
+  if who is null and uk::time < time '17:00' then return '[]'::jsonb; end if;
+  delete from private.nudge_sent where day < d - 2;
+  with due as (
+    select distinct s.player_id from push_subs s
+    where s.nudge and not exists (select 1 from results r where r.player_id = s.player_id and r.day = d)
+  ), fresh as (
+    insert into private.nudge_sent (day, player_id) select d, player_id from due on conflict do nothing returning player_id
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth,
+           'title', 'Today’s puzzles',
+           'body', case when who is null then 'Five new puzzles are waiting. Be first on today’s leaderboards.'
+                        else who || ' has set today’s first score. Your turn!' end,
+           'tag', 'nudge-' || d)), '[]'::jsonb) into out
+  from fresh f join push_subs s on s.player_id = f.player_id and s.nudge;
+  return out;
+end $$;
+revoke all on function private.nudge_due(timestamptz) from public, anon, authenticated;
 -- the job: first forget phones whose push address has gone (the last run's answers), then send what's due
 create table if not exists private.push_reqs (id bigint primary key, made_at timestamptz not null default now());
 revoke all on private.push_reqs from public, anon, authenticated;
 create or replace function private.push_run() returns void
   language plpgsql security definer set search_path = public as $$
-declare msgs jsonb; r record;
+declare msgs jsonb; r record; i int;
 begin
   for r in select q.id, x.status_code, x.content from private.push_reqs q join net._http_response x on x.id = q.id loop
     if r.status_code = 200 then delete from push_subs where endpoint in (select jsonb_array_elements_text(r.content::jsonb -> 'gone')); end if;
     delete from private.push_reqs where id = r.id;
   end loop;
   delete from private.push_reqs where made_at < now() - interval '1 day';
-  msgs := private.push_due();
-  if jsonb_array_length(msgs) > 0 then
+  msgs := private.push_due() || private.nudge_due();
+  for i in 0 .. (jsonb_array_length(msgs) - 1) / 400 loop
+    exit when jsonb_array_length(msgs) = 0;
     insert into private.push_reqs (id) select net.http_post(
       url := 'https://jrrmmempewnjsjhdmvjl.supabase.co/functions/v1/push',
-      body := jsonb_build_object('msgs', msgs),
+      body := jsonb_build_object('msgs', (select coalesce(jsonb_agg(v order by o), '[]') from jsonb_array_elements(msgs) with ordinality a(v, o) where o > i * 400 and o <= (i + 1) * 400)),
       headers := jsonb_build_object('Content-Type', 'application/json',
                    'x-cron', (select decrypted_secret from vault.decrypted_secrets where name = 'push_cron')),
       timeout_milliseconds := 30000);
-  end if;
+  end loop;
 end $$;
 revoke all on function private.push_run() from public, anon, authenticated;
 -- "Send a test": one reminder to each of your phones now, at most once every 30 seconds
