@@ -8,7 +8,7 @@ const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers
 const eq = (u, k) => (u.searchParams.get(k) || '').replace(/^eq\./, '');
 
 // ---- groups and family tasks, with supabase.sql's rules ----
-const F = { groups: [], group_members: [], tasks: [], task_done: [], task_notes: [], task_claims: [], group_invites: [], task_shift: [], task_steps: [], circles: [], circle_members: [], cheers: [], rewards: [], reward_claims: [], away: [] }; let fid = 0;
+const F = { groups: [], group_members: [], tasks: [], task_done: [], task_notes: [], task_claims: [], group_invites: [], task_shift: [], task_steps: [], circles: [], circle_members: [], cheers: [], rewards: [], reward_claims: [], away: [], qotd_answers: [], polls: [], poll_votes: [], quiz_facts: [], circle_quiz: [], quiz_guesses: [] }; let fid = 0;
 const ukDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 const monday = () => { const d = new Date(ukDay() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
 const inG = (g, uid) => F.group_members.some(m => m.group_id === g && m.player_id === uid);
@@ -32,6 +32,96 @@ const gMate = (a, b) => F.group_members.some(m => m.player_id === a && inG(m.gro
 const ukIdx = () => Math.round((new Date(ukDay() + 'T12:00:00Z') - new Date('2026-01-01T12:00:00Z')) / 864e5);
 const bal = (g, p) => F.task_done.filter(d => d.player_id === p && tG(d.task_id) === g).reduce((a, d) => a + d.points, 0) - F.reward_claims.filter(c => c.group_id === g && c.player_id === p && c.status !== 'no').reduce((a, c) => a + c.cost, 0);
 const GAMEN = { fivefold: 'Fivefold', groups: 'Four', search: 'Search', logic: 'Logic', path: 'Path' };
+// ---- v109: question of the day, polls, quiz facts, the quiz and engagement, with supabase.sql's rules ----
+function fam109(q, u, t, body, uid, send) {
+  const M = q.method, now = () => new Date().toISOString(), uk = ukDay();
+  const ret = rows => send((q.headers.prefer || '').includes('representation') ? 200 : 204, (q.headers.prefer || '').includes('representation') ? rows : undefined);
+  const deny = () => send(403, { message: 'new row violates row-level security policy' });
+  const ukOf = iso => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+  if (t === 'qotd_answers') {
+    const said = (c, d) => F.qotd_answers.some(a => a.circle_id === c && a.day === d && a.player_id === uid);
+    const vis = F.qotd_answers.filter(a => inC(a.circle_id, uid) && (a.player_id === uid || said(a.circle_id, a.day)));
+    if (M === 'GET') return send(200, filt(u, vis));
+    if (M === 'POST') { for (const x of body) { if (!inC(x.circle_id, uid) || x.day !== uk || (x.player_id && x.player_id !== uid)) return deny();
+        if (!String(x.body || '').trim() || x.body.length > 280) return send(400, { message: 'violates check constraint' });
+        if (F.qotd_answers.some(a => a.circle_id === x.circle_id && a.day === x.day && a.player_id === uid)) return send(409, { message: 'duplicate key' });
+        F.qotd_answers.push({ circle_id: x.circle_id, day: x.day, q: x.q, player_id: uid, body: x.body.trim(), created_at: now() }); } return send(201, body); }
+    if (M === 'PATCH') { if (Object.keys(body).some(k => k !== 'body') || !String(body.body || '').trim()) return send(400, { message: 'bad' });
+      const rows = filt(u, vis).filter(a => a.player_id === uid && a.day === uk); rows.forEach(a => a.body = body.body.trim()); return ret(rows); }
+    if (M === 'DELETE') { const gone = filt(u, vis).filter(a => a.player_id === uid); F.qotd_answers = F.qotd_answers.filter(a => !gone.includes(a)); return ret(gone); }
+  }
+  if (t === 'polls') { const vis = F.polls.filter(p => inC(p.circle_id, uid));
+    if (M === 'GET') { const o = u.searchParams.get('order') || ''; let r = filt(u, vis); if (o.startsWith('created_at.desc')) r = [...r].sort((a, b) => b.created_at.localeCompare(a.created_at)); return send(200, r.slice(0, +(u.searchParams.get('limit') || 1e9))); }
+    if (M === 'POST') { const out = []; for (const x of body) {
+        if (!inC(x.circle_id, uid)) return deny();
+        const o = x.options || [], cl = new Date(x.closes_at) - Date.now();
+        if (!String(x.question || '').trim() || x.question.length > 140 || o.length < 2 || o.length > 4 || o.some(s => !String(s).trim() || s.length > 60) || !(cl > 0 && cl <= 7 * 864e5 + 6e4)) return send(400, { message: 'violates check constraint' });
+        if (F.polls.filter(p => p.made_by === uid && Date.now() - new Date(p.created_at) < 864e5).length >= 10) return send(400, { message: 'too many polls today' });
+        const p = { id: 'p0000000-0000-4000-8000-' + String(++fid).padStart(12, '0'), circle_id: x.circle_id, made_by: uid, question: x.question.trim(), options: o.map(s => s.trim()), other: !!x.other, closes_at: x.closes_at, created_at: now() };
+        F.polls.push(p); out.push(p); } return send(201, out); }
+    if (M === 'DELETE') { const gone = filt(u, vis).filter(p => p.made_by === uid || F.circles.find(c => c.id === p.circle_id)?.owner === uid);
+      F.polls = F.polls.filter(p => !gone.includes(p)); F.poll_votes = F.poll_votes.filter(v => F.polls.some(p => p.id === v.poll_id)); return ret(gone); }
+  }
+  if (t === 'poll_votes') {
+    const pl = id => F.polls.find(p => p.id === id), vis = F.poll_votes.filter(v => pl(v.poll_id) && inC(pl(v.poll_id).circle_id, uid));
+    const ok = (id, ch, oth) => { const p = pl(id); return p && inC(p.circle_id, uid) && new Date(p.closes_at) > new Date() && (ch == null || ch < p.options.length) && (oth == null || p.other) && ((ch == null) !== (oth == null)); };
+    if (M === 'GET') return send(200, filt(u, vis));
+    if (M === 'POST') { for (const x of body) { if (!ok(x.poll_id, x.choice ?? null, x.other ?? null)) return deny();
+        if (F.poll_votes.some(v => v.poll_id === x.poll_id && v.player_id === uid)) return send(409, { message: 'duplicate key' });
+        F.poll_votes.push({ poll_id: x.poll_id, player_id: uid, choice: x.choice ?? null, other: x.other ?? null, created_at: now() }); } return send(201, body); }
+    if (M === 'PATCH') { const rows = filt(u, vis).filter(v => v.player_id === uid);
+      for (const v of rows) { const n = { ...v, ...body }; if (!ok(v.poll_id, n.choice ?? null, n.other ?? null)) return deny(); Object.assign(v, body); } return ret(rows); }
+  }
+  if (t === 'quiz_facts') { const vis = F.quiz_facts.filter(f => f.player_id === uid);
+    if (M === 'GET') return send(200, filt(u, vis).sort((a, b) => a.created_at.localeCompare(b.created_at)));
+    if (M === 'POST') { for (const x of body) { if (x.player_id && x.player_id !== uid) return deny(); if (String(x.body).length > 80) return send(400, { message: 'check' });
+        if (F.quiz_facts.some(f => f.player_id === uid && f.q === x.q)) return send(409, { message: 'duplicate key' });
+        F.quiz_facts.push({ player_id: uid, q: x.q, body: String(x.body), created_at: now() }); } return send(201, body); }
+  }
+  if (t === 'circle_quiz' || t === 'quiz_guesses') return send(401, { message: 'permission denied for table ' + t });
+  if (t === 'rpc/quiz_ready') { if (!inC(body.c, uid)) return send(200, null); const o = {};
+    F.quiz_facts.filter(f => f.body.trim() && inC(body.c, f.player_id)).forEach(f => o[f.q] = (o[f.q] || 0) + 1); return send(200, o); }
+  if (t === 'rpc/quiz_today') { const c = body.c; if (!inC(c, uid)) return send(200, null);
+    if (!F.circle_quiz.some(z => z.circle_id === c && z.day === uk)) {
+      const mem = F.circle_members.filter(m => m.circle_id === c).map(m => m.player_id), nm = mem.length;
+      if (nm >= 2) {
+        const fact = (p, qq) => F.quiz_facts.find(f => f.player_id === p && f.q === qq && f.body.trim());
+        const qs = [...new Set(F.quiz_facts.map(f => f.q))].filter(qq => mem.every(p => fact(p, qq))).sort((a, b) => a - b);
+        const recent = (qq, p) => F.circle_quiz.some(z => z.circle_id === c && z.q === qq && z.about === p && (new Date(uk) - new Date(z.day)) / 864e5 < 364);
+        let k = 0;
+        // the mock is predictable where the database is random: the lowest question first, about the next person in turn,
+        // guess who on every other question when there are three or more
+        for (const qq of qs) { if (k >= 3) break;
+          const who = mem.filter(p => !recent(qq, p)); if (!who.length) continue;
+          const about = who[(qq + k) % who.length], ans = fact(about, qq).body;
+          if (nm >= 3 && k % 2 === 1) { F.circle_quiz.push({ circle_id: c, day: uk, n: k, q: qq, about, style: 'who', options: [about, ...mem.filter(p => p !== about).slice(0, 3)].sort(), said: ans, answer: about }); k++; continue; }
+          const others = [...new Map(mem.filter(p => p !== about).map(p => fact(p, qq).body).filter(b => b.toLowerCase() !== ans.toLowerCase()).map(b => [b.toLowerCase(), b])).values()].slice(0, 3);
+          if (!others.length) continue;
+          F.circle_quiz.push({ circle_id: c, day: uk, n: k, q: qq, about, style: 'mc', options: [ans, ...others].sort(), said: null, answer: ans }); k++;
+        }
+      }
+    }
+    return send(200, F.circle_quiz.filter(z => z.circle_id === c && z.day === uk).sort((a, b) => a.n - b.n).map(z => {
+      const g = F.quiz_guesses.find(x => x.circle_id === c && x.day === uk && x.n === z.n && x.player_id === uid), all = F.quiz_guesses.filter(x => x.circle_id === c && x.day === uk && x.n === z.n);
+      return { n: z.n, q: z.q, about: z.about, style: z.style, options: z.options, said: z.said, pick: g ? g.pick : null, right: g ? g.right_ : null, answer: g || z.about === uid ? z.answer : null, guessed: all.length, got: all.filter(x => x.right_).length }; })); }
+  if (t === 'rpc/quiz_guess') { const c = body.c, z = F.circle_quiz.find(x => x.circle_id === c && x.day === uk && x.n === body.p_n);
+    if (!inC(c, uid) || !z || z.about === uid || !z.options.includes(body.p_pick)) return send(200, { ok: false });
+    if (F.quiz_guesses.some(x => x.circle_id === c && x.day === uk && x.n === z.n && x.player_id === uid)) return send(200, { ok: false, why: 'done' });
+    const right = z.style === 'who' ? body.p_pick === z.about : body.p_pick.trim().toLowerCase() === z.answer.trim().toLowerCase();
+    F.quiz_guesses.push({ circle_id: c, day: uk, n: z.n, player_id: uid, pick: body.p_pick, right_: right, created_at: now() });
+    return send(200, { ok: true, right, answer: z.answer }); }
+  if (t === 'rpc/circle_engagement') { const c = body.c; if (!inC(c, uid)) return send(200, null);
+    const mem = F.circle_members.filter(m => m.circle_id === c).map(m => m.player_id), d0 = new Date(uk + 'T12:00:00Z'), mon = new Date(d0 - ((d0.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10);
+    const ev = [...F.qotd_answers.filter(a => a.circle_id === c).map(a => [a.player_id, a.day, 3, 'q']),
+      ...F.polls.filter(p => p.circle_id === c).map(p => [p.made_by, ukOf(p.created_at), 2, 'p']),
+      ...F.poll_votes.filter(v => F.polls.find(p => p.id === v.poll_id)?.circle_id === c).map(v => [v.player_id, ukOf(v.created_at), 1, 'v']),
+      ...F.quiz_guesses.filter(g => g.circle_id === c).map(g => [g.player_id, g.day, g.right_ ? 3 : 1, g.right_ ? 'r' : 'g']),
+      ...F.quiz_facts.filter(f => mem.includes(f.player_id) && f.body.trim()).map(f => [f.player_id, ukOf(f.created_at), 1, 'f']),
+      ...F.cheers.filter(h => mem.includes(h.from_id) && mem.includes(h.to_id)).map(h => [h.from_id, ukOf(h.created_at), 1, 'c'])];
+    return send(200, mem.map(p => { const mine = ev.filter(e => e[0] === p), wk = mine.filter(e => e[1] >= mon);
+      return { player_id: p, week: wk.reduce((a, e) => a + e[2], 0), total: mine.reduce((a, e) => a + e[2], 0), right: mine.filter(e => e[3] === 'r').length, days: new Set(wk.map(e => e[1])).size }; })); }
+  return false;
+}
 function circ(q, u, t, body, uid, adm, send) {
   const id = () => 'c0000000-0000-4000-8000-' + String(++fid).padStart(12, '0'), M = q.method;
   const ret = rows => send((q.headers.prefer || '').includes('representation') ? 200 : 204, (q.headers.prefer || '').includes('representation') ? rows : undefined);
@@ -132,6 +222,7 @@ function family(q, u, body, uid, adm, send) {
     if (!inG(iv.group_id, uid)) F.group_members.push({ group_id: iv.group_id, player_id: uid, nickname: null });
     return send(200, { ok: true, group: iv.group_id, name: F.groups.find(g => g.id === iv.group_id)?.name }); }
   const v108 = circ(q, u, t, body, uid, adm, send); if (v108 !== false) return v108;
+  const v109 = fam109(q, u, t, body, uid, send); if (v109 !== false) return v109;
   if (!F[t]) return false;
   const vis = F[t].filter(r => see[t](r, uid, adm));
   if (q.method === 'GET') return send(200, filt(u, vis));
@@ -194,6 +285,7 @@ http.createServer((q, r) => {
     if (q.method === 'OPTIONS') return send(204);
     if (u.pathname === '/mock/admin') { const p = Object.values(players).find(p => p.name === u.searchParams.get('name')); admins.add(p.id); return send(200, { ok: p.id }); }
     if (u.pathname === '/mock/move') { move(byName(u.searchParams.get('old'))?.id, byName(u.searchParams.get('new'))?.id); return send(200, { ok: 1 }); }
+    if (u.pathname === '/mock/age') { const t = u.searchParams.get('table'), d = +u.searchParams.get('days') || 1; (F[t] || []).forEach(r => { if (r.created_at) r.created_at = new Date(new Date(r.created_at) - d * 864e5).toISOString(); }); return send(200, { ok: 1 }); }   // v109
     if (u.pathname === '/mock/dump') return send(200, { players, priv, results, rec, F });
     if (u.pathname === '/mock/push') { const j = JSON.parse(b); F[j.table].push(...(j.rows || [])); (j.patch || []).forEach(([id, p]) => Object.assign(F.tasks.find(x => x.id === id), p)); return send(200, {}); }
     if (u.pathname === '/auth/v1/signup') { const id = '00000000-0000-4000-8000-' + String(++n).padStart(12, '0'), at = 'at' + id; tok[at] = id; return send(200, { access_token: at, refresh_token: 'rt' + id, expires_in: 3600, user: { id } }); }

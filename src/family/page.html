@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" data-root="{{ROOT}}">
+<head>
+<meta charset="utf-8">
+<title>Family · {{BRAND}}</title>
+<meta name="description" content="Question of the day, polls and a quiz about each other, for your family and friends.">
+<meta name="robots" content="noindex">
+<!--@ shared/head.html -->
+<style>
+<!--@ shared/fonts.css -->
+<!--@ shared/base.css -->
+<!--@ family/game.css -->
+</style>
+</head>
+<body>
+<header class="tbar" id="tbar">
+ <a class="rb" id="bk" href="{{ROOT}}" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+ <span class="tbt" id="tbT" aria-hidden="true">Family</span>
+ <button class="rb" id="bMore" aria-label="More" aria-haspopup="true" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
+ <button class="me" id="bMe" hidden><span class="av" id="meAv"></span></button>
+</header>
+<main class="fm" id="fmMain">
+ <div class="ttl"><h1 class="bigt" id="fmT">Family</h1><p class="ttls" id="fmSub"></p></div>
+ <div id="fmC" aria-live="polite"><p class="fmempty">Loading…</p></div>
+</main>
+
+<!--@ shared/dialogs.html -->
+
+<script><!--@ shared/suite.js --></script>
+<script><!--@ shared/words.js --></script>
+<script><!--@ shared/circles.js --></script>
+<script><!--@ shared/core.js --></script>
+<script><!--@ family/qotd.js --></script>
+<script><!--@ family/quiz.js --></script>
+<script><!--@ family/game.js --></script>
+</body>
+</html>

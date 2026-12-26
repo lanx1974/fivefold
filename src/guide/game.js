@@ -50,6 +50,15 @@ const CH = [
       <li>Leave a circle any time from its page.</li></ul>`,
     demo: el => demoCircles(el) },
 
+  { id: 'family', t: 'Question, quiz and polls', s: 'Get curious about each other',
+    h: `<p>Each circle has a <b>Family</b> page (open a circle in <b>•••</b> › Circles, or tap its question of the day on the puzzles page).</p>
+      <ul class="pts"><li><b>Question of the day</b>: one a day for the whole circle, from a thousand light, deep, moral and would-you-rather questions. Answer it to see what everyone else said. A question doesn’t come back for nearly three years.</li>
+      <li><b>Getting to know you</b>: 20 quick questions about yourself to start (favourite food, colour, film…), then 2 a day. Short answers are best.</li>
+      <li><b>Family quiz</b>: once everyone has answered the same question, the quiz can ask it about any of you, up to 3 a day. Sometimes you pick their answer, sometimes you guess who said it. You can’t guess the ones about you, but you can see who knows you best. The same question about the same person waits a year.</li>
+      <li><b>Polls</b>: anyone asks, with up to 4 answers and, if you like, room for people’s own. Results show once you’ve voted; it closes when time’s up or everyone has voted.</li>
+      <li><b>Most engaged</b>: points for joining in (answers, votes, guesses, cheers), this week and this year. The top spot gets 🏅, and it’s in the Sunday recap.</li></ul>`,
+    demo: el => demoFamily(el) },
+
   { id: 'today', t: 'Today in Groups', s: 'Your day as one timeline',
     h: `<p>Tap <b>Today</b> on the front page (it's also <b>Groups</b> in the ••• menu): everything from every group you're in, in the order it opens. It opens straight away with what this phone saw last, then freshens up.</p>
       <ul class="pts"><li>The red line is <b>now</b>. Above it is what's done or missed; below it is what's left. In <b>By group</b>, the time shows on the first group's line only.</li>
@@ -268,6 +277,19 @@ function demoCircles(el) {   // pretend people only
       <p class="hint">${clap ? 'Cheered: Quick Otter hears about it.' : 'Pick The Pandas to see just your circle, then cheer Quick Otter.'}</p>`;
   };
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f) f = b.dataset.f; else if (b.dataset.clap === 'Quick Otter') clap = true; else return; draw(); };
+  draw();
+}
+function demoFamily(el) {   // pretend answers only
+  let said = false, pick = null;
+  const draw = () => {
+    el.innerHTML = `<span class="cap">Try it</span><p class="dfk">Question of the day</p><p class="dfq">What’s a small thing that makes your day better?</p>
+      ${said ? `<ul class="drows"><li class="drow"><span class="dn"><b>You</b><small>A good cup of tea</small></span></li><li class="drow"><span class="dn"><b>Quick Otter</b><small>The dog being pleased to see me</small></span></li></ul>`
+        : `<button class="act" data-say="1">Answer: “A good cup of tea”</button><p class="hint">Quick Otter has answered. Answer to see what they said.</p>`}
+      <p class="dfk">Family quiz</p><p class="dfq2">Quick Otter was asked “What’s your favourite food?”</p>
+      <div class="dfopts">${['Curry', 'Pizza', 'Roast'].map(o => `<button class="dfo${pick ? (o === 'Curry' ? ' ok' : o === pick ? ' no' : '') : ''}" data-pick="${o}"${pick ? ' disabled' : ''}>${o}</button>`).join('')}</div>
+      <p class="hint">${pick ? (pick === 'Curry' ? 'Right! You know Quick Otter well.' : 'Not quite: it was Curry.') : 'Answer the question, then guess.'}</p>`;
+  };
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.say) said = true; else if (b.dataset.pick && !pick) pick = b.dataset.pick; else return; draw(); };
   draw();
 }
 function demoRewards(el) {   // pretend points only

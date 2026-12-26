@@ -1180,6 +1180,260 @@ begin
 end $$;
 revoke all on function private.claim_due() from public, anon, authenticated;
 
+-- ── Questions, polls and the family quiz (v109) ──────────────────────────────
+-- All per circle. The question of the day comes from a fixed bank in the app (src/family/bank.js); each circle walks
+-- the bank in its own order, so a question comes back only after 1,025 days. Answers show to the others once you've
+-- answered. Polls: anyone in the circle, 2 to 4 answers and an optional "other". The quiz: everyone answers short
+-- questions about themselves (20 to start, then 2 a day); once everyone in a circle has answered one, it can be asked
+-- about any of them, once a year at most for each person.
+create table if not exists public.qotd_answers (
+  circle_id uuid not null references public.circles(id) on delete cascade,
+  day date not null,
+  q smallint not null check (q between 0 and 1999),
+  player_id uuid not null default auth.uid() references public.players(id) on delete cascade on update cascade,
+  body text not null check (char_length(btrim(body)) between 1 and 280),
+  created_at timestamptz not null default now(),
+  primary key (circle_id, day, player_id)
+);
+create or replace function private.qotd_said(c uuid, d date) returns boolean
+  language sql stable security definer set search_path = public
+  as $$ select exists (select 1 from public.qotd_answers where circle_id = c and day = d and player_id = auth.uid()) $$;
+revoke all on function private.qotd_said(uuid, date) from public, anon;
+grant execute on function private.qotd_said(uuid, date) to authenticated;
+alter table public.qotd_answers enable row level security;
+revoke all on public.qotd_answers from anon, authenticated;
+grant select, insert, delete on public.qotd_answers to authenticated;
+grant update (body) on public.qotd_answers to authenticated;
+drop policy if exists "see answers once you've answered" on public.qotd_answers;
+create policy "see answers once you've answered" on public.qotd_answers for select to authenticated
+  using (private.in_circle(circle_id) and (player_id = auth.uid() or private.qotd_said(circle_id, day)));
+drop policy if exists "answer today's question" on public.qotd_answers;
+create policy "answer today's question" on public.qotd_answers for insert to authenticated
+  with check (player_id = auth.uid() and private.in_circle(circle_id) and day = (now() at time zone 'Europe/London')::date);
+drop policy if exists "change your answer today" on public.qotd_answers;
+create policy "change your answer today" on public.qotd_answers for update to authenticated
+  using (player_id = auth.uid() and day = (now() at time zone 'Europe/London')::date) with check (player_id = auth.uid());
+drop policy if exists "take back your answer" on public.qotd_answers;
+create policy "take back your answer" on public.qotd_answers for delete to authenticated using (player_id = auth.uid());
+
+create table if not exists public.polls (
+  id uuid primary key default gen_random_uuid(),
+  circle_id uuid not null references public.circles(id) on delete cascade,
+  made_by uuid not null default auth.uid() references public.players(id) on delete cascade on update cascade,
+  question text not null check (char_length(btrim(question)) between 1 and 140),
+  options text[] not null check (array_length(options, 1) between 2 and 4 and array_position(options, null) is null),
+  other boolean not null default false,
+  closes_at timestamptz not null,
+  created_at timestamptz not null default now(),
+  check (closes_at > created_at and closes_at <= created_at + interval '7 days')
+);
+create index if not exists polls_circle on public.polls (circle_id, created_at desc);
+create or replace function private.poll_ok() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from unnest(new.options) o where char_length(btrim(o)) not between 1 and 60) then raise exception 'option length'; end if;
+  if (select count(*) from public.polls where made_by = new.made_by and created_at > now() - interval '1 day') >= 10 then raise exception 'too many polls today'; end if;
+  return new;
+end $$;
+drop trigger if exists poll_ok on public.polls;
+create trigger poll_ok before insert on public.polls for each row execute function private.poll_ok();
+alter table public.polls enable row level security;
+revoke all on public.polls from anon, authenticated;
+grant select, insert, delete on public.polls to authenticated;
+drop policy if exists "circle sees its polls" on public.polls;
+create policy "circle sees its polls" on public.polls for select to authenticated using (private.in_circle(circle_id));
+drop policy if exists "anyone in the circle asks" on public.polls;
+create policy "anyone in the circle asks" on public.polls for insert to authenticated
+  with check (made_by = auth.uid() and private.in_circle(circle_id));
+drop policy if exists "the asker or organiser removes" on public.polls;
+create policy "the asker or organiser removes" on public.polls for delete to authenticated
+  using (made_by = auth.uid() or exists (select 1 from public.circles c where c.id = circle_id and c.owner = auth.uid()));
+
+create table if not exists public.poll_votes (
+  poll_id uuid not null references public.polls(id) on delete cascade,
+  player_id uuid not null default auth.uid() references public.players(id) on delete cascade on update cascade,
+  choice smallint check (choice between 0 and 3),
+  other text check (char_length(btrim(other)) between 1 and 60),
+  created_at timestamptz not null default now(),
+  primary key (poll_id, player_id),
+  check ((choice is null) <> (other is null))
+);
+create or replace function private.vote_ok(p uuid, ch smallint, oth text) returns boolean
+  language sql stable security definer set search_path = public
+  as $$ select exists (select 1 from public.polls x where x.id = p and private.in_circle(x.circle_id) and x.closes_at > now()
+                         and (ch is null or ch < array_length(x.options, 1)) and (oth is null or x.other)) $$;
+create or replace function private.poll_seen(p uuid) returns boolean
+  language sql stable security definer set search_path = public
+  as $$ select exists (select 1 from public.polls x where x.id = p and private.in_circle(x.circle_id)) $$;
+revoke all on function private.vote_ok(uuid, smallint, text), private.poll_seen(uuid) from public, anon;
+grant execute on function private.vote_ok(uuid, smallint, text), private.poll_seen(uuid) to authenticated;
+alter table public.poll_votes enable row level security;
+revoke all on public.poll_votes from anon, authenticated;
+grant select, insert, delete on public.poll_votes to authenticated;
+grant update (choice, other) on public.poll_votes to authenticated;
+drop policy if exists "circle sees the votes" on public.poll_votes;
+create policy "circle sees the votes" on public.poll_votes for select to authenticated using (private.poll_seen(poll_id));
+drop policy if exists "vote while it's open" on public.poll_votes;
+create policy "vote while it's open" on public.poll_votes for insert to authenticated
+  with check (player_id = auth.uid() and private.vote_ok(poll_id, choice, other));
+drop policy if exists "change your vote while it's open" on public.poll_votes;
+create policy "change your vote while it's open" on public.poll_votes for update to authenticated
+  using (player_id = auth.uid()) with check (player_id = auth.uid() and private.vote_ok(poll_id, choice, other));
+drop policy if exists "take back your vote" on public.poll_votes;
+create policy "take back your vote" on public.poll_votes for delete to authenticated
+  using (player_id = auth.uid() and private.vote_ok(poll_id, null, null));
+
+-- your answers about yourself (shared by all your circles). Only you can read them; the quiz shows them through quiz_today.
+-- An empty body is a question you skipped.
+create table if not exists public.quiz_facts (
+  player_id uuid not null default auth.uid() references public.players(id) on delete cascade on update cascade,
+  q smallint not null check (q between 0 and 1999),
+  body text not null check (char_length(body) <= 80),
+  created_at timestamptz not null default now(),
+  primary key (player_id, q)
+);
+alter table public.quiz_facts enable row level security;
+revoke all on public.quiz_facts from anon, authenticated;
+grant select, insert on public.quiz_facts to authenticated;
+grant update (body) on public.quiz_facts to authenticated;
+drop policy if exists "your own answers" on public.quiz_facts;
+create policy "your own answers" on public.quiz_facts for select to authenticated using (player_id = auth.uid());
+drop policy if exists "answer about yourself" on public.quiz_facts;
+create policy "answer about yourself" on public.quiz_facts for insert to authenticated with check (player_id = auth.uid());
+drop policy if exists "change your answer" on public.quiz_facts;
+create policy "change your answer" on public.quiz_facts for update to authenticated using (player_id = auth.uid()) with check (player_id = auth.uid());
+
+-- a circle's quiz questions for a day, picked once (by the first to open it) and the same for everyone. Not readable
+-- directly: the answer is in here.
+create table if not exists public.circle_quiz (
+  circle_id uuid not null references public.circles(id) on delete cascade,
+  day date not null,
+  n smallint not null check (n between 0 and 4),
+  q smallint not null,
+  about uuid not null references public.players(id) on delete cascade on update cascade,
+  style text not null check (style in ('mc', 'who')),
+  options jsonb not null,
+  said text,                -- guess who: the answer everyone sees (the person is the secret)
+  answer text not null,
+  primary key (circle_id, day, n)
+);
+create index if not exists circle_quiz_about on public.circle_quiz (circle_id, q, about, day);
+alter table public.circle_quiz enable row level security;
+revoke all on public.circle_quiz from anon, authenticated;
+create table if not exists public.quiz_guesses (
+  circle_id uuid not null,
+  day date not null,
+  n smallint not null,
+  player_id uuid not null references public.players(id) on delete cascade on update cascade,
+  pick text not null,
+  right_ boolean not null,
+  created_at timestamptz not null default now(),
+  primary key (circle_id, day, n, player_id),
+  foreign key (circle_id, day, n) references public.circle_quiz (circle_id, day, n) on delete cascade
+);
+alter table public.quiz_guesses enable row level security;
+revoke all on public.quiz_guesses from anon, authenticated;
+
+-- today's quiz for circle c: picks up to 3 questions the first time it's asked for. A question can be asked about
+-- someone once everyone now in the circle has answered it; the same question about the same person waits a year.
+create or replace function public.quiz_today(c uuid) returns jsonb
+  language plpgsql security definer set search_path = public as $$
+declare d date := (now() at time zone 'Europe/London')::date; nm int; r record; k int := 0; opts jsonb; ans text;
+begin
+  if auth.uid() is null or not private.in_circle(c) then return null; end if;
+  if not exists (select 1 from public.circle_quiz where circle_id = c and day = d) then
+    perform pg_advisory_xact_lock(hashtext('quiz' || c::text));
+  end if;
+  if not exists (select 1 from public.circle_quiz where circle_id = c and day = d) then
+    select count(*) into nm from public.circle_members where circle_id = c;
+    if nm >= 2 then
+      for r in
+        with mem as (select player_id from public.circle_members where circle_id = c),
+        ready as (select f.q from public.quiz_facts f join mem using (player_id) where btrim(f.body) <> ''
+                  group by f.q having count(*) = nm),
+        pairs as (select ready.q, f.player_id about, f.body,
+                    (select count(distinct lower(btrim(g.body))) from public.quiz_facts g join mem m2 on m2.player_id = g.player_id where g.q = ready.q) kinds
+                  from ready join public.quiz_facts f on f.q = ready.q join mem on mem.player_id = f.player_id
+                  where not exists (select 1 from public.circle_quiz z where z.circle_id = c and z.q = ready.q and z.about = f.player_id and z.day > d - 364))
+        select distinct on (q) * from (select * from pairs order by random()) x order by q, random()
+      loop
+        exit when k >= 3;
+        if nm >= 3 and random() < 0.5 then
+          -- guess who said it: the answer and up to 3 other people, as player ids
+          select jsonb_agg(p order by random()) into opts from (
+            select r.about p union all (select player_id from public.circle_members where circle_id = c and player_id <> r.about order by random() limit 3)) s;
+          insert into public.circle_quiz (circle_id, day, n, q, about, style, options, said, answer) values (c, d, k, r.q, r.about, 'who', opts, r.body, r.about::text);
+          k := k + 1;
+        elsif r.kinds >= 2 then
+          -- multiple choice: their answer and up to 3 different answers from the others
+          select jsonb_agg(b order by random()) into opts from (
+            select r.body b union all (select b from (select distinct on (lower(btrim(g.body))) g.body b from public.quiz_facts g
+              join public.circle_members m on m.player_id = g.player_id and m.circle_id = c
+              where g.q = r.q and g.player_id <> r.about and btrim(g.body) <> '' and lower(btrim(g.body)) <> lower(btrim(r.body))) o order by random() limit 3)) s;
+          insert into public.circle_quiz (circle_id, day, n, q, about, style, options, answer) values (c, d, k, r.q, r.about, 'mc', opts, r.body);
+          k := k + 1;
+        end if;
+      end loop;
+    end if;
+  end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('n', z.n, 'q', z.q, 'about', z.about, 'style', z.style, 'options', z.options, 'said', z.said,
+      'pick', g.pick, 'right', g.right_,
+      'answer', case when g.player_id is not null or z.about = auth.uid() then z.answer end,
+      'guessed', (select count(*) from public.quiz_guesses x where (x.circle_id, x.day, x.n) = (z.circle_id, z.day, z.n)),
+      'got', (select count(*) from public.quiz_guesses x where (x.circle_id, x.day, x.n) = (z.circle_id, z.day, z.n) and x.right_)) order by z.n)
+    from public.circle_quiz z left join public.quiz_guesses g on (g.circle_id, g.day, g.n) = (z.circle_id, z.day, z.n) and g.player_id = auth.uid()
+    where z.circle_id = c and z.day = d), '[]'::jsonb);
+end $$;
+revoke all on function public.quiz_today(uuid) from public, anon;
+grant execute on function public.quiz_today(uuid) to authenticated;
+
+create or replace function public.quiz_guess(c uuid, p_n smallint, p_pick text) returns jsonb
+  language plpgsql security definer set search_path = public as $$
+declare d date := (now() at time zone 'Europe/London')::date; z public.circle_quiz; ok boolean;
+begin
+  if auth.uid() is null or not private.in_circle(c) then return jsonb_build_object('ok', false); end if;
+  select * into z from public.circle_quiz where circle_id = c and day = d and n = p_n;
+  if not found or z.about = auth.uid() then return jsonb_build_object('ok', false); end if;
+  if not z.options ? p_pick then return jsonb_build_object('ok', false); end if;
+  ok := case when z.style = 'who' then p_pick = z.about::text else lower(btrim(p_pick)) = lower(btrim(z.answer)) end;
+  insert into public.quiz_guesses (circle_id, day, n, player_id, pick, right_) values (c, d, p_n, auth.uid(), p_pick, ok)
+    on conflict do nothing;
+  if not found then return jsonb_build_object('ok', false, 'why', 'done'); end if;
+  return jsonb_build_object('ok', true, 'right', ok, 'answer', z.answer);
+end $$;
+revoke all on function public.quiz_guess(uuid, smallint, text) from public, anon;
+grant execute on function public.quiz_guess(uuid, smallint, text) to authenticated;
+
+-- how many in circle c have answered each of these questions about themselves (so the app can say "3 of 4 ready")
+create or replace function public.quiz_ready(c uuid) returns jsonb
+  language sql stable security definer set search_path = public as $$
+  select case when private.in_circle(c) then coalesce((select jsonb_object_agg(q, n) from (
+    select f.q, count(*) n from public.quiz_facts f join public.circle_members m on m.player_id = f.player_id and m.circle_id = c
+    where btrim(f.body) <> '' group by f.q) s), '{}'::jsonb) end $$;
+revoke all on function public.quiz_ready(uuid) from public, anon;
+grant execute on function public.quiz_ready(uuid) to authenticated;
+
+-- who's taking part: points for joining in, this week (from Monday) and over the last year.
+-- Today's question 3 · a poll asked 2 · a vote 1 · a quiz guess 1, right 2 more · a question about yourself 1 · a cheer 1
+create or replace function public.circle_engagement(c uuid) returns jsonb
+  language sql stable security definer set search_path = public as $$
+  with mem as (select player_id from public.circle_members where circle_id = c),
+  mon as (select (now() at time zone 'Europe/London')::date - ((extract(isodow from (now() at time zone 'Europe/London')::date)::int + 6) % 7) d),
+  ev as (
+    select player_id p, day d, 3 pts, 'q' k from public.qotd_answers where circle_id = c
+    union all select made_by, (created_at at time zone 'Europe/London')::date, 2, 'p' from public.polls where circle_id = c
+    union all select v.player_id, (v.created_at at time zone 'Europe/London')::date, 1, 'v' from public.poll_votes v join public.polls x on x.id = v.poll_id where x.circle_id = c
+    union all select player_id, day, case when right_ then 3 else 1 end, case when right_ then 'r' else 'g' end from public.quiz_guesses where circle_id = c
+    union all select f.player_id, (f.created_at at time zone 'Europe/London')::date, 1, 'f' from public.quiz_facts f join mem using (player_id) where btrim(f.body) <> ''
+    union all select h.from_id, (h.created_at at time zone 'Europe/London')::date, 1, 'c' from public.cheers h join mem a on a.player_id = h.from_id join mem b on b.player_id = h.to_id)
+  select case when private.in_circle(c) then coalesce((select jsonb_agg(jsonb_build_object('player_id', m.player_id,
+      'week', coalesce((select sum(pts) from ev, mon where ev.p = m.player_id and ev.d >= mon.d), 0),
+      'total', coalesce((select sum(pts) from ev where ev.p = m.player_id and ev.d > (now() at time zone 'Europe/London')::date - 365), 0),
+      'right', (select count(*) from ev where ev.p = m.player_id and ev.k = 'r'),
+      'days', (select count(distinct ev.d) from ev, mon where ev.p = m.player_id and ev.d >= mon.d)))
+    from mem m), '[]'::jsonb) end $$;
+revoke all on function public.circle_engagement(uuid) from public, anon;
+grant execute on function public.circle_engagement(uuid) to authenticated;
+
 -- ── Make yourself admin ───────────────────────────────────────────────
 -- Open Fivefold on your phone, pick your player name, then run this
 -- with your player name in place of 'Your Player Name':

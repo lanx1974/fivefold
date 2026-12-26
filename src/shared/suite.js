@@ -5,7 +5,7 @@
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 108, nudgeLive: true,   // the daily puzzle nudge's switch (its database part went live with v103)
+  version: 109, nudgeLive: true,   // the daily puzzle nudge's switch (its database part went live with v103)
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on

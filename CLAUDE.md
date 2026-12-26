@@ -103,7 +103,8 @@ Where things live:
   `bad`: the two-minute version, missed yesterday, fresh start, Running late. `chain`: the chain of dots, streaks.
   `week`: the Sunday review card (slipped most, move to when you actually do it).
 - `together`: shared groups, turns, points, claims, notes, invites, group order (press and hold). `end`: All done for today, ticking offline.
-- `circles` (v108): circles, their leaderboard buttons, cheers on results, the Sunday circle recap. `rewards` (v108): rewards,
+- `circles` (v108): circles, their leaderboard buttons, cheers on results, the Sunday circle recap. `family` (v109): the
+  Family page: question of the day, getting to know you, the quiz, polls, most engaged. `rewards` (v108): rewards,
   cheers on chores, away mode.
 - `menu`: the ••• menu (v102: a puzzle's holds How to play, Leaderboard, Practice, Settings; the home screen's holds
   Profile, Settings, Manage groups (admins), Join a group, Guide; Groups' the same less Guide), Settings, reminders, players. `why`: the ideas behind it (the books below).
@@ -192,6 +193,11 @@ them through `window.Core` at call time (never top-level `store`, `$`, `api`). N
 cheers. Away mode must be honoured everywhere a turn, reminder or streak is worked out (`private.away_on` in SQL;
 `awayOn`/`ownerOf` in Groups). The admin sees `away` rows of shared-group members (they run groups without being in
 them). An invite link only changes the hash in an open app: `Circles` listens for `hashchange`.
+
+v109 Family page (`src/family/`): the question bank's LENGTH fixes every circle's order (`qotdIndex`, also copied in
+`famQ` in `src/hub/hub.js`): never add or remove questions in `qotd.js`, only replace lines. `quiz.js` is append-only
+(answers are stored by position). The daily 2 questions about yourself start the day after the first 20. Answers to
+today's question are hidden by the database until you've answered, so the app can't show "3 have answered" before that.
 
 ## Phones on their side (v95)
 

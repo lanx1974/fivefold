@@ -400,6 +400,7 @@ dialog:focus,dialog:focus-visible{outline:none}
 .ciinv .cirow{margin:0}
 .ciinv .cirow .btn{flex:1}
 .ciend{margin:28px 0 8px;text-align:center}
+.cifam{display:flex;align-items:center;justify-content:center;width:100%;margin:4px 0 6px;text-decoration:none}   /* v109 */
 /* the guide: one topic at a time, each with something to try; Back and Next at the foot */
 main.gd{flex:1;overflow:auto;padding:0 20px 24px;-webkit-overflow-scrolling:touch}
 .gdttl{padding:22px 4px 0}
@@ -531,6 +532,15 @@ button.dyd{cursor:pointer}
 .drow .dt{flex:none;font-variant-numeric:tabular-nums;color:var(--soft);font-size:14px}
 .dbal{margin:0 0 8px;font-size:15px}
 .dwait{margin:8px 0;font-size:14px;color:var(--soft);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* v109: family demo */
+.dfk{margin:10px 0 2px!important;font-size:12px!important;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--soft)}
+.dfq{font-family:var(--serif);font-size:20px!important;font-weight:600;margin:0 0 8px!important}
+.dfq2{font-size:15px!important;margin:0 0 8px!important}
+.dfopts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.dfo{min-height:46px;border-radius:12px;background:var(--key);font-weight:600;font-size:15px;color:var(--ink)}
+.dfo:disabled{opacity:1}
+.dfo.ok{background:var(--hit);color:#fff}
+.dfo.no{background:var(--miss);color:#fff}
 </style>
 </head>
 <body>
@@ -673,7 +683,7 @@ button.dyd{cursor:pointer}
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 108, nudgeLive: true,   // the daily puzzle nudge's switch (its database part went live with v103)
+  version: 109, nudgeLive: true,   // the daily puzzle nudge's switch (its database part went live with v103)
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -804,6 +814,7 @@ const Circles = (() => {
   function detail(c) {
     const own = c.owner === me();
     return (own && renaming ? `<div class="cirow ciren"><input class="inp" id="ciNew" maxlength="40" value="${esc(c.name)}" aria-label="Circle name"><button class="btn sm" id="ciRenGo">Save</button></div>` : own ? '<p class="cimeta"><button class="link" id="ciRen">Rename</button></p>' : '')
+      + `<a class="btn cifam" href="${esc(K().ROOT)}games/family/#c=${esc(c.id)}">Question of the day, quiz and polls</a>`   // v109
       + `<h3 class="mgsec">People</h3><ul class="lb cimem">${c.members.map(i => `<li${i === me() ? ' class="me"' : ''}><span class="av">${avatarHTML(P[i]?.name || '?', P[i]?.avatar)}</span><span class="nm">${esc(i === me() ? (P[i]?.name || S().profile?.name || 'You') + ' (you)' : nm(i))}${i === c.owner ? '<small>Organiser</small>' : ''}</span>${own && i !== me() ? `<button class="rm" data-rmm="${esc(i)}">Remove</button>` : ''}</li>`).join('')}</ul>`
       + (own ? `<h3 class="mgsec">Invite people</h3><div class="ciinv"><b class="cicode" id="ciCodeShow">······</b><p class="fine">Anyone with this code can join for 30 days. They type it in ••• › Circles, or tap your link.</p><div class="cirow"><button class="btn" id="ciShare">Share invite</button><button class="btn alt" id="ciFresh">New code</button></div></div>` : '')
       + `<div class="ciend">${own ? '<button class="rm" id="ciDel">Delete circle</button>' : '<button class="rm" id="ciLeave">Leave circle</button>'}</div>`;
@@ -1697,7 +1708,7 @@ function drawMore() {
   $('more').innerHTML = `<button class="mi mme" role="menuitem" data-me="1"><span class="av">${$('meAv').innerHTML}</span><span>${esc(p.name || 'You')}<small>Profile</small></span></button>`
     + set
     + (groups && store.isAdmin ? mItem('id="bManage" data-manage="1"', 'Manage groups', esc(G.manageSub?.() || 'Members, tasks and invites'), MI.groups) : '')
-    + (groups ? mItem('data-circ="1"', 'Circles', 'Family and friends for the puzzles', MI.circ) : '')
+    + (groups || /\/games\/family\//.test(location.pathname) ? mItem('data-circ="1"', 'Circles', 'Family and friends for the puzzles', MI.circ) : '')   // v109: and on the Family page
     + (groups ? `<a class="mi" role="menuitem" href="${ROOT}games/tasks/#join">${MI.join}<span>Join a group<small>With an invite code</small></span></a>` : '')
     + (onHome() ? `<a class="mi" role="menuitem" href="${ROOT}games/guide/">${MI.guide}<span>Guide<small>Get the most out of Elevenses</small></span></a>` : '');
 }
@@ -1877,6 +1888,15 @@ const CH = [
       <li>On Sunday and Monday, each circle gets its week on the puzzles page: who was top, who solved most, the longest streak, the fastest times and who was cheered most. <b>Share</b> sends it to the family chat.</li>
       <li>Leave a circle any time from its page.</li></ul>`,
     demo: el => demoCircles(el) },
+
+  { id: 'family', t: 'Question, quiz and polls', s: 'Get curious about each other',
+    h: `<p>Each circle has a <b>Family</b> page (open a circle in <b>•••</b> › Circles, or tap its question of the day on the puzzles page).</p>
+      <ul class="pts"><li><b>Question of the day</b>: one a day for the whole circle, from a thousand light, deep, moral and would-you-rather questions. Answer it to see what everyone else said. A question doesn’t come back for nearly three years.</li>
+      <li><b>Getting to know you</b>: 20 quick questions about yourself to start (favourite food, colour, film…), then 2 a day. Short answers are best.</li>
+      <li><b>Family quiz</b>: once everyone has answered the same question, the quiz can ask it about any of you, up to 3 a day. Sometimes you pick their answer, sometimes you guess who said it. You can’t guess the ones about you, but you can see who knows you best. The same question about the same person waits a year.</li>
+      <li><b>Polls</b>: anyone asks, with up to 4 answers and, if you like, room for people’s own. Results show once you’ve voted; it closes when time’s up or everyone has voted.</li>
+      <li><b>Most engaged</b>: points for joining in (answers, votes, guesses, cheers), this week and this year. The top spot gets 🏅, and it’s in the Sunday recap.</li></ul>`,
+    demo: el => demoFamily(el) },
 
   { id: 'today', t: 'Today in Groups', s: 'Your day as one timeline',
     h: `<p>Tap <b>Today</b> on the front page (it's also <b>Groups</b> in the ••• menu): everything from every group you're in, in the order it opens. It opens straight away with what this phone saw last, then freshens up.</p>
@@ -2096,6 +2116,19 @@ function demoCircles(el) {   // pretend people only
       <p class="hint">${clap ? 'Cheered: Quick Otter hears about it.' : 'Pick The Pandas to see just your circle, then cheer Quick Otter.'}</p>`;
   };
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f) f = b.dataset.f; else if (b.dataset.clap === 'Quick Otter') clap = true; else return; draw(); };
+  draw();
+}
+function demoFamily(el) {   // pretend answers only
+  let said = false, pick = null;
+  const draw = () => {
+    el.innerHTML = `<span class="cap">Try it</span><p class="dfk">Question of the day</p><p class="dfq">What’s a small thing that makes your day better?</p>
+      ${said ? `<ul class="drows"><li class="drow"><span class="dn"><b>You</b><small>A good cup of tea</small></span></li><li class="drow"><span class="dn"><b>Quick Otter</b><small>The dog being pleased to see me</small></span></li></ul>`
+        : `<button class="act" data-say="1">Answer: “A good cup of tea”</button><p class="hint">Quick Otter has answered. Answer to see what they said.</p>`}
+      <p class="dfk">Family quiz</p><p class="dfq2">Quick Otter was asked “What’s your favourite food?”</p>
+      <div class="dfopts">${['Curry', 'Pizza', 'Roast'].map(o => `<button class="dfo${pick ? (o === 'Curry' ? ' ok' : o === pick ? ' no' : '') : ''}" data-pick="${o}"${pick ? ' disabled' : ''}>${o}</button>`).join('')}</div>
+      <p class="hint">${pick ? (pick === 'Curry' ? 'Right! You know Quick Otter well.' : 'Not quite: it was Curry.') : 'Answer the question, then guess.'}</p>`;
+  };
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.say) said = true; else if (b.dataset.pick && !pick) pick = b.dataset.pick; else return; draw(); };
   draw();
 }
 function demoRewards(el) {   // pretend points only

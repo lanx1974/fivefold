@@ -129,3 +129,12 @@ button.dyd{cursor:pointer}
 .drow .dt{flex:none;font-variant-numeric:tabular-nums;color:var(--soft);font-size:14px}
 .dbal{margin:0 0 8px;font-size:15px}
 .dwait{margin:8px 0;font-size:14px;color:var(--soft);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* v109: family demo */
+.dfk{margin:10px 0 2px!important;font-size:12px!important;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--soft)}
+.dfq{font-family:var(--serif);font-size:20px!important;font-weight:600;margin:0 0 8px!important}
+.dfq2{font-size:15px!important;margin:0 0 8px!important}
+.dfopts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.dfo{min-height:46px;border-radius:12px;background:var(--key);font-weight:600;font-size:15px;color:var(--ink)}
+.dfo:disabled{opacity:1}
+.dfo.ok{background:var(--hit);color:#fff}
+.dfo.no{background:var(--miss);color:#fff}

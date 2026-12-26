@@ -813,7 +813,7 @@ function drawMore() {
   $('more').innerHTML = `<button class="mi mme" role="menuitem" data-me="1"><span class="av">${$('meAv').innerHTML}</span><span>${esc(p.name || 'You')}<small>Profile</small></span></button>`
     + set
     + (groups && store.isAdmin ? mItem('id="bManage" data-manage="1"', 'Manage groups', esc(G.manageSub?.() || 'Members, tasks and invites'), MI.groups) : '')
-    + (groups ? mItem('data-circ="1"', 'Circles', 'Family and friends for the puzzles', MI.circ) : '')
+    + (groups || /\/games\/family\//.test(location.pathname) ? mItem('data-circ="1"', 'Circles', 'Family and friends for the puzzles', MI.circ) : '')   // v109: and on the Family page
     + (groups ? `<a class="mi" role="menuitem" href="${ROOT}games/tasks/#join">${MI.join}<span>Join a group<small>With an invite code</small></span></a>` : '')
     + (onHome() ? `<a class="mi" role="menuitem" href="${ROOT}games/guide/">${MI.guide}<span>Guide<small>Get the most out of Elevenses</small></span></a>` : '');
 }

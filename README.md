@@ -147,7 +147,7 @@ A habit can carry one thing to open (`tasks.launch`), set in **Opens** when addi
 
 ### The guide (v85)
 
-`games/guide/` (source `src/guide/`) is a step-by-step tutorial with a small, working, pretend-data demo in each topic: try a tick, fold a group, see a chain. It opens from **Guide** in every page's ••• menu, remembers which topics you've seen (`gstate('guide').seen`), and takes deep links such as `games/guide/#steps`. Topics, in order (`CH` in `src/guide/game.js`): `start`, `puzzles`, `board`, `circles`, `today`, `make`, `launch`, `steps`, `bad`, `chain`, `week`, `together`, `rewards`, `end`, `menu`, `why`. **Keep it current:** when a feature is added, changed or removed, change its topic in the same commit (see "The guide" in `CLAUDE.md`), and its test in `t88`.
+`games/guide/` (source `src/guide/`) is a step-by-step tutorial with a small, working, pretend-data demo in each topic: try a tick, fold a group, see a chain. It opens from **Guide** in every page's ••• menu, remembers which topics you've seen (`gstate('guide').seen`), and takes deep links such as `games/guide/#steps`. Topics, in order (`CH` in `src/guide/game.js`): `start`, `puzzles`, `board`, `circles`, `family`, `today`, `make`, `launch`, `steps`, `bad`, `chain`, `week`, `together`, `rewards`, `end`, `menu`, `why`. **Keep it current:** when a feature is added, changed or removed, change its topic in the same commit (see "The guide" in `CLAUDE.md`), and its test in `t88`.
 
 ### Family features (v108)
 
@@ -171,6 +171,28 @@ A habit can carry one thing to open (`tasks.launch`), set in **Opens** when addi
   anyone's (`task_owner`), no reminders or puzzle nudge, and their own chains and streaks skip those days. I'm back
   shortens it to yesterday (or removes it if it started today).
 - Tests: t109 (circles, filter, cheers, recap, invite link) and t110 (rewards, away, chore cheers).
+
+### Question of the day, quiz and polls (v109)
+
+`games/family/` (source `src/family/`), one page per circle (`#c=<circle id>`), linked from each circle's page and from
+the circle's question card on the puzzles page.
+- **Question of the day:** `src/family/qotd.js` holds 1,025 questions (light, deep, moral, would you rather, what if,
+  memories). Each circle walks them in its own order (`qotdIndex`: a start from the circle's id, then a step of 389, which
+  visits every question once), so a question returns only after 1,025 days. Keep the bank's length; replace lines in
+  place to refresh. Answers (`qotd_answers`) are readable by others in the circle only once you've answered that day's.
+- **Getting to know you:** `src/family/quiz.js` holds 764 short questions about yourself. Everyone answers them in order:
+  20 to start, then 2 a day from the next day (`quiz_facts`, readable only by you; an empty answer is a skip). Add new
+  questions at the end only (answers are stored by position).
+- **Family quiz:** `quiz_today(c)` picks up to 3 a day per circle, the same for everyone, from questions everyone now in
+  the circle has answered: multiple choice (their answer plus up to 3 different answers from the others) or, with 3 or
+  more people, guess who said it. The same question about the same person waits 364 days. `quiz_guess` marks a guess;
+  you can't guess about yourself. The answers stay in `circle_quiz`, which isn't readable directly.
+- **Polls:** anyone in the circle; 2 to 4 answers, optionally the voter's own; open 1 hour to 1 week, closes early when
+  everyone has voted; results show once you've voted. Up to 10 polls a day each. The asker or the organiser removes one.
+- **Most engaged:** `circle_engagement(c)`: today's question 3, a poll 2, a vote 1, a quiz guess 1 (3 if right), a question
+  about yourself 1, a cheer between circle-mates 1; this week and the last 365 days. 🏅 for the top, and a line in the
+  Sunday circle recap.
+- Test: t111.
 
 ### Page bars inside full pages (v81)
 

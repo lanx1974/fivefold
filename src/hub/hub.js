@@ -31,7 +31,7 @@ function draw() {
   if (sweep) markSweep(today);
   $('prog').innerHTML = `<span class="bars" aria-hidden="true">${live.map(g => `<i${t(g.id)?.done ? ` style="background:var(--a-${g.id})"` : ''}></i>`).join('')}</span><span>${solved} of ${live.length} solved${streak ? ` · ${streak}-day streak` : ''}</span>`;
   $('prog').classList.toggle('swept', sweep);
-  drawSweep(sweep, today); drawRecap(); drawCRecap();
+  drawSweep(sweep, today); drawRecap(); drawCRecap(); drawFam();
   $('cards').innerHTML = SUITE.games.map(g => {
     const s = t(g.id), a = `var(--a-${g.id})`;
     const mark = `<span class="mk" style="background:var(--t-${g.id})"><svg viewBox="0 0 24 24" aria-hidden="true">${MARK[g.id]?.(a) || ''}</svg></span>`;
@@ -179,6 +179,7 @@ async function pullCRecap() {
       const mem = c.members.filter(i => P[i]), R = (res || []).filter(r => mem.includes(r.player_id)), wk = R.filter(r => r.day >= w[0] && r.day <= w[1]);
       if (!wk.length) continue;
       const cheers = await C.api('rpc/circle_cheers', { method: 'POST', body: JSON.stringify({ c: c.id, since }) }).catch(() => []);
+      const eng = await C.api('rpc/circle_engagement', { method: 'POST', body: JSON.stringify({ c: c.id }) }).catch(() => []);   // v109
       const top = (score, min = 1) => { let best = null; for (const i of mem) { const v = score(i); if (v >= min && (!best || v > best.v)) best = { i, v }; } return best; };
       const solved = top(i => wk.filter(r => r.player_id === i && r.won).length);
       const streak = top(i => { const d = new Set(R.filter(r => r.player_id === i).map(r => r.day)); let t = w[1], n = 0; if (!d.has(t) && w[1] === today) t--; while (d.has(t)) { n++; t--; } return n; }, 2);
@@ -193,11 +194,33 @@ async function pullCRecap() {
         streak && ['Longest streak', `${name(streak.i)} · ${streak.v} days`],
         (lg || ph) && ['Puzzles of the week', [lg && `Logic: ${name(lg.i)} ${lg.t}`, ph && `Path: ${name(ph.i)} ${ph.t}`].filter(Boolean).join(' · ')],
         chores && ['Most jobs done', `${name(chores.i)} · ${chores.v}`],
-        cheered && ['Most cheered', `${name(cheered.i)} · ${cheered.v} cheer${cheered.v === 1 ? '' : 's'}`]].filter(Boolean);
+        cheered && ['Most cheered', `${name(cheered.i)} · ${cheered.v} cheer${cheered.v === 1 ? '' : 's'}`],
+        (e => e && ['Most engaged 🏅', `${name(e.i)} · ${e.v} points for joining in`])(top(i => +((eng || []).find(x => x.player_id === i)?.week || 0)))].filter(Boolean);
       crecap.push({ c, w, lines, done: w[1] < today, played: new Set(wk.map(r => r.player_id)).size, of: mem.length });
     }
     drawCRecap();
   } catch {}
+}
+// ---------- v109: each circle's question of the day, on the puzzles page ----------
+let fam = null;   // [{ c, said, n }]
+async function pullFam() {
+  const S = C.store(), CI = window.Circles;
+  if (!C.online() || !S.profile || !CI || typeof QOTD === 'undefined') return;
+  const cs = await CI.load(); if (!cs.length) { fam = null; return drawFam(); }
+  const d = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+  try {
+    const rows = await C.api(`qotd_answers?select=circle_id,player_id&day=eq.${d}&circle_id=in.(${cs.map(c => c.id).join(',')})`) || [];
+    fam = cs.map(c => ({ c, said: rows.some(r => r.circle_id === c.id && r.player_id === C.myId()), n: rows.filter(r => r.circle_id === c.id).length }));
+  } catch { fam = cs.map(c => ({ c, said: false, n: 0 })); }
+  drawFam();
+}
+const famQ = cid => { const N = QOTD.length, d = Math.round((Date.parse(new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' }) + 'T00:00:00Z') - Date.UTC(2026, 0, 1)) / 864e5);
+  return QOTD[(parseInt(String(cid).replace(/-/g, '').slice(0, 8), 16) % N + d * 389) % N].split('|')[1]; };   // the same order as family/game.js
+function drawFam() {
+  const el = $('famq'); if (!el) return;
+  if (view !== 'games' || !fam?.length) { el.innerHTML = ''; return; }
+  el.innerHTML = fam.map(f => `<a class="famq" href="games/family/#c=${esc(f.c.id)}"><span class="fqk">${esc(f.c.name)} · question of the day</span><b>${esc(famQ(f.c.id))}</b>
+    <span class="fqs">${f.said ? `${f.n} of ${f.c.members.length} answered · see what they said` : f.c.members.length > 1 ? 'Answer to see what the others said' : 'Answer it, then invite someone'}</span></a>`).join('');
 }
 function drawCRecap() {
   const el = $('crecap'); if (!el) return;
@@ -296,7 +319,7 @@ addEventListener('hashchange', () => { fromFront = location.hash === '#puzzles';
 const cd = () => { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), t = Math.max(0, m - n) / 1000 | 0;
   $('hubCd').textContent = [t / 3600, t / 60 % 60, t % 60].map(x => String(x | 0).padStart(2, '0')).join(':'); };
 let day;
-setInterval(() => { cd(); if (C.dayIndex() !== day) { day = C.dayIndex(); todayRes = null; recap = null; crecap = null; draw(); pullToday(); pullRecap(); pullCRecap(); } }, 1000);
+setInterval(() => { cd(); if (C.dayIndex() !== day) { day = C.dayIndex(); todayRes = null; recap = null; crecap = null; draw(); pullToday(); pullRecap(); pullCRecap(); pullFam(); } }, 1000);
 // v104: in a phone's browser (not the Home Screen app), a friendly card about adding it to the Home Screen. Not on
 // the first day; "Not now" hides it for a week; after three it stops for good; never once installed.
 function homeTip() {
@@ -312,6 +335,6 @@ function homeTip() {
     el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px) scale(.98)' }], { duration: 220, easing: 'ease-in' }).onfinish = () => { el.hidden = true; }; };
 }
 addEventListener('pageshow', e => { if (e.persisted) C.reboot(); });   // back from a game: read its results afresh
-C.start({ boot() { day = C.dayIndex(); pickView(); draw(); cd(); setTimeout(groupSummary, 2600); setTimeout(homeTip, 900); setTimeout(pullToday, 700); setTimeout(pullRecap, 1200); setTimeout(pullCRecap, 3200); }, render: draw,
+C.start({ boot() { day = C.dayIndex(); pickView(); draw(); cd(); setTimeout(groupSummary, 2600); setTimeout(homeTip, 900); setTimeout(pullToday, 700); setTimeout(pullRecap, 1200); setTimeout(pullCRecap, 3200); setTimeout(pullFam, 2900); }, render: draw,
   onGroups() { const was = view; pickView(); if (view !== was) draw(); groupSummary(); } });   // joined or left a group since last time
 }

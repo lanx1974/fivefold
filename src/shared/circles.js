@@ -118,6 +118,7 @@ const Circles = (() => {
   function detail(c) {
     const own = c.owner === me();
     return (own && renaming ? `<div class="cirow ciren"><input class="inp" id="ciNew" maxlength="40" value="${esc(c.name)}" aria-label="Circle name"><button class="btn sm" id="ciRenGo">Save</button></div>` : own ? '<p class="cimeta"><button class="link" id="ciRen">Rename</button></p>' : '')
+      + `<a class="btn cifam" href="${esc(K().ROOT)}games/family/#c=${esc(c.id)}">Question of the day, quiz and polls</a>`   // v109
       + `<h3 class="mgsec">People</h3><ul class="lb cimem">${c.members.map(i => `<li${i === me() ? ' class="me"' : ''}><span class="av">${avatarHTML(P[i]?.name || '?', P[i]?.avatar)}</span><span class="nm">${esc(i === me() ? (P[i]?.name || S().profile?.name || 'You') + ' (you)' : nm(i))}${i === c.owner ? '<small>Organiser</small>' : ''}</span>${own && i !== me() ? `<button class="rm" data-rmm="${esc(i)}">Remove</button>` : ''}</li>`).join('')}</ul>`
       + (own ? `<h3 class="mgsec">Invite people</h3><div class="ciinv"><b class="cicode" id="ciCodeShow">······</b><p class="fine">Anyone with this code can join for 30 days. They type it in ••• › Circles, or tap your link.</p><div class="cirow"><button class="btn" id="ciShare">Share invite</button><button class="btn alt" id="ciFresh">New code</button></div></div>` : '')
       + `<div class="ciend">${own ? '<button class="rm" id="ciDel">Delete circle</button>' : '<button class="rm" id="ciLeave">Leave circle</button>'}</div>`;
