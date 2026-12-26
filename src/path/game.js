@@ -301,6 +301,7 @@ C.start({
   onMenu: go => ({ help: () => C.show($('dHelp')), mode: () => setMode(mode === 'daily' ? 'free' : 'daily') })[go]?.(),
   boot() {
     gs = C.gstate('path');
+    if (gs.mode === 'free' && gs.daily && gs.daily.day !== dayIndex()) gs.mode = 'daily';   // v107: a new day opens on today's puzzle, not yesterday's practice
     games(); summary();
     mode = gs.mode === 'free' ? 'free' : 'daily';
     game = gs[mode];

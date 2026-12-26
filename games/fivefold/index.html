@@ -611,7 +611,7 @@ window.splashDone = new Promise(done => {
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 106, nudgeLive: true,   // the daily puzzle nudge's switch (its database part went live with v103)
+  version: 107, nudgeLive: true,   // the daily puzzle nudge's switch (its database part went live with v103)
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -1833,6 +1833,7 @@ C.start({
   onMenu: go => ({ help: () => C.show($('dHelp')), mode: () => setMode(mode === 'daily' ? 'free' : 'daily') })[go]?.(),
   boot() {
     gs = C.gstate('fivefold');
+    if (gs.mode === 'free' && gs.daily && gs.daily.day !== dayIndex()) gs.mode = 'daily';   // v107: a new day opens on today's puzzle, not yesterday's practice
     games(); summary();
     mode = gs.mode === 'free' ? 'free' : 'daily';
     game = gs[mode]; cur = '';

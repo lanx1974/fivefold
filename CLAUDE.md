@@ -167,6 +167,13 @@ Share pictures: each results screen calls `C.prepCard(text, cardArt())` as it op
 `navigator.share` straight after a tap, so the PNG must already exist; `C.shareResult(text)` shares it with the text.
 Never put today's answer in the picture (Logic's picture, Path's route): use the game's mark. Test: t107.
 
+## Solved: Search showed a finished puzzle the next morning (v107)
+
+Each puzzle remembers Daily or Practice (`gs.mode`). Leaving one in Practice meant it reopened the next day on that
+finished practice puzzle, looking as if today's hadn't reset (reported for Search). Fix in each game's `boot()`: if
+`gs.mode` is 'free' and the saved daily is from an earlier day, open on today's puzzle. Later the same day Practice is
+still remembered. Test: t108.
+
 ## Home Screen hand-over and the puzzle nudge (v103)
 
 - iPhone gives a Home Screen app its own storage: someone who played in Safari starts as a new player there. The install
