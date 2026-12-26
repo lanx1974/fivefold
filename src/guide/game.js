@@ -9,10 +9,11 @@ const gst = () => C.gstate('guide');
 
 // ---------- the chapters: id, title, a one-line summary for the list, the words, and an optional demo ----------
 const CH = [
-  { id: 'start', t: 'Welcome', s: 'Two halves: puzzles and habits',
-    h: `<p class="lede">Elevenses is two things on one Home Screen icon: five short daily puzzles, and <b>Groups</b>, for habits and chores, on your own or with others.</p>
+  { id: 'start', t: 'Welcome', s: 'Puzzles, habits and your circles',
+    h: `<p class="lede">Elevenses is three things on one Home Screen icon: five short daily puzzles, <b>Groups</b> for habits and chores, and <b>Circles</b> for family and friends. The home screen has a section for each.</p>
       <ul class="pts"><li><b>Puzzles</b> are new every day at midnight and take a few minutes each.</li>
       <li><b>Groups</b> is your day as a timeline: what's open now, what's next, and what you've done.</li>
+      <li><b>Circles</b> is where your family and friends are: a question of the day, a quiz about each other and polls.</li>
       <li>Every page has a round <b>back</b> button top left and a <b>•••</b> menu top right.</li></ul>
       <p>Tip: add it to your Home Screen (••• › Settings › Install, or the <b>Make it an app</b> card) so it opens like an app, works with no signal and can send reminders.</p>
       <p>On iPhone, the Home Screen app starts empty, so <b>Show me</b> first copies your player name and five words. When the app opens, tap <b>Paste my words</b> and you're back, with your scores and streak.</p>
@@ -51,7 +52,7 @@ const CH = [
     demo: el => demoCircles(el) },
 
   { id: 'family', t: 'Question, quiz and polls', s: 'Get curious about each other',
-    h: `<p>Each circle has a <b>Family</b> page (open a circle in <b>•••</b> › Circles, or tap its question of the day on the puzzles page).</p>
+    h: `<p>Each circle has a <b>Family</b> page (tap <b>Circles</b> on the home screen, or open a circle in <b>•••</b> › Circles).</p>
       <ul class="pts"><li><b>Question of the day</b>: one a day for the whole circle, from a thousand light, deep, moral and would-you-rather questions. Answer it to see what everyone else said. A question doesn’t come back for nearly three years.</li>
       <li><b>Getting to know you</b>: 20 quick questions about yourself to start (favourite food, colour, film…), then 2 a day. Short answers are best.</li>
       <li><b>Family quiz</b>: once everyone has answered the same question, the quiz can ask it about any of you, up to 3 a day. Sometimes you pick their answer, sometimes you guess who said it. You can’t guess the ones about you, but you can see who knows you best. The same question about the same person waits a year.</li>

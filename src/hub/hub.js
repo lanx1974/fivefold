@@ -13,7 +13,7 @@ const MARK = {   // each game's mark, drawn in its own colour
 let view;            // 'front' or 'games'
 let fromFront = false;   // reached the puzzles from the front page on this visit, so Back can simply go back
 const member = () => !!C.store().inGroup;
-const pickView = () => { view = location.hash === '#puzzles' || !member() ? 'games' : 'front'; };
+const pickView = () => { view = location.hash === '#puzzles' ? 'games' : 'front'; };   // v110: the front page (Puzzles, Today, Circles) is for everyone
 const PEOPLE = a => `<circle cx="9" cy="8" r="3.2" fill="${a}"/><path d="M3.2 19.5c.6-3.6 2.9-5.6 5.8-5.6s5.2 2 5.8 5.6z" fill="${a}"/><circle cx="17" cy="9" r="2.6" fill="${a}" opacity=".55"/><path d="M15.2 14.3c2.9-.5 5 1.2 5.6 5.2h-4.3c-.2-2-.6-3.6-1.3-5.2z" fill="${a}" opacity=".55"/>`;
 const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function draw() {
@@ -21,8 +21,8 @@ function draw() {
   $('hubDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   const front = view === 'front';
   document.body.classList.toggle('vfront', front); document.body.classList.toggle('vgames', !front);
-  $('hubT').textContent = front || !member() ? 'Elevenses' : 'Puzzles';
-  $('hubBk').hidden = front || !member();
+  $('hubT').textContent = front ? 'Elevenses' : 'Puzzles';
+  $('hubBk').hidden = front;
   $('prog').hidden = front; $('hubCd').parentNode.hidden = front; $('standW').hidden = front;
   if (front) return drawFront();
   const today = C.dayIndex(), live = SUITE.games.filter(g => g.live);
@@ -126,7 +126,17 @@ function drawFront() {
   const dots = live.map(g => { const t = S.g?.[g.id]?.today, done = t && t.day === today && t.done; return `<i style="background:var(--a-${g.id});opacity:${done ? 1 : .3}"></i>`; }).join('');
   const gtext = !gs ? 'Tasks, habits and points, alone or together' : `${gs.n === 1 ? '1 group' : gs.n + ' groups'}${gs.total ? ' · ' + (gs.left ? `${gs.left} to do` : 'all done') : ''}${gs.mine ? ` · ${gs.mine} yours` : ''}`;
   $('cards').innerHTML = `<a class="tile2" href="#puzzles" id="tPuzzles"><span class="dots" aria-hidden="true">${dots}</span><span><span class="nm">Puzzles</span><span class="ds">${solved} of ${live.length} solved today${streak ? ` · ${streak}-day streak` : ''}</span></span><span class="go" aria-hidden="true">›</span></a>`
-    + `<a class="tile2" href="games/tasks/" id="tGroups"><span class="mk" style="background:var(--t-tasks)"><svg viewBox="0 0 24 24" aria-hidden="true">${PEOPLE('var(--a-tasks)')}</svg></span><span><span class="nm">Today</span><span class="ds">${esc(gtext)}</span></span><span class="go" aria-hidden="true">›</span></a>`;
+    + `<a class="tile2" href="games/tasks/" id="tGroups"><span class="mk" style="background:var(--t-tasks)"><svg viewBox="0 0 24 24" aria-hidden="true">${PEOPLE('var(--a-tasks)')}</svg></span><span><span class="nm">Today</span><span class="ds">${esc(gtext)}</span></span><span class="go" aria-hidden="true">›</span></a>`
+    + circTile();
+}
+// v110: the third section: circles, for the question of the day, the quiz and polls
+const RINGS = a => `<circle cx="9" cy="12" r="5.2" fill="none" stroke="${a}" stroke-width="2"/><circle cx="15" cy="12" r="5.2" fill="none" stroke="${a}" stroke-width="2" opacity=".55"/>`;
+function circTile() {
+  const cs = window.Circles?.mine?.() || [], f1 = fam?.find(f => !f.said) || fam?.[0];
+  const ds = !cs.length ? 'Family and friends: a question a day, a quiz and polls'
+    : f1 ? `${esc(f1.c.name)} · ${f1.said ? 'answered' : 'today’s question'}: <i class="tq">${esc(famQ(f1.c.id))}</i>`
+    : `${cs.length === 1 ? esc(cs[0].name) : cs.length + ' circles'} · question, quiz and polls`;
+  return `<a class="tile2" href="games/family/" id="tCircles"><span class="mk" style="background:var(--t-fivefold)"><svg viewBox="0 0 24 24" aria-hidden="true">${RINGS('var(--a-fivefold)')}</svg></span><span><span class="nm">Circles</span><span class="ds">${ds}</span></span><span class="go" aria-hidden="true">›</span></a>`;
 }
 async function groupSummary() {   // the Groups tile: how many groups, and how the chores stand
   const S = C.store(), uid = S.auth?.uid; if (!C.online() || !uid || !S.inGroup) return;
@@ -216,11 +226,11 @@ async function pullFam() {
 }
 const famQ = cid => { const N = QOTD.length, d = Math.round((Date.parse(new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' }) + 'T00:00:00Z') - Date.UTC(2026, 0, 1)) / 864e5);
   return QOTD[(parseInt(String(cid).replace(/-/g, '').slice(0, 8), 16) % N + d * 389) % N].split('|')[1]; };   // the same order as family/game.js
+// v110: circles stay out of the puzzles page (v109 put the question card there, and it ran into the clean sweep card);
+// the question of the day shows on the Circles tile of the front page, and on the Family page
 function drawFam() {
-  const el = $('famq'); if (!el) return;
-  if (view !== 'games' || !fam?.length) { el.innerHTML = ''; return; }
-  el.innerHTML = fam.map(f => `<a class="famq" href="games/family/#c=${esc(f.c.id)}"><span class="fqk">${esc(f.c.name)} · question of the day</span><b>${esc(famQ(f.c.id))}</b>
-    <span class="fqs">${f.said ? `${f.n} of ${f.c.members.length} answered · see what they said` : f.c.members.length > 1 ? 'Answer to see what the others said' : 'Answer it, then invite someone'}</span></a>`).join('');
+  if (view !== 'front') return;
+  const t = $('tCircles'); if (t) t.outerHTML = circTile();
 }
 function drawCRecap() {
   const el = $('crecap'); if (!el) return;

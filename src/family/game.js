@@ -11,7 +11,7 @@ const qotdOf = cid => { const i = qotdIndex(cid), [k, t] = QOTD[i].split('|'); r
 const KIND = { l: 'Just for fun', d: 'Getting to know you', m: 'What would you do?', w: 'Would you rather', h: 'What if…', r: 'Remember when' };
 const FIRST = 20, DAILY = 2;   // questions about yourself: 20 to start, then 2 a day
 
-let cs = [], cid = null, S = {}, busy = false, flow = null, pollForm = null, lbAll = false;
+let cs = [], cid = null, S = {}, busy = false, flow = null, pollForm = null, lbAll = false, mineOn = false;
 const circle = () => cs.find(c => c.id === cid);
 const P = id => window.Circles?.P?.[id];
 const name = id => id === me() ? 'You' : P(id)?.name || 'Someone';
@@ -59,6 +59,7 @@ function draw() {
   if (!c) { $('fmSub').textContent = ''; box.innerHTML = `<div class="fmempty"><b>No circle yet</b>Make a circle for your family or friends, or join one with a code. Then you’ll get a question of the day, polls and a quiz about each other.<button class="btn" id="fmCirc">Circles</button></div>`; return; }
   $('fmSub').textContent = `${c.members.length} ${c.members.length === 1 ? 'person' : 'people'} · question, quiz and polls`;
   if (flow) return drawFlow(box);
+  if (mineOn) return drawMine(box);
   if (S.err) { box.innerHTML = '<p class="fmempty">Couldn’t load. Check your connection.</p>'; return; }
   box.innerHTML = (cs.length > 1 ? `<div class="cchips" role="group" aria-label="Circle">${cs.map(x => `<button data-fc="${esc(x.id)}" aria-pressed="${x.id === cid}">${esc(x.name)}</button>`).join('')}</div>` : '')
     + factsCard() + qotdCard(c) + quizCard(c) + pollsCard(c) + engCard(c);
@@ -100,7 +101,8 @@ function quizCard(c) {
       : done ? `${x.right ? 'Right!' : 'Not quite.'} ${x.got} of ${x.guessed} got it right.` : '';
     return `<li class="fmqi${done ? (x.right ? ' right' : ' wrong') : ''}"><p class="fmqh">${whoHead}</p><div class="fmopts${x.style === 'who' ? ' who' : ''}">${opts}</div>${foot ? `<p class="fmsm">${foot}</p>` : ''}</li>`;
   }).join('')}</ol>`;
-  return `<section class="fmcard"><p class="fmk">Family quiz</p><h2>How well do you know each other?</h2>${body}</section>`;
+  const mine = (S.facts || []).length ? `<p class="fmsm fmmy"><button class="link" id="fmMine">Your answers about you (${S.facts.filter(x => x.body.trim()).length})</button></p>` : '';
+  return `<section class="fmcard"><p class="fmk">Family quiz</p><h2>How well do you know each other?</h2>${body}${mine}</section>`;
 }
 const pollOpen = p => new Date(p.closes_at) > new Date();
 function pollsCard(c) {
@@ -144,25 +146,41 @@ function engCard(c) {
 
 // ---------- answering questions about yourself, one at a time ----------
 function drawFlow(box) {
-  const q = flow.q, f = factsDue();
-  if (q < 0 || (!flow.extra && !f.due)) { flow = null; C.toast('All done. Thank you!', 1600); return draw(); }
-  const done = f.first ? f.n : (S.facts.length - FIRST) % DAILY;
-  const of = f.first ? FIRST : DAILY;
-  box.innerHTML = `<section class="fmcard fmflow"><div class="fmbar" aria-hidden="true"><i style="width:${Math.round(done / of * 100)}%"></i></div><p class="fmsm">${done + 1} of ${of}</p>
-    <h2 class="fmqt">${esc(QUIZ[q])}</h2><input class="inp" id="flA" maxlength="80" placeholder="A word or two" autocomplete="off" enterkeyhint="next">
+  const q = flow.q, f = factsDue(), back = flow.back != null;   // back: changing an answer given earlier in this go
+  if (!back && (q < 0 || !f.due)) { flow = null; C.toast('All done. Thank you! You can change any answer under Your answers.', 2400); return draw(); }
+  const done = f.first ? f.n : (S.facts.length - FIRST) % DAILY, of = f.first ? FIRST : DAILY;
+  const qq = back ? flow.back : q, had = back ? S.facts.find(x => x.q === qq)?.body || '' : '';
+  box.innerHTML = `<section class="fmcard fmflow"><div class="fmbar" aria-hidden="true"><i style="width:${Math.round(done / of * 100)}%"></i></div><p class="fmsm">${back ? 'Changing an earlier answer' : `${done + 1} of ${of}`}</p>
+    <h2 class="fmqt">${esc(QUIZ[qq])}</h2><input class="inp" id="flA" maxlength="80" placeholder="A word or two" autocomplete="off" enterkeyhint="next" value="${esc(had)}">
     <p class="fmsm">The family will try to guess this, so keep it short.</p>
-    <div class="pfgo"><button class="btn alt" id="flSkip">Skip</button><button class="btn" id="flNext">Next</button></div>
+    <div class="pfgo">${flow.hist.length && !(back && flow.hist.indexOf(qq) === 0) ? '<button class="btn alt" id="flBack" aria-label="Back to the question before">Back</button>' : ''}<button class="btn alt" id="flSkip">Skip</button><button class="btn" id="flNext">${back ? 'Save' : 'Next'}</button></div>
     <button class="link" id="flStop">Stop for now</button></section>`;
-  setTimeout(() => $('flA')?.focus(), 50);
+  setTimeout(() => { const i = $('flA'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 50);
+}
+function flowBack() {   // one step further back through the answers given in this go
+  const i = flow.back != null ? flow.hist.indexOf(flow.back) - 1 : flow.hist.length - 1;
+  if (i < 0) return; flow.back = flow.hist[i]; draw();
+}
+async function changeFact(q, body) {   // an answer already saved: spelling, or a change of mind
+  await C.api(`quiz_facts?player_id=eq.${me()}&q=eq.${q}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ body }) });
+  const f = S.facts.find(x => x.q === q); if (f) f.body = body;
+}
+// ---------- your answers: see and change any of them ----------
+function drawMine(box) {
+  const fs = [...(S.facts || [])].sort((a, b) => a.q - b.q);
+  box.innerHTML = `<section class="fmcard fmmine"><h2>Your answers</h2><p class="fmsm">Fix a spelling or change your mind: it saves as you go. Changes count from the next quiz.</p>
+    <ol class="fmed">${fs.map(f => `<li><label for="fq${f.q}">${esc(QUIZ[f.q] || '')}</label><input class="inp" id="fq${f.q}" data-fq="${f.q}" maxlength="80" value="${esc(f.body)}" placeholder="Skipped: add an answer" autocomplete="off"></li>`).join('')}</ol>
+    <button class="btn" id="mineDone">Done</button></section>`;
 }
 async function saveFact(skip) {
   const body = skip ? '' : ($('flA').value || '').trim();
   if (!skip && !body) { C.toast('Type an answer, or Skip', 1400); return $('flA').focus(); }
   const b = $('flNext'); b.disabled = true;
   try {
+    if (flow.back != null) { await changeFact(flow.back, body); flow.back = null; return draw(); }   // back to where you were
     await C.api('quiz_facts', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ q: flow.q, body }]) });
     S.facts.push({ q: flow.q, body, created_at: new Date().toISOString() });
-    flow.q = nextQ(); draw();
+    flow.hist.push(flow.q); flow.q = nextQ(); draw();
   } catch { b.disabled = false; C.toast('Couldn’t save. Check your connection.', 2000); }
 }
 
@@ -174,12 +192,20 @@ $('fmC').addEventListener('input', e => {
   if (e.target.id === 'pfQ') pollForm.q = e.target.value;
   else if (e.target.dataset.oi) pollForm.o[+e.target.dataset.oi] = e.target.value;
 });
+$('fmC').addEventListener('change', async e => {
+  const q = e.target.dataset?.fq; if (q == null) return;
+  const body = e.target.value.trim(), f = S.facts.find(x => x.q === +q); if (!f || f.body === body) return;
+  try { await changeFact(+q, body); C.toast(body ? 'Saved' : 'Saved as skipped', 1200); } catch { C.toast('Couldn’t save. Check your connection.', 2000); }
+});
 $('fmC').addEventListener('change', e => { if (!pollForm) return; if (e.target.id === 'pfOther') pollForm.other = e.target.checked; if (e.target.id === 'pfFor') pollForm.h = +e.target.value; });
 $('fmC').onclick = async e => {
   const b = e.target.closest('button'); if (!b || busy) return;
   if (b.id === 'fmCirc') return window.Circles?.open();
-  if (b.dataset.fc) { cid = b.dataset.fc; history.replaceState(null, '', '#c=' + cid); S = {}; flow = null; pollForm = null; return load(); }
-  if (b.dataset.flow) { flow = { q: nextQ() }; return draw(); }
+  if (b.dataset.fc) { cid = b.dataset.fc; history.replaceState(null, '', '#c=' + cid); S = {}; flow = null; pollForm = null; mineOn = false; return load(); }
+  if (b.dataset.flow) { flow = { q: nextQ(), hist: [] }; mineOn = false; return draw(); }
+  if (b.id === 'flBack') return flowBack();
+  if (b.id === 'fmMine') { mineOn = true; draw(); return $('fmMain').scrollTo?.(0, 0); }
+  if (b.id === 'mineDone') { mineOn = false; return load(); }
   if (b.id === 'flNext') return saveFact(false);
   if (b.id === 'flSkip') return saveFact(true);
   if (b.id === 'flStop') { flow = null; return load(); }
@@ -232,6 +258,7 @@ async function vote(poll, v, b) {
   busy = false; return load();
 }
 addEventListener('hashchange', () => { const h = /#c=([0-9a-f-]{36})/.exec(location.hash)?.[1]; if (h && h !== cid) { cid = h; S = {}; flow = null; load(); } });
+$('dCirc')?.addEventListener('close', () => setTimeout(() => { if (!$('dCirc').open) load(); }, 50));   // a circle made or joined from here shows at once (v110)
 window.Family = { qotdIndex, qotdOf, reload: load };
 C.start({ boot() { load(); }, render: draw });
 }

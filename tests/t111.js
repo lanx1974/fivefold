@@ -24,12 +24,32 @@ const dump = async () => (await (await fetch(MK + 'dump')).json()).F;
   check(await a.locator('#flA').count() === 1 && (await a.locator('.fmflow .fmsm').first().textContent()) === '1 of 20', 'Next with nothing typed doesn’t move on');
   const mineA = ['Pizza', 'Blue', 'Dog', 'Jaws', 'Bluey', 'Yellow', 'Matilda', 'Tennis', 'Mango', 'Peas', 'Trifle', 'Tea', 'Autumn', 'Friday', 'Cornwall', 'Cluedo', 'Twix', 'Salt', 'Ham', 'Mint'];
   for (let i = 0; i < 20; i++) {
-    if (i === 6) { await a.click('#flSkip'); await a.waitForTimeout(250); continue; }
+    if (i === 3) {   // v110: Back to fix a spelling, then on from where you were
+      check(await a.locator('#flBack').count() === 1, 'Back shows once you’ve answered one');
+      await a.click('#flBack'); await a.waitForTimeout(250);
+      check((await a.locator('.fmflow .fmsm').first().textContent()) === 'Changing an earlier answer' && (await a.inputValue('#flA')) === 'Dog', 'Back: the answer before, ready to change');
+      await a.click('#flBack'); await a.waitForTimeout(250);
+      check((await a.inputValue('#flA')) === 'Blue' && await a.locator('#flBack').count() === 1, 'Back again: one further');
+      await a.fill('#flA', 'Bleu'); await a.click('#flNext'); await a.waitForTimeout(400);
+      check((await a.locator('.fmflow .fmsm').first().textContent()) === '4 of 20' && (await a.inputValue('#flA')) === '', 'Save: back to question 4');
+    }
+    if (i === 6 || i === 9) { await a.click('#flSkip'); await a.waitForTimeout(250); continue; }
     await a.fill('#flA', mineA[i]); if (i % 2) await a.press('#flA', 'Enter'); else await a.click('#flNext'); await a.waitForTimeout(250);
   }
   check(await a.locator('.fmflow').count() === 0 && await a.locator('.fmyou').count() === 0, 'after 20 the flow ends; nothing more due today');
   let F = await dump();
   check(F.quiz_facts.filter(f => f.player_id === A.id).length === 20 && F.quiz_facts.find(f => f.player_id === A.id && f.q === 6).body === '', '20 saved, the skipped one empty');
+  check(F.quiz_facts.find(f => f.player_id === A.id && f.q === 1).body === 'Bleu', 'the changed answer is saved');
+  // Your answers: fix the spelling and fill in the skipped one
+  await a.click('#fmMine'); await a.waitForTimeout(300);
+  check(await a.locator('.fmed li').count() === 20 && (await a.inputValue('#fq1')) === 'Bleu' && (await a.getAttribute('#fq6', 'placeholder')).includes('Skipped'), 'Your answers: all 20, the skipped one marked');
+  await a.fill('#fq1', 'Blue'); await a.press('#fq1', 'Tab'); await a.waitForTimeout(500);
+  await a.fill('#fq6', 'Matilda'); await a.press('#fq6', 'Tab'); await a.waitForTimeout(500);
+  await a.screenshot({ path: 'family-mine.png' });
+  F = await dump();
+  check(F.quiz_facts.find(f => f.player_id === A.id && f.q === 1).body === 'Blue' && F.quiz_facts.find(f => f.player_id === A.id && f.q === 6).body === 'Matilda', 'changes save as you go');
+  await a.click('#mineDone'); await a.waitForTimeout(1200);
+  check(await a.locator('.fmed').count() === 0 && await a.locator('.fmq').count() === 1, 'Done: back to the page');
   // the others answer too, a little differently
   for (const [m, w] of [[bb, ['Curry', 'Green', 'Cat', 'Up', 'Friends', 'Hello', 'Holes', 'Rugby', 'Kiwi', 'Corn', 'Cake', 'Juice', 'Spring', 'Monday', 'Wales', 'Chess', 'Mars', 'Cheese', 'Olive', 'Vanilla']],
                         [cc, ['Pizza', 'Red', 'Owl', 'Cars', 'Bluey', 'Wonderwall', 'Dune', 'Golf', 'Plum', 'Kale', 'Tart', 'Cola', 'Summer', 'Sunday', 'Skye', 'Uno', 'Kitkat', 'Prawn', 'Pineapple', 'Mint']]])
@@ -53,7 +73,7 @@ const dump = async () => (await (await fetch(MK + 'dump')).json()).F;
   await a.reload(); await a.waitForTimeout(3200);
   F = await dump(); const Z = F.circle_quiz;
   check(Z.length === 3 && Z.some(z => z.style === 'who') && Z.some(z => z.style === 'mc'), 'three questions today, both styles: ' + Z.map(z => z.style + ':' + z.q).join(','));
-  check(!Z.some(z => z.q === 6), 'a question someone skipped isn’t asked');
+  check(!Z.some(z => z.q === 9), 'a question someone skipped isn’t asked');
   await a.screenshot({ path: 'family-top.png' });
   const items = a.locator('.fmqi');
   for (let i = 0; i < Z.length; i++) {
@@ -100,12 +120,17 @@ const dump = async () => (await (await fetch(MK + 'dump')).json()).F;
   await a.locator('.fmpolls').scrollIntoViewIfNeeded(); await a.waitForTimeout(300); await a.screenshot({ path: 'family-polls.png' });
   await a.locator('.fmlb').scrollIntoViewIfNeeded(); await a.waitForTimeout(300); await a.screenshot({ path: 'family-bottom.png' });
 
-  // 6. the puzzles page shows each circle's question; the circle's page links here
-  await a.goto(U + '#puzzles'); await a.waitForTimeout(4200);
-  const card = await a.locator('.famq').textContent();
-  check(card.includes('The Pandas · question of the day') && card.includes(want) && card.includes('2 of 3 answered'), 'home: the circle’s question of the day: ' + card.replace(/\s+/g, ' ').slice(0, 120));
-  await cc.goto(U + '#puzzles'); await cc.waitForTimeout(4200);
-  check((await cc.locator('.famq').textContent()).includes('Answer to see what the others said'), 'not answered yet: it invites you to');
+  // 6. v110: circles are the home screen's third section (not on the puzzles page); the circle's page links here
+  await a.goto(U); await a.waitForTimeout(4200);
+  check((await a.locator('#cards .tile2 .nm').allTextContents()).join() === 'Puzzles,Today,Circles', 'home: three sections, Puzzles, Today and Circles, even in no group');
+  const tile = await a.locator('#tCircles').textContent();
+  check(tile.includes('The Pandas · answered') && tile.includes(want), 'the Circles tile: the circle’s question of the day: ' + tile.replace(/\s+/g, ' ').slice(0, 120));
+  check((await a.locator('#tCircles').getAttribute('href')) === 'games/family/', 'it opens the Family page');
+  await a.goto(U + '#puzzles'); await a.waitForTimeout(3000);
+  check(!(await a.locator('main.hub').textContent()).includes(want), 'the puzzles page has no circle questions on it');
+  await cc.goto(U); await cc.waitForTimeout(4200);
+  check((await cc.locator('#tCircles').textContent()).includes('today’s question'), 'not answered yet: the tile says today’s question');
+  await cc.goto(U + '#puzzles'); await cc.waitForTimeout(2500);
   await cc.click('#bMore'); await cc.waitForTimeout(300); await cc.click('#more [data-circ]'); await cc.waitForTimeout(900); await cc.click('.cicard'); await cc.waitForTimeout(800);
   check((await cc.locator('.cifam').getAttribute('href')).endsWith('games/family/#c=' + K), 'a circle’s page links to its Family page');
 
@@ -120,7 +145,7 @@ const dump = async () => (await (await fetch(MK + 'dump')).json()).F;
   await a.reload(); await a.waitForTimeout(2500);
   check((await a.locator('.fmyou').textContent()).includes('2 new questions about you'), 'the next day: 2 new questions about you');
   await a.click('[data-flow]'); await a.waitForTimeout(300);
-  check((await a.locator('.fmflow .fmsm').first().textContent()) === '1 of 2' && (await a.locator('.fmflow .fmqt').textContent()) === "What's your dream job?", 'they carry on from question 21: ' + await a.locator('.fmflow .fmqt').textContent());
+  check((await a.locator('.fmflow .fmsm').first().textContent()) === '1 of 2' && (await a.locator('.fmflow .fmqt').textContent()) === 'What always makes you laugh?', 'they carry on from question 21, a deeper one first: ' + await a.locator('.fmflow .fmqt').textContent());
   for (const w of ['Vet', 'Japan']) { await a.fill('#flA', w); await a.click('#flNext'); await a.waitForTimeout(300); }
   check(await a.locator('.fmflow').count() === 0 && await a.locator('.fmyou').count() === 0, 'two done: nothing more until tomorrow');
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));

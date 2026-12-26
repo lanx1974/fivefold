@@ -77,6 +77,8 @@ function fam109(q, u, t, body, uid, send) {
     if (M === 'POST') { for (const x of body) { if (x.player_id && x.player_id !== uid) return deny(); if (String(x.body).length > 80) return send(400, { message: 'check' });
         if (F.quiz_facts.some(f => f.player_id === uid && f.q === x.q)) return send(409, { message: 'duplicate key' });
         F.quiz_facts.push({ player_id: uid, q: x.q, body: String(x.body), created_at: now() }); } return send(201, body); }
+    if (M === 'PATCH') { if (Object.keys(body).some(k => k !== 'body') || String(body.body).length > 80) return send(400, { message: 'bad' });   // v110
+      const rows = filt(u, vis); rows.forEach(f => f.body = String(body.body)); return ret(rows); }
   }
   if (t === 'circle_quiz' || t === 'quiz_guesses') return send(401, { message: 'permission denied for table ' + t });
   if (t === 'rpc/quiz_ready') { if (!inC(body.c, uid)) return send(200, null); const o = {};

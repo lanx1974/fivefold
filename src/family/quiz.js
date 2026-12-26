@@ -1,6 +1,7 @@
 // v109: questions about yourself, for the family quiz. Everyone answers them in this order: the first 20 to start,
-// then 2 a day. The quiz asks one once everyone in a circle has answered it. Add new ones at the END only: the
-// database stores each answer by its place in this list.
+// then 2 a day: from question 21 each day's pair is one deeper question and one lighter one (v110). The quiz asks one
+// once everyone in a circle has answered it. Add new ones at the END only: the database stores each answer by its
+// place in this list.
 const QUIZ = `What's your favourite food?
 What's your favourite colour?
 What's your favourite animal?
@@ -21,200 +22,395 @@ What's your favourite sweet or chocolate bar?
 What's your favourite crisp flavour?
 What's your favourite pizza topping?
 What's your favourite ice cream flavour?
+What always makes you laugh?
 What's your dream job?
+Who do you go to when you're upset?
 Which country would you most like to visit?
+What's one thing you're really good at?
 What's your biggest fear?
+What's one thing you'd like to get better at?
 What's your hidden talent?
+What would you do with a whole free day?
 What's your go-to karaoke song?
+What's your happiest memory?
 What's your favourite smell?
+What's something you're looking forward to?
 What's your favourite breakfast?
+What makes a good friend?
 What's your favourite takeaway?
+What's the best thing about our family?
 Which famous person would you most like to meet?
+What's one word your friends would use to describe you?
 What's your favourite word?
+What's one word you'd use to describe yourself?
 What's your favourite number?
+What do you worry about most?
 What's your favourite flower?
+What's something that always cheers you up?
 What's your favourite cake?
+What's a goal you have this year?
 What's your favourite biscuit?
+What would you change about the world if you could?
 What's your favourite type of music?
+Who do you look up to?
 What's your favourite school subject, past or present?
+What's the kindest thing someone has done for you?
 What's your least favourite food?
+What's the kindest thing you've done for someone?
 What's your least favourite chore?
+What's something you've changed your mind about?
 What's your favourite chore?
+What's the best advice you've ever been given?
 What was your first pet's name, or the pet name you'd choose?
+What's something you wish you could tell your younger self?
 What would you name a pet goldfish?
+What's a fear you've got over?
 What's your favourite cartoon?
+What's something that makes you feel loved?
 What's your favourite superhero?
+What's your favourite way to spend time with family?
 What's your favourite fictional character?
+What's something you'd love to learn?
 What's your favourite app?
+What makes you feel grown-up?
 What's your favourite video game or phone game?
+What would you like to be remembered for?
 What's your favourite emoji?
+What's a place where you feel safe?
 What's your favourite way to relax?
+What's something you'd never give up?
 What's your favourite hobby?
+What's one thing you'd save if the house was on fire, after people and pets?
 What's your favourite place in the house?
+What's a rule you think is unfair?
 What's your favourite place in the world?
+What's a rule you think is important?
 What's your favourite thing to cook?
+What's something you find really hard?
 What's your favourite sandwich?
+What's something that used to be hard but is easy now?
 What's your favourite soup?
+What's the bravest thing you've ever done?
 What's your favourite cheese?
+What's something you're grateful for today?
 What's your favourite pasta shape?
+What's a small thing that makes your day?
 What's your favourite way to eat potatoes?
+What would your perfect day include?
 What's your favourite bread?
+Who in the family do you talk to most?
 What's your favourite cereal?
+Who in the family makes you laugh most?
 What's your favourite hot drink?
+Who in the family would you call in an emergency?
 What's your favourite cold drink?
+What's something you'd like the family to do more often?
 What's your favourite sauce or condiment?
+What's something you'd like to do together this year?
 What's your favourite type of weather?
+What do you do when you can't sleep?
 What's your favourite time of day?
+What do you do when you're sad?
 What's your favourite month?
+What helps you most when you're stressed?
 What's your favourite holiday or festival?
+What's your favourite family memory?
 What's your favourite toy, now or as a child?
+What's a family tradition you love?
 What's your favourite thing to do at the beach?
+What's a tradition you'd like to start?
 What's your favourite zoo animal?
+What's something you've made that you're proud of?
 What's your favourite farm animal?
+What's a moment you felt really happy this week?
 What's your favourite bird?
+What's a job you'd hate to do?
 What's your favourite sea creature?
+What job would you be brilliant at?
 What's your favourite insect, if any?
+What's the most important thing in a home?
 What's your favourite dinosaur?
+What's something you collect or would like to collect?
 What's your favourite tree?
+What would you spend £100 on for someone else?
 What's your favourite gemstone or crystal?
+What would you do if you weren't scared?
 What's your favourite planet?
+What's a song that makes you feel happy?
 What's your favourite car?
+What's a song that reminds you of someone?
 What's your favourite type of shoe?
+What's a smell that reminds you of someone?
 What's your favourite item of clothing?
+What's a film that taught you something?
 What's your favourite band or singer?
+What's a book that changed how you think?
 What's your favourite instrument?
+What's a place that means a lot to you?
 What's your favourite dance?
+What's an object that means a lot to you?
 What's your favourite magazine, website or YouTube channel?
+What makes you feel proud of someone else?
 What's your favourite podcast or radio station?
+What do you like doing for other people?
 What's your favourite comedian?
+What's your idea of a treat?
 What's your favourite actor or actress?
+What's your idea of a good weekend?
 What's your favourite quote or saying?
+What's your idea of a bad day?
 What's your favourite nursery rhyme or children's song?
+What's your secret to a good mood?
 What's your favourite fairy tale?
+What's something you do to relax?
 What's your favourite Christmas or festive film?
+What do you think is your best quality?
 What's your favourite scary film?
+What quality do you most admire in others?
 What's your favourite animated film?
+What would make you a great teacher?
 What's your favourite musical?
+What would make you a great parent or grandparent?
 What's your favourite game show?
+What would you want in a best friend?
 What's your favourite sport to play?
+What's something you'd like people to ask you about?
 What's your favourite football team, or team you'd support?
+What topic could you talk about for an hour?
 What's your favourite Olympic event?
+What's a question you'd love to ask someone in the family?
 What's your favourite card game?
+What's something you're curious about?
 What's your favourite outdoor game?
+What's a mystery you'd love solved?
 What's your favourite puzzle in this app?
+What's something that surprised you about yourself?
 What's your favourite restaurant?
+What's a time you laughed until you cried?
 What's your favourite café order?
+What's something silly you love?
 What's your favourite supermarket?
+What's a habit you're proud of?
 What's your favourite shop?
+What's a habit you'd like to start?
 What's your favourite city?
+What's a habit you'd like to stop?
 What's your favourite UK place to visit?
+What do you do first when you get good news?
 What's your favourite memory from a holiday?
+Who do you tell first when something good happens?
 What's your favourite way to travel?
+What's a compliment you'll never forget?
 What's your favourite theme park ride?
+What's something people often get wrong about you?
 What's your favourite thing about yourself?
+What would you like more time for?
 What's one word that describes you?
+What makes a place feel like home?
 What's your favourite thing about our family?
+What do you miss about being younger?
 What's your earliest memory?
+What are you looking forward to about getting older?
 What did you want to be when you were little?
+What's the best day you've had this year?
 What's your middle name, or the one you'd choose?
+What's one thing you'd like to try before next year?
 What's your favourite nickname you've had?
+What's a skill you'd like to teach someone?
 What's your star sign?
+What's something you learned from a grandparent?
 What time do you usually wake up at the weekend?
+What's something you learned from a parent?
 What time do you like to go to bed?
+What's something you learned from a child?
 What's the first thing you do in the morning?
+What's your favourite way to say sorry?
 What's the last thing you do before sleep?
+What's your favourite way to be cheered up?
 How do you take your tea or coffee?
+What's the best present you could give, without spending money?
 How many cups of tea or coffee do you have in a day?
+What's a promise you'd like to keep?
 How do you like your eggs?
+What's something you think everyone should try once?
 How do you like your steak, or your toast?
+What's a decision you're glad you made?
 Which hand do you write with?
+What would you do on your last day of school or work?
 What's your shoe size?
+What's the most beautiful place you've been?
 Can you whistle, click your fingers, or neither?
+What's the most exciting thing you've ever done?
 Can you roll your tongue?
+What's the scariest thing you've ever done?
 Can you swim?
+What's a time you felt really proud of the family?
 Can you ride a bike?
+What's something that makes you feel lucky?
 Can you juggle?
+What's something you'd like to be braver about?
 What musical instrument can you play, if any?
+What's a hobby you'd do if you had more time?
 What languages can you say hello in?
+What do you love about where you live?
 What's the furthest place you've ever been?
+What would you change about where you live?
 How many countries have you visited?
+What's one thing that would make home better?
 What's the oldest thing you own?
+What's your favourite thing to do with friends?
 What's the most expensive thing you've ever bought?
+What's your favourite way to help at home?
 What's the best bargain you've ever found?
+What's a chore you secretly don't mind?
 What's in your pockets or bag right now?
+What does a perfect family day out look like?
 What's on your phone's lock screen?
+What's something you hope never changes?
 What was the last film you watched?
+What's something you'd like to change about your day?
 What was the last book you read?
+What's your favourite thing someone in the family cooks?
 What was the last song you listened to?
+What's a time someone in the family helped you?
 What was the last thing you bought?
+What's something you'd like to thank someone for?
 What was the last meal you cooked?
+What do you think you'll be doing in ten years?
 What's your most-used app?
+Where would you love to live one day?
 What's your phone's ringtone or alarm sound?
+What's a big dream you have?
 What's your favourite thing in your bedroom?
+What's a small dream you have?
 What would you save first in a fire, after people and pets?
+What's a fun fact about you most people don't know?
 What's your secret snack?
+What's a talent nobody knows you have?
 What food could you eat every day?
+What's something that makes you nervous?
 What food would you never try?
+What do you do to feel better after a bad day?
 What's the spiciest thing you've eaten?
+What's your favourite time with family each week?
 Do you prefer cats or dogs?
+What's a kind thing you could do tomorrow?
 Do you prefer sweet or savoury?
+What do you think makes someone a good person?
 Do you prefer the beach or the countryside?
+What's something you think is really unfair in the world?
 Do you prefer summer or winter?
+What's something you think is wonderful about the world?
 Do you prefer books or films?
+Which animal is most like you?
 Do you prefer showers or baths?
+Which colour is most like your personality?
 Do you prefer early nights or late nights?
+Which season is most like your personality?
 Do you prefer tea or coffee?
+Which superpower would suit you best?
 Do you prefer chocolate or crisps?
+Which fictional character is most like you?
 Do you prefer staying in or going out?
+Which famous person would you like as a friend?
 Do you prefer texting or calling?
+What's one thing you'd like to tell the whole family?
 Do you prefer sunrise or sunset?
+What's something you'd like more help with?
 Do you prefer mountains or sea?
+What's something you can help others with?
 Do you prefer pancakes or waffles?
+What makes you feel listened to?
 Do you prefer ketchup or mayonnaise?
+What makes you feel left out?
 Do you prefer chips or mash?
+What makes you feel part of the team?
 Do you prefer apples or bananas?
+What's the hardest thing about school or work?
 Do you prefer rain or snow?
+What would you do if you were in charge for a day?
 Do you prefer reading or listening to audiobooks?
+What's a cause you care about?
 Do you prefer board games or video games?
+What would you do with a million pounds to give away?
 What's your favourite memory of a grandparent?
+What's something you'd like to be famous for?
 What was your first job, or dream first job?
+What's an achievement you're proudest of this year?
 What was your favourite teacher's name?
+What's a mistake you learned from?
 What's your favourite school memory?
+What's a time you didn't give up?
 What's your favourite place to go for a walk?
+What's a time you changed someone's day?
 What's your favourite park?
+What's something you're excited to learn this year?
 What's your favourite thing to do on a rainy day?
+What do you love most about the person you live with?
 What's your favourite thing to do on a sunny day?
+What makes you smile without fail?
 What's your favourite thing to do on holiday?
+What's the best surprise you've ever had?
 What's your favourite day out?
+What would you put in a time capsule?
 What's your favourite museum?
+What would you name your autobiography?
 What's your favourite thing to collect?
+What's a motto you live by?
 What's your favourite thing to draw?
+What's one thing you can't stand?
 What's your favourite thing to make?
+What's your biggest pet hate at home?
 What's your favourite garden plant?
+What do you think others like most about you?
 What's your favourite thing to grow?
+What's something you wish you'd done sooner?
 What's your favourite way to exercise?
+What's your favourite way to show someone you care?
 What's your favourite stretch, yoga pose or move?
+What's the nicest thing about your morning?
 What's your favourite workout song?
+What's the nicest thing about your evening?
 What's your favourite song to dance to?
+What do you think about just before you fall asleep?
 What's your favourite song to sing in the car?
+What do you dream about most?
 What's your favourite lullaby?
+What would your ideal holiday together be?
 What's your favourite song from your teenage years?
+What's a memory from a holiday you'll never forget?
 What's your favourite decade for music?
+What's something you'd love to do with a grandparent or grandchild?
 What's your favourite film from your childhood?
+What's a game you love playing with the family?
 What's your favourite TV show from your childhood?
+What makes a meal special?
 What's your favourite toy from your childhood?
+What's a story you love being told about yourself?
 What's your favourite sweet from your childhood?
+What's a story you love telling about someone else?
 What's your favourite meal from your childhood?
+What's a moment you'd love to relive?
 What's your favourite game from your childhood?
+What's something new you tried recently?
 What's your favourite book from your childhood?
+What are you reading, watching or playing at the moment?
 What's a smell that reminds you of childhood?
+What's something on your mind this week?
 What's your favourite thing about mornings?
+What would make this week great?
 What's your favourite thing about evenings?
+What do you most want to get better at this year?
 What's your favourite thing about weekends?
+What's something you'd like to stop worrying about?
 What's your favourite thing about school or work?
+What's the best thing about being your age?
 What's your least favourite thing about school or work?
+What's the hardest thing about being your age?
 What's your favourite lunch?
+What do you think grown-ups or kids don't understand about you?
 What's your favourite dinner?
+What's one thing you'd like everyone in the family to know about you?
 What's your favourite Sunday dinner?
 What's your favourite picnic food?
 What's your favourite barbecue food?

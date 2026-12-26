@@ -175,7 +175,8 @@ A habit can carry one thing to open (`tasks.launch`), set in **Opens** when addi
 ### Question of the day, quiz and polls (v109)
 
 `games/family/` (source `src/family/`), one page per circle (`#c=<circle id>`), linked from each circle's page and from
-the circle's question card on the puzzles page.
+the **Circles** section of the home screen (v110: the front page has three sections, Puzzles, Today and Circles,
+for everyone, in a group or not; circle content stays off the puzzles page, apart from the Sunday circle recap of puzzle results).
 - **Question of the day:** `src/family/qotd.js` holds 1,025 questions (light, deep, moral, would you rather, what if,
   memories). Each circle walks them in its own order (`qotdIndex`: a start from the circle's id, then a step of 389, which
   visits every question once), so a question returns only after 1,025 days. Keep the bank's length; replace lines in
@@ -192,6 +193,9 @@ the circle's question card on the puzzles page.
 - **Most engaged:** `circle_engagement(c)`: today's question 3, a poll 2, a vote 1, a quiz guess 1 (3 if right), a question
   about yourself 1, a cheer between circle-mates 1; this week and the last 365 days. 🏅 for the top, and a line in the
   Sunday circle recap.
+- v110: Back while answering the questions about yourself, and **Your answers** (in the quiz card) to change any answer
+  or fill in a skipped one. From question 21 each day's pair is one deeper question (195 written for v110) and one lighter
+  one.
 - Test: t111.
 
 ### Page bars inside full pages (v81)
@@ -221,7 +225,7 @@ For a player in a group, the app opens on a front page with two tiles: **Puzzles
 
 **Today: the timeline.** The Groups homepage opens on **Today**, and each group's page shows the same thing for that group: one line down the day. At the top, **yesterday**, closed: a red ✕ with how many were missed and which, and how many of how many were done (or a tick if nothing was missed). Above the red **now** line is the day so far: what's done, at the time it was done (a blue box if you did it, grey if someone else did), and what was missed (a red ✕, at its opening time, with when it closed). Below the line is what's left, in **opening order**: the left column is when each opens, and under its name it says when it closes; in its last hour that turns red, "closes in 40 min". Ones not open yet are faded with a dashed box. Tasks with no set time are **due by bed**: they come last, with "any time before midnight", and count down in red in the last hour. A blue-edged box is one tap to done; a grey box opens the task's page (it has instructions or links). Rows say their group on the homepage when you're in more than one; **By time** or **By group** (a line for each group) is remembered. The admin can press and hold the untimed ones to move them into an order; everything else goes by the clock. Days a task isn't on are under **Not today**. Colour follows 60/30/10: background, ink and greys, and the Groups blue for done, yours and group names; red only means something (now, the last hour, missed). Dark mode follows the phone.
 
-**The top bar (v77, every page).** Every page has a round back button on the left and one round **•••** button on the right. A puzzle's back goes to the puzzles page; for a player in a group, the puzzles page has its own back to the front page above it. A puzzle shows its name in the middle of the bar; the puzzles page, the front page and Groups show a big title under it (on Groups it scrolls with the page, and the bar then shows it small). **•••** (`drawMore` in `core.js`) opens the same short menu everywhere: your picture and name (**Profile**: the sheet with the leaderboard, how to play, sharing and recovery words), **Settings**, **Manage groups** (the admin only; on Groups it opens Manage there, elsewhere `games/tasks/#manage`) and **Join a group**. Reminders are in Settings when it's opened from Groups (the page adds its row through `settingsOpen`). On Groups, **By time** or **By group** stays on Today and **Mine** or **Everyone** on a group's page; your name in a group and your own group's settings are at the foot of its page.
+**The top bar (v77, every page).** Every page has a round back button on the left and one round **•••** button on the right. A puzzle's back goes to the puzzles page; the puzzles page has its own back to the front page above it (v110: for everyone). A puzzle shows its name in the middle of the bar; the puzzles page, the front page and Groups show a big title under it (on Groups it scrolls with the page, and the bar then shows it small). **•••** (`drawMore` in `core.js`) opens the same short menu everywhere: your picture and name (**Profile**: the sheet with the leaderboard, how to play, sharing and recovery words), **Settings**, **Manage groups** (the admin only; on Groups it opens Manage there, elsewhere `games/tasks/#manage`) and **Join a group**. Reminders are in Settings when it's opened from Groups (the page adds its row through `settingsOpen`). On Groups, **By time** or **By group** stays on Today and **Mine** or **Everyone** on a group's page; your name in a group and your own group's settings are at the foot of its page.
 
 **v64: Today is the app.** The Groups homepage is called **Today**, with one count under it ("3 to do"). Manage is in the **•••** menu (only the admin has it; it says how many suggestions are waiting), not a bar under your thumb. Tasks already open say **open** in the time column and when they close under the name; ones still to come show when they open.
 

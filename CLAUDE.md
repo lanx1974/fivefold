@@ -198,6 +198,9 @@ v109 Family page (`src/family/`): the question bank's LENGTH fixes every circle'
 `famQ` in `src/hub/hub.js`): never add or remove questions in `qotd.js`, only replace lines. `quiz.js` is append-only
 (answers are stored by position). The daily 2 questions about yourself start the day after the first 20. Answers to
 today's question are hidden by the database until you've answered, so the app can't show "3 have answered" before that.
+v110: the home screen's front page (Puzzles, Today, Circles) shows for everyone, not only group members. Keep circle
+content off the puzzles page (v109's question card there collided with the clean sweep card; the user called it
+questions bleeding into puzzles). The Sunday circle recap, being puzzle results, is the one exception.
 
 ## Phones on their side (v95)
 

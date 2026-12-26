@@ -13,8 +13,8 @@ const U = 'http://localhost:8812/fivefold/';
     for (const [game, won, guesses, ms, dd] of rs) await m.evaluate(async ([game, won, guesses, ms, dd]) => {
       await Core.api('results?on_conflict=game,day,player_id', { method: 'POST', body: JSON.stringify([{ game, day: Core.dayIndex() + (dd || 0), won: !!won, guesses, ms, player_id: Core.store().auth.uid }]) }); }, [game, won, guesses, ms, dd]);
   }
-  // Cal (last context) looks
-  await m.goto(U); await m.waitForTimeout(2000);
+  // Cal (last context) looks (v110: the puzzles are a section of the front page for everyone)
+  await m.goto(U + '#puzzles'); await m.waitForTimeout(2000);
   check(await m.locator('#bStand').isVisible(), 'the Leaderboard button shows under the puzzles');
   const bb = await m.locator('#bStand').boundingBox(), cb = await m.locator('main.hub').boundingBox(), vw = m.viewportSize().width;
   check(Math.abs(bb.x + bb.width / 2 - vw / 2) < 2 && bb.y > cb.y + cb.height && bb.height === 44 && bb.y > (await m.locator('#hubCd').boundingBox()).y, 'centred, under the countdown, 44px tall');

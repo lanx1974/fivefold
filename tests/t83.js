@@ -17,7 +17,7 @@ const U = 'http://localhost:8812/fivefold/';
     const ok = await m.locator('#bk').isVisible() && await m.locator('#bMore').isVisible() && await m.locator('#bMe').isHidden();
     if (g === 'fivefold') await m.screenshot({ path: 'bar-game.png' });
     await m.click('#bk'); await m.waitForTimeout(1500);
-    check(ok && new URL(m.url()).pathname === '/fivefold/' && (await m.locator('#hubT').textContent()) === 'Elevenses', `${g}: round back and •••; back goes to the puzzles homepage`);
+    check(ok && new URL(m.url()).pathname === '/fivefold/' && (await m.locator('#hubT').textContent()) === 'Puzzles', `${g}: round back and •••; back goes to the puzzles page (v110: titled Puzzles for everyone)`);
   }
   // in a group: back from a puzzle goes to Puzzles, and Puzzles goes back to the front page
   await m.evaluate(async () => { await Core.api('rpc/start_own', { method: 'POST', body: JSON.stringify({ p_name: 'Me' }) }); const s = Core.store(); s.inGroup = true; Core.save(); });

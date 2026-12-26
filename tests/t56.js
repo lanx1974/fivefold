@@ -47,9 +47,9 @@ const U = 'http://localhost:8812/fivefold/';
   check(await e.locator('.gcard').count() === 2, 'back arrow returns to the list');
   await e.tap('#bk'); await e.waitForTimeout(3600);
   check(await e.locator('#tGroups').count() === 1, 'and the list’s back arrow to the front page');
-  // a friend: straight to the games, as before
+  // a friend in no group: since v110 the same front page (Puzzles, Today, Circles), not straight to the games
   const f = F.p; await h(f); await f.reload(); await f.waitForTimeout(3600);
-  check(await f.locator('#tGroups').count() === 0 && await f.locator('a[href="games/fivefold/"]').count() === 1 && await f.locator('#hubBk:visible').count() === 0 && (await f.locator('#hubT').textContent()) === 'Elevenses', 'non-member: the games, unchanged');
+  check(await f.locator('#tGroups').count() === 1 && await f.locator('#tCircles').count() === 1 && await f.locator('#tPuzzles').count() === 1 && (await f.locator('#hubT').textContent()) === 'Elevenses', 'non-member: the front page too, with Circles (v110)');
   await f.goto(U + 'games/tasks/'); await f.waitForTimeout(3600);
   check((await f.locator('.fempty').textContent()).includes('invite'), 'non-member at the Groups address sees nothing');
   console.log(out.join('\n')); console.log(errs.join('\n') || 'no page errors'); await b.close();
