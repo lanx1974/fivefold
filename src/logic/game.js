@@ -43,8 +43,8 @@ function boardSVG(p, k, cs, { hot = [], won = false } = {}) {
   const n = p.n, LM = Math.max(...k.rows.map(r => r.length || 1)) * .42 + .38, TM = Math.max(...k.cols.map(c => c.length || 1)) * .46 + .35;
   let s = `<rect class="bg" x="0" y="0" width="${n}" height="${n}"/>`;
   for (let i = 0; i < n * n; i++) { const x = i % n, y = i / n | 0;
-    if (cs[i] === 1) s += `<rect class="f" x="${x + .06}" y="${y + .06}" width=".88" height=".88" rx=".12"${won ? ` style="animation-delay:${(x + y) * 40}ms"` : ''}/>`;
-    else if (cs[i] === 2) s += `<path class="x" d="M${x + .32} ${y + .32}l.36 .36M${x + .68} ${y + .32}l-.36 .36"/>`; }
+    if (cs[i] === 1) s += `<rect class="f" data-i="${i}" x="${x + .06}" y="${y + .06}" width=".88" height=".88" rx=".12"${won ? ` style="animation-delay:${(x + y) * 40}ms"` : ''}/>`;
+    else if (cs[i] === 2) s += `<path class="x" data-i="${i}" d="M${x + .32} ${y + .32}l.36 .36M${x + .68} ${y + .32}l-.36 .36"/>`; }
   const thick = i => i === 0 || i === n || i % (n === 10 ? 5 : 4) === 0;
   for (let i = 0; i <= n; i++) s += `<line class="gl${thick(i) ? ' thick' : ''}" x1="${i}" y1="0" x2="${i}" y2="${n}"/><line class="gl${thick(i) ? ' thick' : ''}" x1="0" y1="${i}" x2="${n}" y2="${i}"/>`;
   const ok = (runs, clue) => runs.join() === clue.join();
@@ -55,10 +55,15 @@ function boardSVG(p, k, cs, { hot = [], won = false } = {}) {
     s += `<text class="cl${done ? ' done' : ''}${hot[1] === c ? ' hot' : ''}" text-anchor="middle">${list.map((v, i) => `<tspan x="${c + .5}" y="${-.2 - (list.length - 1 - i) * .46}">${v}</tspan>`).join('')}</text>`; });
   return { s, box: `${-LM} ${-TM} ${n + 2 * LM} ${n + TM + .06}` };   // as much room right of the grid as the clues take on the left, so the grid sits centred
 }
-let hot = [];
+let hot = [], shown = null, popAt = {};   // v106: squares that just changed pop in; popAt keeps the pop going across redraws mid-drag
 function draw(won) {
   const { s, box } = boardSVG(P, K, cells, { hot, won });
   lb.setAttribute('viewBox', box); lb.innerHTML = s;
+  const now = performance.now(); if (won) popAt = {};
+  if (shown && shown.length === cells.length && !won) cells.forEach((v, i) => { if (v && v !== shown[i]) popAt[i] = now; });
+  shown = cells.slice();
+  for (const i in popAt) { const age = now - popAt[i]; if (age > 320) { delete popAt[i]; continue; }
+    const e = lb.querySelector(`[data-i="${i}"]`); if (e) { e.classList.add('pop'); e.style.animationDelay = -age + 'ms'; } }
   lb.classList.toggle('won', game.status === 'won');
   const doneRows = K.rows.filter((_, r) => rowOk(r)).length;
   lb.setAttribute('aria-label', `${P.n} by ${P.n} picture grid. ${doneRows} of ${P.n} rows match their clues.`);
@@ -94,7 +99,7 @@ lb.addEventListener('pointerdown', e => {
   if (!game.t0) game.t0 = Date.now();
   const kind = fill ? 1 : 2;
   drag = { start: c, before: cells.slice(), kind, target: cells[c] === kind ? 0 : kind, axis: null };
-  lb.setPointerCapture(e.pointerId);
+  lb.setPointerCapture(e.pointerId); C.sfx('tap');
   paint([c]);
 });
 lb.addEventListener('pointermove', e => {
@@ -163,15 +168,10 @@ function syncResults(rs) {   // your results as the server knows them, after a r
 function shareText() {
   return `${mode === 'daily' ? `Logic #${LP.number(game.day)}` : 'Logic practice'} · ${P.n} × ${P.n} · ${C.fmtTime(game.t1 - game.t0)}`;   // no link: in Messages its preview card can push the text box out of sight (v94)
 }
-async function share() {
-  const text = shareText(), ta = $('stCopy');
-  if (navigator.share && matchMedia('(pointer:coarse)').matches) {
-    try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  try { await navigator.clipboard.writeText(text); C.toast('Copied result to clipboard'); return; } catch {}
-  ta.value = text; ta.hidden = false; ta.focus(); ta.select();
-  C.toast('Select and copy the text below', 2200);
-}
+const share = () => C.shareResult(shareText());   // v106: with a picture of the result where the phone can
+const cardArt = () => { const a = 'var(--a-logic)';   // the daily picture stays a surprise: a plain mark instead
+  return { cap: mode === 'daily' ? `No. ${LP.number(game.day)}` : 'Practice', big: C.fmtTime(game.t1 - game.t0), sub: `${P.n} × ${P.n} picture`,
+    grid: mode === 'daily' ? [[null, a, null], [a, a, a], [null, a, null]] : P.rows.map(r => [...r].map(ch => ch === '#' ? a : null)) }; };
 let tick;
 function openStats() {
   const s = gs.stats || blankStats(), today = dayIndex();
@@ -181,7 +181,7 @@ function openStats() {
   const done = game.status === 'won';
   $('stCap').textContent = done ? [mode === 'daily' ? `No. ${LP.number(game.day)}` : 'Practice', `${P.n} × ${P.n}`].join(' · ') : '';
   $('stTitle').hidden = done;
-  $('stWord').hidden = !done; C.moment(done && finKey());
+  $('stWord').hidden = !done; C.moment(done && finKey()); if (done) C.prepCard(shareText(), cardArt());
   if (done) {
     $('wcThumb').setAttribute('viewBox', `0 0 ${P.n} ${P.n}`);
     $('wcThumb').innerHTML = P.rows.map((row, y) => [...row].map((ch, x) => ch === '#' ? `<rect class="f" x="${x + .04}" y="${y + .04}" width=".92" height=".92" rx=".14"/>` : '').join('')).join('');

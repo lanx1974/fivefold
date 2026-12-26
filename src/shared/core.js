@@ -156,6 +156,98 @@ async function postResult(row) {
 const sendResult = () => G.sendResult ? G.sendResult() : Promise.resolve();
 addEventListener('online', () => sendResult());
 
+// ---------- v106: share a result as a picture ----------
+// Each results screen calls prepCard(text, art) so the picture is drawn before Share is tapped (iPhone only lets a
+// page share right after a tap, so there's no time to draw it then). art: { big, sub, grid: rows of colours (null =
+// empty square) | lines: { w, h, list: [{ cells, color }] } }. Colours may be CSS (var(--hit) and so on).
+let card = null;
+function cssColor(v, probe) { probe.style.color = ''; probe.style.color = v; return getComputedStyle(probe).color; }
+function rr(x, ctx, X, Y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(X, Y, w, h, r) : ctx.rect(X, Y, w, h); }
+async function cardBlob(art) {
+  try { await document.fonts?.ready; } catch {}
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d'), probe = document.createElement('i'); probe.style.display = 'none'; document.body.append(probe);
+  const c = v => cssColor(v, probe), gm = SUITE.games.find(g => g.id === G.id) || { name: BRAND }, acc = c(`var(--a-${G.id})`);
+  const sans = getComputedStyle(document.body).fontFamily, serif = 'Newsreader, Georgia, serif';
+  x.fillStyle = c('var(--bg)'); x.fillRect(0, 0, W, H);
+  x.fillStyle = c(`var(--t-${G.id})`); rr(0, x, 60, 60, W - 120, H - 120, 56); x.fill();
+  x.fillStyle = acc; x.font = `700 34px ${sans}`; x.textBaseline = 'alphabetic'; x.fillText(BRAND.toUpperCase().split('').join('\u200a'), 130, 175);
+  x.fillStyle = c('var(--ink)'); x.font = `700 64px ${sans}`; x.fillText(gm.name, 130, 255);
+  x.fillStyle = c('var(--soft)'); x.font = `500 36px ${sans}`; x.fillText(art.cap || '', 130, 310);
+  // the picture of the game, in a square
+  const S = 600, X0 = (W - S) / 2, Y0 = 370;
+  if (art.grid) {
+    const rows = art.grid.length, cols = Math.max(...art.grid.map(r => r.length)), gap = 14, cs = Math.min((S - gap * (cols - 1)) / cols, (S - gap * (rows - 1)) / rows);
+    const gw = cols * cs + gap * (cols - 1), gh = rows * cs + gap * (rows - 1), ox = (W - gw) / 2, oy = Y0 + (S - gh) / 2;
+    const g2 = cols > 8 ? Math.max(3, cs * .1) : gap, cs2 = cols > 8 ? (S - g2 * (cols - 1)) / cols : cs;
+    const bw = cols * cs2 + g2 * (cols - 1), bx = (W - bw) / 2, by = Y0 + (S - (rows * cs2 + g2 * (rows - 1))) / 2;
+    art.grid.forEach((row, r) => row.forEach((v, k) => { x.fillStyle = v ? c(v) : c('var(--line)'); if (!v) x.globalAlpha = .35;
+      rr(0, x, bx + k * (cs2 + g2), by + r * (cs2 + g2), cs2, cs2, Math.max(4, cs2 * .16)); x.fill(); x.globalAlpha = 1; }));
+  } else if (art.lines) {
+    const { w, h, list } = art.lines, cs = S / Math.max(w, h), ox = (W - w * cs) / 2, oy = Y0 + (S - h * cs) / 2, pt = i => [ox + (i % w + .5) * cs, oy + ((i / w | 0) + .5) * cs];
+    x.fillStyle = c('var(--line)'); x.globalAlpha = .5; for (let i = 0; i < w * h; i++) { const [px, py] = pt(i); x.beginPath(); x.arc(px, py, cs * .09, 0, 7); x.fill(); } x.globalAlpha = 1;
+    for (const l of list) { const col = c(l.color); x.strokeStyle = col; x.fillStyle = col; x.lineWidth = cs * .34; x.lineCap = x.lineJoin = 'round';
+      x.beginPath(); l.cells.forEach((i, k) => { const [px, py] = pt(i); k ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke();
+      for (const i of [l.cells[0], l.cells[l.cells.length - 1]]) { const [px, py] = pt(i); x.beginPath(); x.arc(px, py, cs * .3, 0, 7); x.fill(); } }
+  }
+  // the result, big, and what it means
+  x.textAlign = 'center'; x.fillStyle = c('var(--ink)'); x.font = `400 120px ${serif}`; x.fillText(art.big || '', W / 2, 1110);
+  x.fillStyle = c('var(--soft)'); x.font = `italic 400 44px ${serif}`; x.fillText(art.sub || '', W / 2, 1172);
+  if (art.badge) { x.font = `600 34px ${sans}`; const tw = x.measureText('★ ' + art.badge).width + 60; x.fillStyle = '#ffe2a6'; rr(0, x, (W - tw) / 2, 1205, tw, 62, 31); x.fill(); x.fillStyle = '#5b3d00'; x.fillText('★ ' + art.badge, W / 2, 1247); }
+  probe.remove();
+  return new Promise(res => cv.toBlob(b => res(b), 'image/png'));
+}
+async function prepCard(text, art) {
+  const mine = card = { text, file: null };
+  try { const b = await cardBlob({ ...art, badge: art.badge ?? fin?.rare?.[0]?.t }); if (b && card === mine) mine.file = new File([b], `${(SUITE.games.find(g => g.id === G.id)?.name || BRAND).toLowerCase()}-result.png`, { type: 'image/png' }); } catch {}
+}
+async function shareResult(text) {   // share the picture and the text where the phone can; else copy the text
+  const ta = $('stCopy');
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) {
+    const f = card?.text === text ? card.file : null, data = f && navigator.canShare?.({ files: [f] }) ? { files: [f], text } : { text };
+    try { await navigator.share(data); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(text); toast('Copied result to clipboard'); return; } catch {}
+  if (ta) { ta.value = text; ta.hidden = false; ta.focus(); ta.select(); }
+  toast('Select and copy the text below', 2200);
+}
+
+// ---------- v106: sounds (off unless switched on in a puzzle's Settings) ----------
+// Made on the fly with Web Audio: no files. iPhone only plays them once a tap has unlocked audio, and its silent switch mutes them.
+let AC = null; const sfxLog = [];
+const soundOn = () => !!store.sound;
+function actx() {
+  if (!AC) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; try { AC = new A(); } catch { return null; } }
+  if (AC.state === 'suspended') AC.resume().catch(() => {});
+  return AC;
+}
+addEventListener('pointerdown', () => { if (soundOn()) actx(); }, { capture: true, passive: true });
+const SFX = {   // [frequency, start, length, wave, volume]
+  tap: [[1320, 0, .04, 'triangle', .035]],
+  good: [[660, 0, .12, 'sine', .09], [990, .07, .18, 'sine', .08]],
+  bad: [[233, 0, .14, 'triangle', .07], [185, .07, .2, 'triangle', .06]],
+  win: [[523, 0, .2, 'sine', .09], [659, .09, .2, 'sine', .09], [784, .18, .24, 'sine', .09], [1047, .3, .45, 'sine', .08]],
+  rare: [[784, 0, .2, 'sine', .08], [988, .09, .2, 'sine', .08], [1175, .18, .24, 'sine', .08], [1568, .3, .6, 'sine', .07], [2349, .46, .7, 'sine', .03]],
+};
+function sfx(name) {
+  if (!soundOn() || !SFX[name]) return;
+  sfxLog.push(name); if (sfxLog.length > 50) sfxLog.shift();
+  const c = actx(); if (!c) return;
+  const t = c.currentTime + .01;
+  for (const [f, d, len, type, vol] of SFX[name]) {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(vol, t + d + .008); g.gain.exponentialRampToValueAtTime(.0001, t + d + len);
+    o.connect(g); g.connect(c.destination); o.start(t + d); o.stop(t + d + len + .03);
+  }
+}
+function paintSound() {
+  const box = $('setSound'); if (!box) return;
+  if (!(G.menu || G.lb)) { box.innerHTML = ''; return; }
+  box.innerHTML = `<label class="set"><span>Sounds<small>Soft taps and chimes in the puzzles</small></span><input type="checkbox" class="sw" id="sSound"${soundOn() ? ' checked' : ''}></label>`;
+}
+$('setSound')?.addEventListener('change', e => { const sw = e.target.closest('#sSound'); if (!sw) return; store.sound = sw.checked ? 1 : 0; save(); if (sw.checked) { actx(); sfx('good'); } });
+
 // ---------- finishing flourishes (v104) ----------
 // A win's celebration grows with how well it went (level 0 scrape … 3 superb), rare moments (a streak milestone,
 // a personal best, first to finish today) get their own banner on the results screen, its numbers count up, and
@@ -184,7 +276,7 @@ function finished(o) {   // o: {key, won, level, board, daily, streak, ms, old (
   const level = o.won ? Math.max(0, Math.min(3, o.level | 0)) : null;
   fin = { key: o.key, won: !!o.won, level, rare, tag: o.tag || '', fresh: true, daily: !!o.daily, day: o.day };
   if (o.daily) try { localStorage.setItem(finStore(), JSON.stringify({ ...fin, fresh: false })); } catch {}
-  if (o.won && o.board) setTimeout(() => cheer(o.board, rare.length ? 3 : level), o.delay || 0);
+  if (o.won) setTimeout(() => { if (o.board) cheer(o.board, rare.length ? 3 : level); sfx(rare.length ? 'rare' : 'win'); }, o.delay || 0);
 }
 const PAL = ['#4c8c5a', '#d9a520', '#7a4e9c', '#3d6fd1', '#d2603f', '#2e8a86'];   // the five puzzles' colours plus gold
 function burst(x, y, n, spread, delay = 0) {
@@ -251,7 +343,7 @@ function firstToday(rows) {   // from rankLine: if yours is the only result toda
   if (rows.length !== 1 || rows[0].player_id !== myId()) return;
   f.rare.push({ k: 'first', t: 'First to finish today', s: 'Everyone else is chasing you now.' });
   try { localStorage.setItem(finStore(), JSON.stringify({ ...f, fresh: false })); } catch {}
-  if ($('dStats')?.open && !$('stWord').hidden) paintRare(f, true);
+  if ($('dStats')?.open && !$('stWord').hidden) { paintRare(f, true); sfx('rare'); }
 }
 
 // v105: midnight while your results are open: the countdown flips to "New puzzles are here" instead of the page reloading
@@ -736,7 +828,7 @@ if ($('bMore')) {
     if (b.dataset.go) return b.dataset.go === 'board' ? openBoard() : G.onMenu?.(b.dataset.go);
   };
 }
-function openSettings() { G.settingsOpen?.(); paintNudge(); show($('dSet')); }
+function openSettings() { G.settingsOpen?.(); paintNudge(); paintSound(); show($('dSet')); }
 // ---------- v104: the daily puzzle nudge, in a puzzle's Settings ----------
 // One notification a day if you haven't played: from 11am once someone has set the day's first score, or at 5pm
 // (the database decides; see nudge_due in supabase.sql). It shares this phone's push address with Groups' reminders.
@@ -837,6 +929,6 @@ function start(game) {
     navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT }).catch(() => {});
 }
 
-window.Core = { finished, moment, cheer, timeLevel, dayTurned, nudgeOff: () => { store.nudge = 0; save(); }, canInstall, openInstall, isStandalone, boardText, shareOut, openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
+window.Core = { finished, moment, cheer, timeLevel, dayTurned, sfx, sfxLog, prepCard, shareResult, cardBlob, nudgeOff: () => { store.nudge = 0; save(); }, canInstall, openInstall, isStandalone, boardText, shareOut, openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
   maybeTip, markPlayed, keepToday, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
 }

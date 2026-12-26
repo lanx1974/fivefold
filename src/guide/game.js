@@ -28,6 +28,7 @@ const CH = [
       <p>Each puzzle greets you with a short opening on the day's first visit (tap to skip it).</p>
       <p>The better you do, the bigger the finish: a perfect solve gets a burst of confetti. Rare moments, like a new personal best, a 7-day streak or being first to finish today, get a gold banner on your results.</p>
       <p>On the puzzles page each card shows how many have played today, then your place once you have. Solve all five for a <b>Clean sweep</b>. On Sundays and Mondays a <b>Your week</b> card sums up your week, ready to share. If midnight passes while your results are open, they stay put and offer the new puzzles.</p>
+      <p><b>Share</b> on your results sends a picture of your result card along with the text (today's picture and route stay hidden, so nobody's spoiled). Turn on <b>Sounds</b> in a puzzle's Settings for soft taps and chimes; your phone's silent switch mutes them.</p>
       <p>In any puzzle, the <b>•••</b> menu has <b>How to play</b>, that puzzle's <b>Leaderboard</b>, <b>Practice</b> (more puzzles, just for fun, not on the leaderboard) and <b>Settings</b>. Your profile, the Guide and joining a group are in the home screen's <b>•••</b> menu.</p>` },
 
   { id: 'board', t: 'The Leaderboard', s: 'Placings across all five, averaged',

@@ -76,7 +76,8 @@ gb.addEventListener('click', e => {
   else if (sel.length < 4) sel.push(w);
   else return;
   if (!game.t0) { game.t0 = Date.now(); C.save(); }
-  t.classList.toggle('sel', sel.includes(w)); t.setAttribute('aria-pressed', sel.includes(w));
+  t.classList.toggle('sel', sel.includes(w)); t.setAttribute('aria-pressed', sel.includes(w)); C.sfx('tap');
+  if (sel.includes(w)) { t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); }
   buttons();
 });
 $('bDesel').onclick = () => { sel = []; draw(); };
@@ -95,12 +96,12 @@ $('bSub').onclick = async () => {
   const counts = [0, 0, 0, 0]; pick.forEach(w => counts[groupOf(w)]++);
   const gi = counts.indexOf(4);
   if (gi >= 0) {
-    game.found.push(gi); game.order = game.order.filter(w => !pick.includes(w)); sel = [];
+    game.found.push(gi); game.order = game.order.filter(w => !pick.includes(w)); sel = []; if (game.found.length < 4) C.sfx('good');
     $('sr').textContent = `Found: ${groups[gi].name}`;
     if (game.found.length === 4) return finish('won');
     if (mode === 'daily') summary(); C.save(); busy = false; draw(); return;
   }
-  game.mistakes++;
+  game.mistakes++; C.sfx('bad');
   tilesOf(pick).forEach(t => { t.classList.remove('jump'); void t.offsetWidth; t.style.animationDelay = '0ms'; t.classList.add('shake'); });
   if (counts.includes(3)) C.toast('One away…');
   $('sr').textContent = `Not a group. ${MAX - game.mistakes} mistakes left.`;
@@ -156,15 +157,9 @@ function shareText() {
   const rows = game.tries.map(t => t.map(w => ['1️⃣', '2️⃣', '3️⃣', '4️⃣'][groupOf(w)]).join('')).join('\n');
   return `${mode === 'daily' ? `Four #${G.number(game.day)}` : 'Four practice'} · ${outcome()}\n${rows}`;   // no link: in Messages its preview card can push the text box out of sight (v94)
 }
-async function share() {
-  const text = shareText(), ta = $('stCopy');
-  if (navigator.share && matchMedia('(pointer:coarse)').matches) {
-    try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  try { await navigator.clipboard.writeText(text); C.toast('Copied result to clipboard'); return; } catch {}
-  ta.value = text; ta.hidden = false; ta.focus(); ta.select();
-  C.toast('Select and copy the text below', 2200);
-}
+const share = () => C.shareResult(shareText());   // v106: with a picture of the result where the phone can
+const cardArt = () => ({ cap: mode === 'daily' ? `No. ${G.number(game.day)}` : 'Practice', big: game.status === 'won' ? (game.mistakes ? 'Solved' : 'Perfect') : 'So close',
+  sub: game.status === 'won' ? `${game.mistakes ? outcome() : 'No mistakes'} · ${C.fmtTime(game.t1 - game.t0)}` : `${game.found.length} of 4 groups`, grid: game.tries.map(t => t.map(w => `var(--g${groupOf(w)})`)) });
 let tick;
 function openStats() {
   const s = gs.stats || blankStats(), today = dayIndex();
@@ -180,7 +175,7 @@ function openStats() {
     $('wcWord').textContent = game.status === 'won' ? (game.mistakes ? 'Solved' : 'Perfect') : 'So close';
     $('wcSub').textContent = game.status === 'won' ? (game.mistakes ? `with ${outcome()}` : 'not a single mistake') : `${game.found.length} of 4 groups found`;
   }
-  C.moment(done && finKey());
+  C.moment(done && finKey()); if (done) C.prepCard(shareText(), cardArt());
   $('stCopy').hidden = true;
   $('stEnd').innerHTML = done ? `<div class="end"><button class="btn" id="bShare">Share</button>${mode === 'daily'
     ? `<button class="link" id="bLb"><span id="rkTxt">${esc(C.store().profile?.name || 'You')} on today’s board</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><p class="cd">Next puzzle in <span id="cd">--:--:--</span></p>`

@@ -103,12 +103,12 @@ function press(k) {
   if (k === 'Enter') return submit();
   if (k === 'Backspace') { cur = cur.slice(0, -1); paintRow(r, cur, null); return; }
   if (/^[a-z]$/.test(k) && cur.length < LEN) {
-    cur += k; paintRow(r, cur, null);
+    cur += k; paintRow(r, cur, null); C.sfx('tap');
   }
 }
 function shake(msg, say) {   // the row shakes; only hard-mode rules need words on screen
   const row = rows[game.guesses.length];
-  row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake');
+  row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); C.sfx('bad');
   if (say) C.toast(msg, 2200);
   $('sr').textContent = ''; setTimeout(() => $('sr').textContent = msg, 50);   // still read out by VoiceOver
 }
@@ -189,15 +189,10 @@ function shareText() {
   const grid = game.guesses.map(g => score(g, game.answer).map(s => em[s]).join('')).join('\n');
   return `${head}\n${grid}`;   // no link: in Messages its preview card can push the text box out of sight (v94)
 }
-async function share() {
-  const text = shareText(), ta = $('stCopy');
-  if (navigator.share && matchMedia('(pointer:coarse)').matches) {
-    try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  try { await navigator.clipboard.writeText(text); C.toast('Copied result to clipboard'); return; } catch {}
-  ta.value = text; ta.hidden = false; ta.focus(); ta.select();
-  C.toast('Select and copy the text below', 2200);
-}
+const share = () => C.shareResult(shareText());   // v106: with a picture of the result where the phone can
+const cardArt = () => { const won = game.status === 'won', n = game.guesses.length, ms = game.t0 && game.t1 ? game.t1 - game.t0 : null;
+  return { cap: mode === 'daily' ? `No. ${game.day + 1}` : 'Practice', big: `${won ? n : 'X'}/6`, sub: won ? (ms != null ? C.fmtTime(ms) : 'Solved') : 'Missed it',
+    grid: game.guesses.map(g => score(g, game.answer).map(s => ({ hit: 'var(--hit)', near: 'var(--near)', miss: 'var(--miss)' })[s])) }; };
 
 // ---------- the word: definition + example ----------
 let tick;
@@ -233,7 +228,7 @@ function openStats() {
   const done = game.status !== 'play', won = game.status === 'won', ms = game.t0 && game.t1 ? game.t1 - game.t0 : null;
   $('stCap').textContent = done ? [mode === 'daily' ? `No. ${game.day + 1}` : 'Practice', won ? `Solved in ${game.guesses.length}` : 'Missed', won && ms != null ? C.fmtTime(ms) : ''].filter(Boolean).join(' · ') : '';
   $('stTitle').hidden = done;
-  showWord(done); C.moment(done && finKey());
+  showWord(done); C.moment(done && finKey()); if (done) C.prepCard(shareText(), cardArt());
   $('stCopy').hidden = true;
   $('stEnd').innerHTML = done ? `<div class="end"><button class="btn" id="bShare">Share</button>${mode === 'daily'
     ? `<button class="link" id="bLb"><span id="rkTxt">${esc(C.store().profile?.name || 'You')} on today’s board</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><p class="cd">Next word in <span id="cd">--:--:--</span></p>`

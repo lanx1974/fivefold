@@ -69,7 +69,7 @@ function drawSweep(on, today) {
   el.hidden = false;
   if (first) { S.sweepSeen = today; C.save();
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
-      setTimeout(() => el.isConnected && C.cheer(el, 3), 450); } }
+      setTimeout(() => { if (el.isConnected) { C.cheer(el, 3); C.sfx('rare'); } }, 450); } }
 }
 // The weekly recap: on Sunday (this week so far) and Monday (last week), a card of your week, until you close it.
 const weekOf = today => { const wd = (new Date().getDay() + 6) % 7; return wd === 6 ? [today - 6, today] : wd === 0 ? [today - 7, today - 1] : null; };

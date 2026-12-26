@@ -162,6 +162,11 @@ the game's leaderboard order), `drawSweep` (all five done; `store.sweeps` for th
 plays once a day), `drawRecap` (Sunday/Monday, `store.recapShut` per week). `C.dayTurned()` replaces the old reload at
 midnight in each game's countdown. Test: t106.
 
+v106: `C.sfx(name)` (tap, good, bad, win, rare; silent unless `store.sound`; `Core.sfxLog` lets tests see them).
+Share pictures: each results screen calls `C.prepCard(text, cardArt())` as it opens, because iPhone only allows
+`navigator.share` straight after a tap, so the PNG must already exist; `C.shareResult(text)` shares it with the text.
+Never put today's answer in the picture (Logic's picture, Path's route): use the game's mark. Test: t107.
+
 ## Home Screen hand-over and the puzzle nudge (v103)
 
 - iPhone gives a Home Screen app its own storage: someone who played in Safari starts as a new player there. The install

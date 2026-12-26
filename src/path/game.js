@@ -147,7 +147,7 @@ function step(c) {   // move the head into c: backwards undoes, forwards extends
   if (p.length > 1 && c === p[p.length - 2]) { p.pop(); return true; }
   if (!canStep(c)) return false;
   if (!game.t0) return false;   // v99: the clock (and play) starts after the countdown
-  p.push(c);
+  p.push(c); C.sfx('tap');
   if (P.clues[c]) { $('sr').textContent = `Reached ${P.clues[c]}`; }
   return true;
 }
@@ -240,15 +240,9 @@ function shareText() {
   const t = C.fmtTime(game.t1 - game.t0);
   return `${mode === 'daily' ? `Path #${game.day + 1}` : 'Path practice'} · ${t}\n${P.n} × ${P.n}, ${P.count} numbers`;   // no link: in Messages its preview card can push the text box out of sight (v94)
 }
-async function share() {
-  const text = shareText(), ta = $('stCopy');
-  if (navigator.share && matchMedia('(pointer:coarse)').matches) {
-    try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  try { await navigator.clipboard.writeText(text); C.toast('Copied result to clipboard'); return; } catch {}
-  ta.value = text; ta.hidden = false; ta.focus(); ta.select();
-  C.toast('Select and copy the text below', 2200);
-}
+const share = () => C.shareResult(shareText());   // v106: with a picture of the result where the phone can
+const cardArt = () => ({ cap: mode === 'daily' ? `No. ${game.day + 1}` : 'Practice', big: C.fmtTime(game.t1 - game.t0), sub: `${P.n} × ${P.n}, ${P.count} numbers`,
+  lines: mode === 'daily' ? { w: 3, h: 3, list: [{ cells: [0, 1, 2, 5, 4, 3, 6, 7, 8], color: 'var(--a-path)' }] } : { w: P.n, h: P.n, list: [{ cells: game.path, color: 'var(--a-path)' }] } });   // the daily route stays a surprise
 let tick;
 function openStats() {
   const s = gs.stats || blankStats(), today = dayIndex();
@@ -258,7 +252,7 @@ function openStats() {
   const done = game.status === 'won';
   $('stCap').textContent = done ? [mode === 'daily' ? `No. ${game.day + 1}` : 'Practice', `${P.n} × ${P.n}`, `${P.count} numbers`].join(' · ') : '';
   $('stTitle').hidden = done;
-  $('stWord').hidden = !done; C.moment(done && finKey());
+  $('stWord').hidden = !done; C.moment(done && finKey()); if (done) C.prepCard(shareText(), cardArt());
   if (done) {
     $('wcThumb').setAttribute('viewBox', `0 0 ${P.n} ${P.n}`);
     $('wcThumb').innerHTML = lineSVG(game.path, P.T, .5);

@@ -48,3 +48,8 @@ main{flex:1;display:grid;place-items:center;padding:4px 16px;overflow:hidden;con
 @keyframes hbump{40%{transform:scale(1.06)}}
 #sb .ord{fill:var(--a-search);font:700 .26px Inter,system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
 .trace.ok{color:var(--a-search)}
+/* v106: the line you're tracing glows, and each new letter pops */
+#sb .p .glow{fill:none;stroke:var(--s-pick);stroke-width:.66;stroke-linecap:round;stroke-linejoin:round;opacity:.22}
+#sb .p .dot.last{animation:dpop .26s cubic-bezier(.3,1.7,.5,1) both;transform-box:fill-box;transform-origin:center}
+@keyframes dpop{0%{transform:scale(.7)}100%{transform:none}}
+@media (prefers-reduced-motion: reduce){#sb .p .dot.last{animation:none}}

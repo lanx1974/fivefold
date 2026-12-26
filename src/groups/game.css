@@ -41,3 +41,11 @@ main{flex:1;display:grid;place-items:center;padding:8px 16px;overflow:hidden}
  .tile,.band{height:clamp(40px,15svh,60px)}
  .gfoot{grid-column:2;grid-row:2;align-self:center;flex-direction:column}
 }
+/* v106: tiles lift when picked and press down under a finger */
+.tile{transition:background .15s,color .15s,transform .32s cubic-bezier(.3,1.6,.5,1),box-shadow .2s}
+.tile:active{transform:scale(.93);transition-duration:.08s}
+.tile.sel{transform:translateY(-3px) scale(1.03);box-shadow:0 6px 14px light-dark(#7a4e9c40,#0008)}
+.tile.sel:active{transform:translateY(-1px) scale(.97)}
+.tile.pop{animation:tpop .34s cubic-bezier(.3,1.6,.5,1)}
+@keyframes tpop{0%{transform:scale(.92)}60%{transform:translateY(-4px) scale(1.06)}100%{transform:translateY(-3px) scale(1.03)}}
+@media (prefers-reduced-motion: reduce){.tile.sel{transform:none}.tile.pop{animation:none}}

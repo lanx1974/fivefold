@@ -47,8 +47,8 @@ const ctr = c => [c % W + .5, (c / W | 0) + .5];
 const letter = c => P.rows[c / W | 0][c % W];
 function wordSVG(cells, cls, letters = true) {
   const pts = cells.map(c => ctr(c).join(',')).join(' ');
-  return `<g class="${cls}"><polyline class="ln" points="${pts}"/>${letters ? cells.map(c => { const [x, y] = ctr(c);
-    return `<circle class="dot" cx="${x}" cy="${y}" r=".4"/><text class="ch" x="${x}" y="${y + .02}">${letter(c)}</text>`; }).join('') : ''}</g>`;
+  return `<g class="${cls}">${cls === 'p' ? `<polyline class="glow" points="${pts}"/>` : ''}<polyline class="ln" points="${pts}"/>${letters ? cells.map((c, i) => { const [x, y] = ctr(c);
+    return `<circle class="dot${cls === 'p' && i === cells.length - 1 ? ' last' : ''}" cx="${x}" cy="${y}" r=".4"/><text class="ch" x="${x}" y="${y + .02}">${letter(c)}</text>`; }).join('') : ''}</g>`;
 }
 function draw() {
   const done = new Set(game.found.flatMap(w => P.paths[w])), picked = new Set(sel);
@@ -116,13 +116,13 @@ sb.addEventListener('pointerdown', e => {
   if (sel.length && c === sel[sel.length - 1] && sel.length > 1) { check(); return; }   // tap the last letter again to check
   if (!sel.length || !(adjacent(sel[sel.length - 1], c) && !sel.includes(c))) sel = [];
   if (!sel.includes(c)) sel.push(c);
-  dragging = true; moved = false; sb.setPointerCapture(e.pointerId);
+  C.sfx('tap'); dragging = true; moved = false; sb.setPointerCapture(e.pointerId);
   showTrace(sel.map(letter).join('')); draw();
 });
 sb.addEventListener('pointermove', e => {
   if (!dragging) return;
   const c = cellAt(e, true); if (c < 0 || c === sel[sel.length - 1]) return;
-  if (extend(c)) { moved = true; showTrace(sel.map(letter).join('')); draw(); }
+  if (extend(c)) { moved = true; C.sfx('tap'); showTrace(sel.map(letter).join('')); draw(); }
 });
 const endDrag = () => { if (!dragging) return; dragging = false; if (moved && sel.length > 1) check(); };
 sb.addEventListener('pointerup', endDrag); sb.addEventListener('pointercancel', endDrag);
@@ -130,7 +130,7 @@ function check() {
   const word = sel.map(letter).join('');
   const hit = allWords().find(w => w === word && !game.found.includes(w) && [...P.paths[w]].sort().join() === [...sel].sort().join());
   if (hit) {
-    game.found.push(hit); sel = []; fresh1 = hit;
+    game.found.push(hit); sel = []; fresh1 = hit; if (game.found.length < allWords().length) C.sfx('good');
     showTrace(hit === P.key ? `${hit} · the theme` : hit);
     $('sr').textContent = `Found ${hit}${hit === P.key ? ', the theme word' : ''}`;
     if (mode === 'daily') summary();
@@ -148,7 +148,7 @@ function check() {
     traceT = setTimeout(() => showTrace(''), 1600); return;
   }
   const was = game.found.includes(word) || game.other.includes(word) ? 'Already found' : word.length < 4 ? 'Too short' : 'Not in the word list';
-  sel = []; draw(); showTrace(was, 'no');
+  sel = []; draw(); showTrace(was, 'no'); C.sfx('bad');
   traceT = setTimeout(() => showTrace(''), 1300);
 }
 $('bHint').onclick = () => {
@@ -207,15 +207,9 @@ function shareText() {
   const marks = game.found.map(w => (game.hinted.includes(w) ? '💡' : '') + (w === P.key ? '🔷' : '🔵')).join('');
   return `${mode === 'daily' ? `Search #${SP.number(game.day)}` : 'Search practice'} · “${P.clue}”\n${marks}\n${hintText(game.hints)} · ${C.fmtTime(game.t1 - game.t0)}`;   // no link: in Messages its preview card can push the text box out of sight (v94)
 }
-async function share() {
-  const text = shareText(), ta = $('stCopy');
-  if (navigator.share && matchMedia('(pointer:coarse)').matches) {
-    try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  try { await navigator.clipboard.writeText(text); C.toast('Copied result to clipboard'); return; } catch {}
-  ta.value = text; ta.hidden = false; ta.focus(); ta.select();
-  C.toast('Select and copy the text below', 2200);
-}
+const share = () => C.shareResult(shareText());   // v106: with a picture of the result where the phone can
+const cardArt = () => ({ cap: mode === 'daily' ? `No. ${SP.number(game.day)}` : 'Practice', big: C.fmtTime(game.t1 - game.t0), sub: hintText(game.hints),
+  grid: [game.found.map(w => game.hinted.includes(w) ? null : w === P.key ? 'var(--s-key)' : 'var(--s-word)')] });   // one square per word, in the order found
 let tick;
 function openStats() {
   const s = gs.stats || blankStats(), today = dayIndex();
@@ -225,7 +219,7 @@ function openStats() {
   const done = game.status === 'won';
   $('stCap').textContent = done ? [mode === 'daily' ? `No. ${SP.number(game.day)}` : 'Practice', P.clue].join(' · ') : '';
   $('stTitle').hidden = done;
-  $('stWord').hidden = !done; C.moment(done && finKey());
+  $('stWord').hidden = !done; C.moment(done && finKey()); if (done) C.prepCard(shareText(), cardArt());
   if (done) {
     $('wcThumb').setAttribute('viewBox', `0 0 ${W} ${H}`);
     $('wcThumb').innerHTML = allWords().map(w => wordSVG(P.paths[w], w === P.key ? 'k' : 'w', false)).join('');

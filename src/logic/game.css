@@ -35,3 +35,7 @@ main{flex:1;display:grid;place-items:center;padding:4px 12px;overflow:hidden;con
  main{grid-column:1;grid-row:2 / 4;padding:4px 0 10px}
  .lfoot{grid-column:2;grid-row:2;align-self:center}
 }
+/* v106: a square pops in as you fill or cross it */
+#lb .f.pop,#lb .x.pop{animation:lpop .3s cubic-bezier(.3,1.7,.5,1) both;transform-box:fill-box;transform-origin:center}
+@keyframes lpop{0%{transform:scale(.45);opacity:.4}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){#lb .f.pop,#lb .x.pop{animation:none}}
