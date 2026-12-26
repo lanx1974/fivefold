@@ -785,7 +785,7 @@ async function checkGroups() {
   paintGroupsItem(); G.onGroups?.();
 }
 $('bMe').onclick = () => show($('dMenu'));
-// ---------- the top bar's ••• menu, the same on every page: you, Settings, Manage groups (admin) and Join a group ----------
+// ---------- the top bar's ••• menu, the same on every page: you, Settings, Manage chores (admins) and Circles ----------
 const MI = {
   cog: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   groups: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M7.5 9h9M7.5 13h9M7.5 17h5"/></svg>',
@@ -812,9 +812,8 @@ function drawMore() {
   const groups = onHome() || onGroupsPage();
   $('more').innerHTML = `<button class="mi mme" role="menuitem" data-me="1"><span class="av">${$('meAv').innerHTML}</span><span>${esc(p.name || 'You')}<small>Profile</small></span></button>`
     + set
-    + (groups && store.isAdmin ? mItem('id="bManage" data-manage="1"', 'Manage groups', esc(G.manageSub?.() || 'Members, tasks and invites'), MI.groups) : '')
-    + (groups || /\/games\/family\//.test(location.pathname) ? mItem('data-circ="1"', 'Circles', 'Family and friends for the puzzles', MI.circ) : '')   // v109: and on the Family page
-    + (groups ? `<a class="mi" role="menuitem" href="${ROOT}games/tasks/#join">${MI.join}<span>Join a group<small>With an invite code</small></span></a>` : '')
+    + (groups && (store.isAdmin || window.Circles?.mine().some(c => window.Circles.isAdmin(c))) ? mItem('id="bManage" data-manage="1"', 'Manage chores', esc(G.manageSub?.() || 'Lists, chores and suggestions'), MI.groups) : '')   // v111: circle admins too
+    + (groups || /\/games\/family\//.test(location.pathname) ? mItem('data-circ="1"', 'Circles', 'Family and friends: join, invite, roles', MI.circ) : '')   // v109: and on the Family page; v111: joining is here
     + (onHome() ? `<a class="mi" role="menuitem" href="${ROOT}games/guide/">${MI.guide}<span>Guide<small>Get the most out of Elevenses</small></span></a>` : '');
 }
 function openMore(on) {

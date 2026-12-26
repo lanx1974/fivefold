@@ -29,10 +29,10 @@ const U = 'http://localhost:8812/fivefold/';
   }
   await m.goto(U + 'games/tasks/'); await m.waitForTimeout(2500);
   const ti = await more(); check(!ti.some(x => /^(Practice|How to play|Leaderboard)/.test(x)), 'Groups’ ••• has no puzzle items');
-  check(ti.some(x => x.startsWith('Join a group')) && ti.some(x => x.startsWith('Settings')) && !ti.some(x => x.startsWith('Guide')), 'Groups’ •••: Join a group and Settings, no Guide: ' + ti.join(' / '));
+  check(ti.some(x => x.startsWith('Circles')) && ti.some(x => x.startsWith('Settings')) && !ti.some(x => x.startsWith('Guide')), 'Groups’ •••: Circles and Settings, no Guide: ' + ti.join(' / '));
   await m.goto(U); await m.waitForTimeout(2500);
-  const hi = await more(); check(hi.some(x => x.startsWith('Guide')) && hi.some(x => x.startsWith('Settings')) && hi.some(x => x.startsWith('Join a group')), 'home •••: Settings, Join a group and Guide: ' + hi.join(' / '));
+  const hi = await more(); check(hi.some(x => x.startsWith('Guide')) && hi.some(x => x.startsWith('Settings')) && hi.some(x => x.startsWith('Circles')), 'home •••: Settings, Circles and Guide: ' + hi.join(' / '));
   await m.goto(U + 'games/guide/'); await m.waitForTimeout(2500);
-  const gi = await more(); check(!gi.some(x => /^(Guide|Join a group|Manage)/.test(x)) && gi.some(x => x.startsWith('Settings')), 'the guide’s •••: no group items or Guide: ' + gi.join(' / '));
+  const gi = await more(); check(!gi.some(x => /^(Guide|Circles|Manage)/.test(x)) && gi.some(x => x.startsWith('Settings')), 'the guide’s •••: no group items or Guide: ' + gi.join(' / '));
   check(!errs.length, 'no page errors: ' + errs.join(' | '));
 } catch (e) { out.push('STOPPED ' + e.stack); } finally { await b?.close(); console.log(out.join('\n')); } })();

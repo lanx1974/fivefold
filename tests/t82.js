@@ -16,8 +16,8 @@ const dump = async () => (await (await fetch('http://localhost:8811/mock/dump'))
   check(await m.locator('#fam .remind, #fam a[href="#join"], #fam #bManage').count() === 0 && await m.locator('#fam [data-nowby]').count() === 2, 'no reminders, join link or Manage on the page; By time / By group are back on it');
   await m.screenshot({ path: 'tb-list.png' });
   await m.click('#bMore'); await m.waitForTimeout(300);
-  check(await m.locator('#more').isVisible() && (await m.locator('#more .mi').allTextContents()).some(x => x.startsWith('Join a group')), '••• opens the menu, with Join a group');
-  check((await m.locator('#more .mi').allTextContents()).map(x => /Profile$/.test(x) ? 'Profile' : x.split(/(?=[A-Z])/)[0]).join() === 'Profile,Settings,Circles,Join a group', 'the menu on Groups: profile, settings, circles (v108), join (no Manage for a member, no Guide since v102): ' + (await m.locator('#more .mi').allTextContents()).join(' | '));
+  check(await m.locator('#more').isVisible() && (await m.locator('#more .mi').allTextContents()).some(x => x.startsWith('Circles')), '••• opens the menu, with Circles (joining is there since v111)');
+  check((await m.locator('#more .mi').allTextContents()).map(x => /Profile$/.test(x) ? 'Profile' : x.split(/(?=[A-Z])/)[0]).join() === 'Profile,Settings,Circles', 'the menu on Groups: profile, settings, circles (v111: joining is in Circles; no Manage for a member, no Guide since v102): ' + (await m.locator('#more .mi').allTextContents()).join(' | '));
   check(await m.locator('#more [data-nowby], #more #pushOn, #more #bOwn, #more [data-nick]').count() === 0, 'and nothing else');
   await m.screenshot({ path: 'tb-menu.png' });
   await m.mouse.click(8, 240); await m.waitForTimeout(300);
@@ -27,8 +27,8 @@ const dump = async () => (await (await fetch('http://localhost:8811/mock/dump'))
   await m.click('#bMore'); await m.click('#more [data-set]'); await m.waitForTimeout(500);
   check(await m.locator('#dSet').evaluate(d => d.open) && (await m.locator('#setGame').textContent()).includes('Reminders'), 'Settings opens, with Reminders in it: ' + await m.locator('#setGame').textContent());
   await m.keyboard.press('Escape'); await m.waitForTimeout(300);
-  await m.click('#bMore'); await m.locator('#more a[href$="#join"]').click(); await m.waitForTimeout(800);
-  check((await m.locator('#fTitle').textContent()) === 'Join a group' && await m.locator('#more').isHidden(), 'Join a group opens the join page');
+  await m.goto(m.url().replace(/#.*$/, '') + '#join'); await m.waitForTimeout(1500);
+  check((await m.locator('#fTitle').textContent()) === 'Join a circle', 'an old #join link opens Join a circle (v111)');
   await m.click('#bk'); await m.waitForTimeout(1200);
   await m.click('#bMore'); await m.click('#more [data-me]'); await m.waitForTimeout(500);
   check(await m.locator('#dMenu').evaluate(d => d.open), 'Profile opens the profile sheet'); await m.keyboard.press('Escape'); await m.waitForTimeout(300);

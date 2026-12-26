@@ -401,6 +401,29 @@ dialog:focus,dialog:focus-visible{outline:none}
 .ciinv .cirow .btn{flex:1}
 .ciend{margin:28px 0 8px;text-align:center}
 .cifam{display:flex;align-items:center;justify-content:center;width:100%;margin:4px 0 6px;text-decoration:none}   /* v109 */
+/* v111: a circle's chore lists and its people's roles */
+.cilists{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+.cilist2{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0 18px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);text-decoration:none;font-size:17px;font-weight:600}
+.cilist2 span:last-child{color:var(--soft);font-size:22px}
+.cinewl{margin-bottom:8px}
+.cimem li{flex-wrap:wrap}
+.cip{display:flex;align-items:center;gap:12px;flex:1;min-width:0;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.cip .nm{flex:1;min-width:0}
+.cich{flex:none;color:var(--soft);font-size:22px;line-height:1;transition:transform .2s}
+button.cip[aria-expanded="true"] .cich{transform:rotate(90deg)}
+.ciopts{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0 4px 52px}
+.ciopts .chip{min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--rule);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600}
+.ciopts .chip[aria-pressed="true"]{background:var(--a-tasks);border-color:var(--a-tasks);color:#fff}
+.ciopts .chip:disabled{opacity:.6}
+.ciopts .chip.sure{background:var(--bad,#c0392b);border-color:transparent;color:#fff}
+.ciopts .rm{margin-left:auto}
+.cireq li{gap:10px}.cireq .nm{flex:1}.cireq .btn.sm{min-height:40px;border-radius:20px;padding:0 14px}
+.ciapp{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin:4px 0 8px;padding:12px 16px;border:0;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);font:inherit;font-size:16px;font-weight:600;text-align:left}
+.ciapp small{display:block;font-size:13px;font-weight:400;color:var(--soft);margin-top:2px}
+.ciapp i{flex:none;width:50px;height:30px;border-radius:15px;background:var(--rule);position:relative;transition:background .2s}
+.ciapp i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.25);transition:transform .2s}
+.ciapp[aria-pressed="true"] i{background:var(--a-tasks)}.ciapp[aria-pressed="true"] i::after{transform:translateX(20px)}
+.ciask{margin:10px 0 0}
 /* Groups: a group's chores, who did them, and the points */
 main.fam{flex:1;overflow:auto;padding:4px 16px 24px;-webkit-overflow-scrolling:touch}
 .fwrap{max-width:440px;margin:0 auto}
@@ -979,7 +1002,7 @@ body:not(.ingroup) main.fam{view-transition-name:today-card}
 
 <dialog id="dManage" class="full" aria-labelledby="mgH"><div class="dc">
  <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rbsp" aria-hidden="true"></span></div>
- <div class="ttl dttl"><h2 class="bigt" id="mgH">Manage groups</h2></div>
+ <div class="ttl dttl"><h2 class="bigt" id="mgH">Manage chores</h2></div>
  <div id="mg"></div>
  <p class="note" id="mgNote"></p>
 </div></dialog>
@@ -1103,7 +1126,7 @@ body:not(.ingroup) main.fam{view-transition-name:today-card}
  <div id="setGame"></div>
  <div id="setNudge"></div>
  <div id="setSound"></div>
- <div class="set"><span>Join a group<small>Got an invite code?</small></span><a class="btn alt sm" href="../../games/tasks/#join" style="text-decoration:none">Join</a></div>
+ <div class="set"><span>Join a circle<small>Got an invite code?</small></span><a class="btn alt sm" href="../../games/tasks/#join" style="text-decoration:none">Join</a></div>
  <div class="set"><span>Install on your phone<small id="instTxt">Add Elevenses to your Home Screen</small></span><button class="btn alt sm" id="bHow">Show me</button></div>
  <div id="adRow" hidden>
   <div class="set"><span>Players<small>Admin: real names and referrals</small></span><button class="btn alt sm" id="bAdmin">Open</button></div>
@@ -1120,7 +1143,7 @@ body:not(.ingroup) main.fam{view-transition-name:today-card}
 const SUITE = {
   brand: 'Elevenses',
   hubLive: true,
-  version: 110, nudgeLive: true,   // the daily puzzle nudge's switch (its database part went live with v103)
+  version: 111, nudgeLive: true,   // the daily puzzle nudge's switch (its database part went live with v103)
   games: [
     { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
     { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
@@ -1130,17 +1153,18 @@ const SUITE = {
     { id: 'path', name: 'Path', blurb: 'One line, every square', live: true },
   ],
 };</script>
-<script>// v108 circles: groups of people for the puzzles ("The Lancashires", "Uni friends"). Anyone makes one, names it and
-// invites people with a code; whoever made it runs it (one organiser). A circle filters the leaderboards to just its
-// people, lets them cheer each other's results, and gets a Sunday recap on the home page. Someone can be in several.
-// Chore groups are separate. Cheers on chores live in Groups (games/tasks), using send() here.
+<script>// v108 circles: groups of people ("The Lancashires", "Uni friends"). Anyone makes one, names it and invites people with
+// a code. A circle filters the leaderboards to just its people, lets them cheer each other's results, and gets a
+// Sunday recap on the home page. Someone can be in several. v111: circles are the only shared thing: a circle's chore
+// lists (groups with circle_id) are run by its admins. Its maker is the lead admin; the lead or any admin makes others
+// admins and lets people add chores; only the lead hands the lead on. Cheers on chores live in Groups (games/tasks).
 const Circles = (() => {
   // core keeps its helpers to itself: borrow them through window.Core when they're needed
   const K = () => window.Core, $ = id => document.getElementById(id), S = () => K().store();
   const api = (p, o) => K().api(p, o), online = () => K().online(), myId = () => K().myId(), save = () => K().save();
   const toast = (m, ms) => K().toast(m, ms), sfx = n => K().sfx(n), buzz = ms => K().buzz?.(ms), show = d => K().show(d), shareOut = t => K().shareOut(t);
   const avatarHTML = (n, i) => K().avatarHTML(n, i), esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let list = null, at = 0, busy = null, view = null, renaming = false;
+  let reqs = [], list = null, at = 0, busy = null, view = null, renaming = false;
   const P = {};   // players we've looked up: id -> { id, name, avatar }
   const mine = () => list || S()?.circles?.list || [];
   const me = () => myId();
@@ -1155,16 +1179,22 @@ const Circles = (() => {
     if (!force && list && Date.now() - at < 60000) return list;
     busy = (async () => {
       try {
-        const [cs, ms] = await Promise.all([api('circles?select=id,name,owner,created_at&order=created_at'), api('circle_members?select=circle_id,player_id,joined_at')]);
-        list = (cs || []).map(c => ({ ...c, members: (ms || []).filter(m => m.circle_id === c.id).sort((a, b) => String(a.joined_at).localeCompare(String(b.joined_at))).map(m => m.player_id) }));
+        const [cs, ms, ls] = await Promise.all([api('circles?select=id,name,owner,approve,created_at&order=created_at'), api('circle_members?select=circle_id,player_id,joined_at,admin,can_add'),
+          api('groups?select=id,name,circle_id&circle_id=not.is.null&order=created_at').catch(() => [])]);
+        reqs = (await api('circle_requests?select=circle_id,player_id,made_at&order=made_at').catch(() => [])) || [];   // v111: yours, and ones you can approve
+        list = (cs || []).map(c => { const mm = (ms || []).filter(m => m.circle_id === c.id).sort((a, b) => String(a.joined_at).localeCompare(String(b.joined_at)));
+          return { ...c, members: mm.map(m => m.player_id), admins: mm.filter(m => m.admin || m.player_id === c.owner).map(m => m.player_id),
+            adders: mm.filter(m => m.can_add).map(m => m.player_id), lists: (ls || []).filter(l => l.circle_id === c.id).map(l => ({ id: l.id, name: l.name })) }; });
         at = Date.now(); S().circles = { at, list }; save();
-        await needNames(list.flatMap(c => c.members));
+        await needNames([...list.flatMap(c => c.members), ...reqs.map(r => r.player_id)]);
       } catch {}
       busy = null; return mine();
     })();
     return busy;
   }
   const mates = () => new Set(mine().flatMap(c => c.members).filter(i => i !== me()));
+  const isAdmin = (c, p = me()) => !!c && (c.owner === p || (c.admins || []).includes(p));   // v111
+  const runBy = c => c.owner === me() ? 'you lead it' : isAdmin(c) ? 'you’re an admin' : 'led by ' + nm(c.owner);
 
   // ---------- on a leaderboard: Everyone, or one circle ----------
   const pick = () => mine().some(c => c.id === S().lbCirc) ? S().lbCirc : '';
@@ -1235,25 +1265,44 @@ const Circles = (() => {
     const c = view && mine().find(x => x.id === view);
     if (view && !c) view = null;
     $('ciH').textContent = c ? c.name : 'Circles';
-    $('ciSub').textContent = c ? `${c.members.length} ${c.members.length === 1 ? 'person' : 'people'} · ${c.owner === me() ? 'you run it' : 'run by ' + nm(c.owner)}` : 'Family and friends: a leaderboard of just you, cheers and a Sunday recap';
+    $('ciSub').textContent = c ? `${c.members.length} ${c.members.length === 1 ? 'person' : 'people'} · ${runBy(c)}` : 'Family and friends: chores, questions, a leaderboard of just you and cheers';
     if (!online() || !S().profile) { B.innerHTML = '<p class="note">Circles need the shared leaderboard and a player name.</p>'; return; }
     B.innerHTML = c ? detail(c) : home();
   }
   function home() {
     const cs = mine();
-    return (cs.length ? `<ul class="cilist">${cs.map(c => `<li><button class="cicard" data-open="${esc(c.id)}"><span class="cin">${esc(c.name)}</span><span class="cis">${c.members.length} ${c.members.length === 1 ? 'person' : 'people'} · ${c.owner === me() ? 'you run it' : 'run by ' + esc(nm(c.owner))}</span><span class="cifaces">${c.members.slice(0, 5).map(i => `<span class="av">${avatarHTML(P[i]?.name || '?', P[i]?.avatar)}</span>`).join('')}</span></button></li>`).join('')}</ul>`
-      : '<p class="ciempty">Make a circle for your family or friends, then share its code. You’ll get a leaderboard of just you, can cheer each other on, and see a recap every Sunday.</p>')
+    return (cs.length ? `<ul class="cilist">${cs.map(c => `<li><button class="cicard" data-open="${esc(c.id)}"><span class="cin">${esc(c.name)}</span><span class="cis">${c.members.length} ${c.members.length === 1 ? 'person' : 'people'} · ${esc(runBy(c))}</span><span class="cifaces">${c.members.slice(0, 5).map(i => `<span class="av">${avatarHTML(P[i]?.name || '?', P[i]?.avatar)}</span>`).join('')}</span></button></li>`).join('')}</ul>`
+      : (myAsks().length ? '' : '<p class="ciempty">Make a circle for your family or friends, then share its code. Share chores and points, answer a question a day, have a leaderboard of just you and cheer each other on.</p>')) + (myAsks().length ? `<p class="fine ciask">Waiting for an admin to let you in: ${myAsks().map(r => '<b>a circle</b>').join(', ')}.</p>` : '')
       + `<div class="ciform"><label class="fld" for="ciName">Make a circle</label><div class="cirow"><input class="inp" id="ciName" maxlength="40" placeholder="e.g. The Lancashires" autocomplete="off"><button class="btn sm" id="ciMake">Make</button></div>
         <label class="fld" for="ciCode">Join with a code</label><div class="cirow"><input class="inp" id="ciCode" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC234"><button class="btn sm alt" id="ciJoin">Join</button></div>
         <p class="err" id="ciErr" aria-live="polite"></p></div>`;
   }
+  let opened = null;   // the person whose options are showing
   function detail(c) {
-    const own = c.owner === me();
-    return (own && renaming ? `<div class="cirow ciren"><input class="inp" id="ciNew" maxlength="40" value="${esc(c.name)}" aria-label="Circle name"><button class="btn sm" id="ciRenGo">Save</button></div>` : own ? '<p class="cimeta"><button class="link" id="ciRen">Rename</button></p>' : '')
-      + `<a class="btn cifam" href="${esc(K().ROOT)}games/family/#c=${esc(c.id)}">Question of the day, quiz and polls</a>`   // v109
-      + `<h3 class="mgsec">People</h3><ul class="lb cimem">${c.members.map(i => `<li${i === me() ? ' class="me"' : ''}><span class="av">${avatarHTML(P[i]?.name || '?', P[i]?.avatar)}</span><span class="nm">${esc(i === me() ? (P[i]?.name || S().profile?.name || 'You') + ' (you)' : nm(i))}${i === c.owner ? '<small>Organiser</small>' : ''}</span>${own && i !== me() ? `<button class="rm" data-rmm="${esc(i)}">Remove</button>` : ''}</li>`).join('')}</ul>`
-      + (own ? `<h3 class="mgsec">Invite people</h3><div class="ciinv"><b class="cicode" id="ciCodeShow">······</b><p class="fine">Anyone with this code can join for 30 days. They type it in ••• › Circles, or tap your link.</p><div class="cirow"><button class="btn" id="ciShare">Share invite</button><button class="btn alt" id="ciFresh">New code</button></div></div>` : '')
-      + `<div class="ciend">${own ? '<button class="rm" id="ciDel">Delete circle</button>' : '<button class="rm" id="ciLeave">Leave circle</button>'}</div>`;
+    const lead = c.owner === me(), adm = isAdmin(c), R = K().ROOT;
+    const tag = i => i === c.owner ? 'Lead' : isAdmin(c, i) ? 'Admin' : (c.adders || []).includes(i) ? 'Adds chores' : '';
+    const opts = i => adm && i !== c.owner && opened === i ? `<div class="ciopts">${i !== me() || lead ? `<button class="chip" data-role="admin" data-p="${esc(i)}" aria-pressed="${isAdmin(c, i)}">Admin</button>` : ''}
+        <button class="chip" data-role="add" data-p="${esc(i)}" aria-pressed="${isAdmin(c, i) || (c.adders || []).includes(i)}"${isAdmin(c, i) ? ' disabled' : ''}>Can add chores</button>
+        ${lead ? `<button class="chip" data-lead="${esc(i)}">Make lead</button>` : ''}${i !== me() ? `<button class="rm" data-rmm="${esc(i)}">Remove</button>` : ''}</div>` : '';
+    return (adm && renaming ? `<div class="cirow ciren"><input class="inp" id="ciNew" maxlength="40" value="${esc(c.name)}" aria-label="Circle name"><button class="btn sm" id="ciRenGo">Save</button></div>` : adm ? '<p class="cimeta"><button class="link" id="ciRen">Rename</button></p>' : '')
+      + `<a class="btn cifam" href="${esc(R)}games/family/#c=${esc(c.id)}">Question of the day, quiz and polls</a>`   // v109
+      + `<h3 class="mgsec">Chores</h3>${(c.lists || []).length ? `<ul class="cilists">${c.lists.map(l => `<li><a class="cilist2" href="${esc(R)}games/tasks/#g=${esc(l.id)}"><span>${esc(l.name)}</span><span aria-hidden="true">›</span></a></li>`).join('')}</ul>`
+          : `<p class="fine">${adm ? 'No chore lists yet. Make one: “Kitchen”, “Dog care”, “Garden”.' : 'No chore lists yet. An admin can make one.'}</p>`}`
+      + (adm ? `<div class="cirow cinewl"><input class="inp" id="ciList" maxlength="40" placeholder="New chore list, e.g. Kitchen" autocomplete="off" aria-label="New chore list"><button class="btn sm alt" id="ciListGo">Make</button></div>` : '')
+      + `<h3 class="mgsec">People</h3>${adm ? '<p class="fine">Tap someone to make them an admin or let them add chores. Admins set points and turns; anyone can suggest a chore.</p>' : ''}
+        <ul class="lb cimem">${c.members.map(i => `<li${i === me() ? ' class="me"' : ''}>${adm && i !== c.owner ? `<button class="cip" data-who="${esc(i)}" aria-expanded="${opened === i}">` : '<span class="cip">'}<span class="av">${avatarHTML(P[i]?.name || '?', P[i]?.avatar)}</span><span class="nm">${esc(i === me() ? (P[i]?.name || S().profile?.name || 'You') + ' (you)' : nm(i))}${tag(i) ? `<small>${tag(i)}</small>` : ''}</span>${adm && i !== c.owner ? '<span class="cich" aria-hidden="true">›</span></button>' : '</span>'}${opts(i)}</li>`).join('')}</ul>`
+      + (adm ? `${waiting(c).length ? `<h3 class="mgsec">Waiting to join</h3><ul class="lb cireq">${waiting(c).map(r => `<li><span class="av">${avatarHTML(P[r.player_id]?.name || '?', P[r.player_id]?.avatar)}</span><span class="nm">${esc(nm(r.player_id))}</span><button class="btn alt sm" data-no="${esc(r.player_id)}">Decline</button><button class="btn sm" data-yes="${esc(r.player_id)}">Let in</button></li>`).join('')}</ul>` : ''}
+        <h3 class="mgsec">Add someone</h3><div class="cirow"><input class="inp" id="ciAdd" maxlength="40" placeholder="Their player name, exactly" autocomplete="off" autocapitalize="words" aria-label="Player name to add"><button class="btn sm alt" id="ciAddGo">Add</button></div><p class="err" id="ciErr" aria-live="polite"></p>
+        <button class="ciapp" id="ciApp" aria-pressed="${!!c.approve}"><span>Ask an admin before people join<small>${c.approve ? 'On: the code sends you a request to let them in' : 'Off: anyone with the code joins straight away'}</small></span><i aria-hidden="true"></i></button>` : '')
+      + (adm ? `<h3 class="mgsec">Invite people</h3><div class="ciinv"><b class="cicode" id="ciCodeShow">······</b><p class="fine">Anyone with this code can join for 30 days. They type it in ••• › Circles, or tap your link.</p><div class="cirow"><button class="btn" id="ciShare">Share invite</button><button class="btn alt" id="ciFresh">New code</button></div></div>` : '')
+      + `<div class="ciend">${lead ? `${c.members.length > 1 ? '<p class="fine">To leave, make someone else the lead first.</p>' : ''}<button class="rm" id="ciDel">Delete circle</button>` : '<button class="rm" id="ciLeave">Leave circle</button>'}</div>`;
+  }
+  const waiting = c => reqs.filter(r => r.circle_id === c.id);
+  const myAsks = () => reqs.filter(r => r.player_id === me() && !mine().some(c => c.id === r.circle_id));
+  async function role(c, body, done) {
+    try { const ok = await api('rpc/circle_role', { method: 'POST', body: JSON.stringify({ c: c.id, ...body }) }); if (!ok) throw 0; toast(done, 1400); }
+    catch { toast('Couldn’t change that. Check your connection.', 2200); }
+    await load(true); draw();
   }
   async function code(c, fresh) {
     try { const k = await api('rpc/circle_code', { method: 'POST', body: JSON.stringify({ c: c.id, fresh: !!fresh }) }); c.code = k; const el = $('ciCodeShow'); if (el && k) el.textContent = k; return k; } catch { toast('Couldn’t get a code. Check your connection.', 2200); }
@@ -1266,6 +1315,7 @@ const Circles = (() => {
     err('');
     try {
       const r = await api('rpc/join_group', { method: 'POST', body: JSON.stringify({ p_code: k }) });
+      if (r?.ok && r.pending) { toast(`Asked to join ${r.name}. An admin will let you in.`, 3000); await load(true); draw(); return true; }
       if (r?.ok && r.circle) { toast(`You’ve joined ${r.name}`, 2200); sfx('good'); await load(true); view = r.circle; draw(); return true; }
       if (r?.ok) { toast(`You’ve joined the group ${r.name}`, 2600); return true; }
       err({ code: 'That code didn’t work. Check it, or ask for a new one.', locked: 'Too many tries. Wait an hour and try again.', full: 'That circle is full (50 people).', many: 'You’re in 20 circles already.', player: 'Pick a player name first.' }[r?.why] || 'That didn’t work.');
@@ -1274,7 +1324,7 @@ const Circles = (() => {
   async function click(e) {
     const b = e.target.closest('button'); if (!b) return;
     const c = view && mine().find(x => x.id === view);
-    if (b.dataset.open) { view = b.dataset.open; renaming = false; draw(); const k = mine().find(x => x.id === view); if (k?.owner === me()) code(k); return; }
+    if (b.dataset.open) { view = b.dataset.open; renaming = false; opened = null; draw(); const k = mine().find(x => x.id === view); if (isAdmin(k)) code(k); load(true).then(() => { if (view === k?.id) { draw(); if (isAdmin(k)) code(k); } }); return; }
     if (b.id === 'ciMake') {
       const n = $('ciName').value.trim(); if (!n) { err('Give it a name first.'); $('ciName').focus(); return; }
       b.disabled = true;
@@ -1289,7 +1339,33 @@ const Circles = (() => {
       const n = $('ciNew').value.trim(); if (!n) return;
       try { await api('circles?id=eq.' + c.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ name: n }) }); c.name = n; renaming = false; save(); toast('Renamed', 1200); }
       catch { toast('Couldn’t rename it. Check your connection.', 2200); }
-      draw(); if (c.owner === me()) code(c); return;
+      draw(); if (isAdmin(c)) code(c); return;
+    }
+    if (b.dataset.yes || b.dataset.no) { const p = b.dataset.yes || b.dataset.no, ok = !!b.dataset.yes; b.disabled = true;
+      try { if (!await api('rpc/circle_decide', { method: 'POST', body: JSON.stringify({ c: c.id, p, ok }) })) throw 0; toast(ok ? `${nm(p)} is in ${c.name}` : 'Declined', 1800); if (ok) sfx('good'); }
+      catch { toast('Couldn’t do that. Check your connection.', 2200); }
+      await load(true); draw(); if (isAdmin(c)) code(c); return; }
+    if (b.id === 'ciApp') { try { await api('rpc/circle_set', { method: 'POST', body: JSON.stringify({ c: c.id, p_approve: !c.approve }) }); toast(!c.approve ? 'New people will need an admin to let them in' : 'Anyone with the code joins straight away', 2200); } catch { toast('Couldn’t change that. Check your connection.', 2200); }
+      await load(true); draw(); if (isAdmin(c)) code(c); return; }
+    if (b.id === 'ciAddGo') { const n = $('ciAdd').value.trim(); if (!n) return $('ciAdd').focus(); b.disabled = true;
+      try { const r = await api('rpc/circle_add', { method: 'POST', body: JSON.stringify({ c: c.id, p_name: n }) });
+        if (r?.ok) { await load(true); draw(); if (isAdmin(c)) code(c); toast(`${nm(r.id)} is in ${c.name}`, 2000); sfx('good'); return; }
+        err({ name: 'No player has that name. Check the spelling: it must match exactly.', in: 'They’re in this circle already.', full: 'This circle is full (50 people).', many: 'They’re in 20 circles already.' }[r?.why] || 'That didn’t work.'); }
+      catch { err('Couldn’t reach the server. Check your connection.'); }
+      b.disabled = false; return; }
+    if (b.dataset.who) { opened = opened === b.dataset.who ? null : b.dataset.who; draw(); if (isAdmin(c)) code(c); return; }
+    if (b.dataset.role) { const p = b.dataset.p, on = b.getAttribute('aria-pressed') !== 'true';
+      return role(c, b.dataset.role === 'admin' ? { p, p_admin: on } : { p, p_add: on }, b.dataset.role === 'admin' ? (on ? `${nm(p)} is an admin` : `${nm(p)} isn’t an admin now`) : (on ? `${nm(p)} can add chores` : `${nm(p)} can suggest chores`)); }
+    if (b.dataset.lead) return twice(b, `Tap again: ${nm(b.dataset.lead)} leads`, async () => {
+      try { if (!await api('rpc/circle_lead', { method: 'POST', body: JSON.stringify({ c: c.id, p: b.dataset.lead }) })) throw 0; toast(`${nm(b.dataset.lead)} leads ${c.name} now. You’re still an admin.`, 2600); } catch { toast('Couldn’t hand it over. Check your connection.', 2200); }
+      opened = null; await load(true); draw(); });
+    if (b.id === 'ciListGo') {
+      const n = $('ciList').value.trim(); if (!n) return $('ciList').focus();
+      b.disabled = true;
+      try { const g = await api('rpc/make_list', { method: 'POST', body: JSON.stringify({ c: c.id, p_name: n }) }); S().inGroup = true; save(); toast(`${n} is ready for everyone in ${c.name}`, 2200); await load(true); draw();
+        if (g) { if (confirmOpen()) location.href = K().ROOT + 'games/tasks/#g=' + g; else { D().close(); location.hash = '#g=' + g; } } }
+      catch { toast('Couldn’t make it. A circle can have up to 10 lists.', 2400); b.disabled = false; }
+      return;
     }
     if (b.id === 'ciShare') {
       const k = c.code || await code(c); if (!k) return;
@@ -1299,7 +1375,7 @@ const Circles = (() => {
     if (b.id === 'ciFresh') return twice(b, 'Tap again: the old code stops', async () => { await code(c, true); toast('New code made. The old one no longer works.', 2400); b.classList.remove('sure'); b.textContent = 'New code'; });
     if (b.dataset.rmm) return twice(b, 'Tap again to remove', async () => {
       try { await api(`circle_members?circle_id=eq.${c.id}&player_id=eq.${b.dataset.rmm}`, { method: 'DELETE' }); toast(`${nm(b.dataset.rmm)} removed`, 1600); } catch { toast('Couldn’t remove them. Check your connection.', 2200); }
-      await load(true); draw(); });
+      opened = null; await load(true); draw(); });
     if (b.id === 'ciLeave') return twice(b, 'Tap again to leave', async () => {
       try { await api(`circle_members?circle_id=eq.${c.id}&player_id=eq.${me()}`, { method: 'DELETE' }); toast(`You’ve left ${c.name}`, 1800); } catch { toast('Couldn’t leave. Check your connection.', 2200); }
       view = null; await load(true); draw(); });
@@ -1310,7 +1386,7 @@ const Circles = (() => {
   function wire() {
     const d = D(); if (!d || d.dataset.wired) return; d.dataset.wired = 1;
     $('ciBody').onclick = click;
-    $('ciBody').onkeydown = e => { if (e.key !== 'Enter') return; if (e.target.id === 'ciName') $('ciMake').click(); if (e.target.id === 'ciCode') $('ciJoin').click(); if (e.target.id === 'ciNew') $('ciRenGo').click(); };
+    $('ciBody').onkeydown = e => { if (e.key !== 'Enter') return; if (e.target.id === 'ciName') $('ciMake').click(); if (e.target.id === 'ciCode') $('ciJoin').click(); if (e.target.id === 'ciNew') $('ciRenGo').click(); if (e.target.id === 'ciList') $('ciListGo').click(); if (e.target.id === 'ciAdd') $('ciAddGo').click(); };
     $('ciBack').onclick = () => { if (view) { view = null; renaming = false; draw(); } else d.close(); };
   }
   // after the page has started: an invite link (#circle=CODE) opens the page and joins; then any new cheers
@@ -1326,7 +1402,8 @@ const Circles = (() => {
     load().then(() => { if ($('dBoard')?.open) window.Core?.openBoard?.(); });
     setTimeout(inbox, 900);
   }
-  return { load, mine, mates, filter, chips, wireChips, boardCheers, clap, send, wireClaps, inbox, open, boot, names: needNames, P };
+  const confirmOpen = () => !/\/games\/tasks\//.test(location.pathname);   // from elsewhere, go to the new list
+  return { isAdmin, load, mine, mates, filter, chips, wireChips, boardCheers, clap, send, wireClaps, inbox, open, boot, names: needNames, P };
 })();
 window.Circles = Circles;</script>
 <script>// Suite core, shared by the hub and every game: storage, sign-in, your player (name, picture, recovery words),
@@ -2116,7 +2193,7 @@ async function checkGroups() {
   paintGroupsItem(); G.onGroups?.();
 }
 $('bMe').onclick = () => show($('dMenu'));
-// ---------- the top bar's ••• menu, the same on every page: you, Settings, Manage groups (admin) and Join a group ----------
+// ---------- the top bar's ••• menu, the same on every page: you, Settings, Manage chores (admins) and Circles ----------
 const MI = {
   cog: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   groups: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M7.5 9h9M7.5 13h9M7.5 17h5"/></svg>',
@@ -2143,9 +2220,8 @@ function drawMore() {
   const groups = onHome() || onGroupsPage();
   $('more').innerHTML = `<button class="mi mme" role="menuitem" data-me="1"><span class="av">${$('meAv').innerHTML}</span><span>${esc(p.name || 'You')}<small>Profile</small></span></button>`
     + set
-    + (groups && store.isAdmin ? mItem('id="bManage" data-manage="1"', 'Manage groups', esc(G.manageSub?.() || 'Members, tasks and invites'), MI.groups) : '')
-    + (groups || /\/games\/family\//.test(location.pathname) ? mItem('data-circ="1"', 'Circles', 'Family and friends for the puzzles', MI.circ) : '')   // v109: and on the Family page
-    + (groups ? `<a class="mi" role="menuitem" href="${ROOT}games/tasks/#join">${MI.join}<span>Join a group<small>With an invite code</small></span></a>` : '')
+    + (groups && (store.isAdmin || window.Circles?.mine().some(c => window.Circles.isAdmin(c))) ? mItem('id="bManage" data-manage="1"', 'Manage chores', esc(G.manageSub?.() || 'Lists, chores and suggestions'), MI.groups) : '')   // v111: circle admins too
+    + (groups || /\/games\/family\//.test(location.pathname) ? mItem('data-circ="1"', 'Circles', 'Family and friends: join, invite, roles', MI.circ) : '')   // v109: and on the Family page; v111: joining is here
     + (onHome() ? `<a class="mi" role="menuitem" href="${ROOT}games/guide/">${MI.guide}<span>Guide<small>Get the most out of Elevenses</small></span></a>` : '');
 }
 function openMore(on) {
@@ -4649,8 +4725,9 @@ async function load() {
   if (!navigator.onLine) return offline();
   await flush();   // ticks saved with no signal go first, so what comes back includes them
   try {
+    await window.Circles?.load?.(true);   // v111: roles decide who runs which list
     const [groups, members, tasks, done, notes, claims, shifts, stepsDone, away, rewards, rclaims] = await Promise.all([
-      C.api('groups?select=id,name,word,owner,points&order=created_at'),
+      C.api('groups?select=id,name,word,owner,points,circle_id&order=created_at'),
       C.api('group_members?select=group_id,player_id,nickname'),
       C.api('tasks?select=id,group_id,name,points,every,days,active,sort,created_at,removed_at,assigned_to,instructions,opens,closes,links,suggested_by,subtasks,cue,mini,launch,step_links&order=sort,created_at'),
       C.api(`task_done?select=task_id,period,player_id,points,done_at,outside,mini&period=gte.${since()}`),
@@ -4675,8 +4752,8 @@ async function load() {
     stale = null; lastLoad = Date.now(); applyQueue(); saveCopy();
     paint();
     if ($('dChore').open && !editing) drawChore();   // never redraw over the edit form
-    if (wantManage && admin()) { wantManage = false; openManage(); }
-  } catch (e) { if (netErr(e)) return offline(); paint(D ? '' : 'Couldn’t load your group. Check your connection.'); }
+    if (wantManage && anyBoss()) { wantManage = false; openManage(); }
+  } catch (e) { if (netErr(e)) return offline(); paint(D ? '' : 'Couldn’t load your lists. Check your connection.'); }
 }
 // ---------- no signal: the page keeps working from its last copy on this phone, and ticks wait to be sent ----------
 // The copy is kept per player; ticks wait in a queue with the moment they were made, and log_done counts them for
@@ -4738,7 +4815,11 @@ const solo = (g = gid) => { const ms = D.members.filter(m => m.group_id === g); 
 // whose group: a personal group (owner) is run by its owner; shared ones by the admin. Points can be off.
 const grp = g => D?.groups.find(x => x.id === g);
 const own = g => !!grp(g)?.owner && grp(g).owner === me();
-const runs = g => own(g) || (admin() && !!grp(g) && !grp(g).owner);   // adds and edits its tasks directly
+// v111: a shared list belongs to a circle (circle_id); its admins run it, and people they allow add chores to it
+const circ = g => grp(g)?.circle_id ? (window.Circles?.mine() || []).find(c => c.id === grp(g).circle_id) || null : null;
+const boss = g => !!grp(g) && !grp(g).owner && (admin() || !!window.Circles?.isAdmin(circ(g)));   // sets points and turns, approves
+const anyBoss = () => admin() || D?.groups.some(g => boss(g.id));
+const runs = g => own(g) || boss(g) || (!!grp(g) && !grp(g).owner && (circ(g)?.adders || []).includes(me()));   // adds and edits its tasks directly
 const showPts = g => grp(g)?.points !== false && !solo(g);
 const addm = (x, m) => { const v = +x.slice(0, 2) * 60 + +x.slice(3, 5) + m; return String(Math.floor(v / 60) % 24).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); };
 const nameIn = (id, g = gid) => D.members.find(m => m.group_id === g && m.player_id === id)?.nickname || D.players[id]?.name || 'Someone';
@@ -5053,14 +5134,14 @@ function paint(msg) {
   const paused = runs(gid) ? D.tasks.filter(t => t.group_id === gid && !t.active && !t.removed_at && !t.suggested_by) : [];
   F.innerHTML = offl
     + (member && tasks.length && !one ? `<div class="tabs view" role="group" aria-label="Show"><button data-v="mine" aria-pressed="${!all}">Mine</button><button data-v="all" aria-pressed="${all}">Everyone</button></div>` : '')
-    + (!member ? `<p class="note" style="text-align:left">You’re not in this group, so you can see it but not log ${wN()}. ${admin() ? 'Add yourself under Manage.' : ''}</p>` : '')
-    + (!tasks.length ? `<div class="fempty"><b>No ${wN()} yet</b>${runs(gid) ? 'Tap + to add one.' : 'Tap + to suggest one to the organiser.'}</div>`
+    + (!member ? `<p class="note" style="text-align:left">You’re not in this list, so you can see it but not log ${wN()}. ${admin() ? 'Add yourself under Manage.' : ''}</p>` : '')
+    + (!tasks.length ? `<div class="fempty"><b>No ${wN()} yet</b>${runs(gid) ? 'Tap + to add one.' : 'Tap + to suggest one to an admin.'}</div>`
       : !shown.length ? `<div class="fempty"><b>Nothing for you right now</b>The rest ${hidden > 1 ? 'are' : 'is'} someone else’s or done. <button class="link" data-v="all">See everyone’s</button></div>`
       // one line down the day: what's done and missed since the morning, now, then what's left by its deadline
       : timeline(today, { yd: yday(tasks, !all), grip: runs(gid), late: true })
         + (offs.length ? `<h2 class="fh" data-sec="off">Not today<span>Other days</span></h2><ul class="chores tlr" data-sec="off">${offs.map(t => tRow(t, {})).join('')}</ul>` : ''))
     + (paused.length ? `<h2 class="fh" data-sec="paused">Paused<span>Swipe one left, or open it, to switch it back on</span></h2><ul class="chores tlr paused" data-sec="paused">${paused.map(t => tRow(t, {})).join('')}</ul>` : '')
-    + (sugs.length ? `<p class="sugw">Waiting for the organiser: ${sugs.map(t => esc(t.name)).join(', ')}</p>` : '')
+    + (sugs.length ? `<p class="sugw">Waiting for an admin: ${sugs.map(t => esc(t.name)).join(', ')}</p>` : '')
     + (one ? streaks() : (showPts(gid) ? scores() + rewardsHTML(g) : '') + (member ? nickRow(g) : ''))
     + (g.owner && own(gid) ? `<p class="nick"><button class="link" id="bOwn">${esc(g.name)} settings</button></p>` : '');
   if (toPaused) { toPaused = false; requestAnimationFrame(() => F.querySelector('h2[data-sec="paused"]')?.scrollIntoView({ block: 'start' })); }
@@ -5069,7 +5150,7 @@ function paint(msg) {
 function paintList(F) {
   const gs = D.groups.filter(g => inGroup(g.id) || admin());
   const nowHTML = D.groups.some(g => inGroup(g.id)) ? todayPanel() : '';
-  const jl = `<p class="nick"><a class="link" href="#join">Got an invite code? Join a group</a></p>`;
+  const jl = `<p class="nick"><a class="link" href="#join">Got an invite code? Join a circle</a></p>`;
   if (!gs.length) { F.innerHTML = `<div class="fempty"><b>Nothing here yet</b>Tap + to add your first habit, just for you. Or join a group with the invite code you were sent.</div>` + jl; return; }
   // By group already has a section for each of your groups, with Open: the list keeps only any others (the admin's)
   const rest = nowHTML && byGroupOn() ? gs.filter(g => !inGroup(g.id)) : gs;
@@ -5275,8 +5356,8 @@ async function revAct(b) {
 // ---------- joining with a code: #join=ABC234 from a shared link or QR, or typed in ----------
 let joinCode = '', joinMsg = '', joining = false;
 function paintJoin(F) {
-  $('fTitle').textContent = $('tbT').textContent = 'Join a group'; $('fProg').textContent = ''; backTo('list');
-  F.innerHTML = `<div class="joinf"><p class="note" style="text-align:left;margin:0 0 14px">Type the 6-letter code from whoever runs the group, or open the link they sent.</p>
+  $('fTitle').textContent = $('tbT').textContent = 'Join a circle'; $('fProg').textContent = ''; backTo('list');
+  F.innerHTML = `<div class="joinf"><p class="note" style="text-align:left;margin:0 0 14px">Type the 6-letter code someone in the circle shared, or open the link they sent.</p>
     <input class="inp" id="jnIn" maxlength="7" value="${esc(joinCode)}" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Invite code">
     <button class="btn" id="jnGo" style="margin-top:12px" ${joining ? 'disabled' : ''}>${joining ? 'Joining…' : 'Join'}</button>
     <p class="note" id="jnMsg" role="status" style="margin-top:12px">${esc(joinMsg)}</p></div>`;
@@ -5606,7 +5687,7 @@ function scores() {
 // ---------- v108 rewards: the organiser sets them; members spend points on them; the organiser approves ----------
 function rewardsHTML(g) {
   if (g.owner) return '';
-  const rs = D.rewards.filter(r => r.group_id === g.id && r.active), cl = D.rclaims.filter(c => c.group_id === g.id), adm = admin(), member = inGroup(g.id);
+  const rs = D.rewards.filter(r => r.group_id === g.id && r.active), cl = D.rclaims.filter(c => c.group_id === g.id), adm = boss(g.id), member = inGroup(g.id);
   if (!rs.length && !adm && !cl.some(c => c.player_id === me())) return '';
   const earned = +(D.totals.find(x => x.player_id === me())?.total || 0), bal = earned - cl.filter(c => c.player_id === me() && c.status !== 'no').reduce((a, c) => a + c.cost, 0);
   const waiting = cl.filter(c => c.status === 'waiting'), recent = cl.filter(c => c.player_id === me() && (c.status === 'waiting' || Date.now() - new Date(c.decided_at) < 14 * 864e5));
@@ -5614,7 +5695,7 @@ function rewardsHTML(g) {
     + (adm && waiting.length ? `<ul class="rwl rwq">${waiting.map(c => `<li><span class="av">${av(c.player_id)}</span><span class="rwt"><b>${esc(nameIn(c.player_id))}</b> would like <b>${esc(c.name)}</b><small>${c.cost} points · ${esc(when(c.made_at))}</small></span><span class="rwa"><button class="btn sm" data-rwyes="${esc(c.id)}">Approve</button><button class="btn alt sm" data-rwno="${esc(c.id)}">Decline</button></span></li>`).join('')}</ul>` : '')
     + (rs.length ? `<ul class="rwl">${rs.map(r => `<li><span class="rwt"><b>${esc(r.name)}</b><small>${r.cost} points</small></span>${member ? (bal >= r.cost ? `<button class="btn sm" data-rwclaim="${esc(r.id)}" data-cost="${r.cost}">Claim</button>` : `<span class="rwneed">${r.cost - bal} more</span>`) : ''}${adm ? `<button class="rm" data-rwrm="${esc(r.id)}">Remove</button>` : ''}</li>`).join('')}</ul>`
       : `<p class="note" style="text-align:left">No rewards yet. Add one below, like “Choose Friday’s film”: members spend their points on them, and you approve each claim.</p>`)
-    + (recent.length ? `<ul class="rwmine">${recent.map(c => `<li>${c.status === 'waiting' ? `Waiting for the organiser: <b>${esc(c.name)}</b> <button class="link" data-rwback="${esc(c.id)}">Take back</button>` : c.status === 'yes' ? `Approved: <b>${esc(c.name)}</b>. Enjoy!` : `Declined: <b>${esc(c.name)}</b>. Your points are back.`}</li>`).join('')}</ul>` : '')
+    + (recent.length ? `<ul class="rwmine">${recent.map(c => `<li>${c.status === 'waiting' ? `Waiting for an admin: <b>${esc(c.name)}</b> <button class="link" data-rwback="${esc(c.id)}">Take back</button>` : c.status === 'yes' ? `Approved: <b>${esc(c.name)}</b>. Enjoy!` : `Declined: <b>${esc(c.name)}</b>. Your points are back.`}</li>`).join('')}</ul>` : '')
     + (adm ? `<div class="rwadd"><input class="inp" id="rwName" maxlength="60" placeholder="New reward" aria-label="New reward"><input class="inp" id="rwCost" type="number" inputmode="numeric" min="1" max="100000" placeholder="Points" aria-label="Points it costs"><button class="btn sm" id="rwAdd">Add</button></div>` : '');
 }
 const sure = (b, label, f) => { if (!b.classList.contains('sure')) { const was = b.textContent; b.classList.add('sure'); b.textContent = label; setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = was; } }, 5000); return; } f(); };
@@ -5623,7 +5704,7 @@ async function rewardAct(b) {
   try {
     if (b.dataset.rwclaim) return sure(b, `Spend ${b.dataset.cost}?`, async () => { b.disabled = true;
       const r = await rpc('claim_reward', { r: b.dataset.rwclaim });
-      C.toast(r?.ok ? 'Claimed. The organiser will approve it.' : { points: 'Not enough points for that yet.', many: 'You have 3 claims waiting already.' }[r?.why] || 'That reward isn’t available.', 2400);
+      C.toast(r?.ok ? 'Claimed. An admin will approve it.' : { points: 'Not enough points for that yet.', many: 'You have 3 claims waiting already.' }[r?.why] || 'That reward isn’t available.', 2400);
       if (r?.ok) C.sfx?.('good'); await load(); });
     if (b.dataset.rwback) { await C.api('reward_claims?id=eq.' + b.dataset.rwback, { method: 'DELETE' }); C.toast('Taken back. Your points are back.', 1800); return load(); }
     if (b.dataset.rwyes || b.dataset.rwno) { b.disabled = true; await rpc('decide_claim', { c: b.dataset.rwyes || b.dataset.rwno, ok: !!b.dataset.rwyes }); C.toast(b.dataset.rwyes ? 'Approved' : 'Declined: their points are back', 1600); return load(); }
@@ -5638,7 +5719,7 @@ async function rewardAct(b) {
 }
 // the admin's Manage button lives in a bar pinned to the foot of the screen, on the list and in each group
 function paintFoot() { $('fFoot').hidden = true; }   // Manage now sits at the end of the page, not under your thumb
-const manageLink = g => !admin() ? '' : `<p class="nick"><button class="link" id="bManage">${g ? `Manage ${esc(g.name)}` : 'Manage groups'}${(n => n ? ` · ${n} suggested` : '')(D.tasks.filter(t => t.suggested_by && !t.active && !t.removed_at && (!g || t.group_id === g.id) && !grp(t.group_id)?.owner).length)}</button></p>`;
+const manageLink = g => !anyBoss() ? '' : `<p class="nick"><button class="link" id="bManage">${g ? `Manage ${esc(g.name)}` : 'Manage chores'}${(n => n ? ` · ${n} suggested` : '')(D.tasks.filter(t => t.suggested_by && !t.active && !t.removed_at && (!g || t.group_id === g.id) && !grp(t.group_id)?.owner).length)}</button></p>`;
 
 const famClick = async e => {
   const b = e.target.closest('button');
@@ -5772,7 +5853,7 @@ function drawChore() {
   const t = D?.tasks.find(x => x.id === cur); if (!t) { $('dChore').close(); return; }
   const d = doneOf(t), member = inGroup(t.group_id), p = d && D.players[d.player_id];
   const notes = d ? D.notes.filter(n => n.task_id === t.id && n.period === d.period) : [];
-  const noteLi = n => `<li><span class="av">${av(n.player_id, t.group_id)}</span><span class="nb"><span class="nh"><b>${esc(who(n.player_id, t.group_id))}</b> <small>${esc(when(n.created_at))}</small></span>${esc(n.body)}</span>${n.player_id === me() || admin() ? `<button class="rm" data-dn="${esc(n.id)}">Delete</button>` : ''}</li>`;
+  const noteLi = n => `<li><span class="av">${av(n.player_id, t.group_id)}</span><span class="nb"><span class="nh"><b>${esc(who(n.player_id, t.group_id))}</b> <small>${esc(when(n.created_at))}</small></span>${esc(n.body)}</span>${n.player_id === me() || boss(t.group_id) ? `<button class="rm" data-dn="${esc(n.id)}">Delete</button>` : ''}</li>`;
   const now = period(t), past = (hist || []).filter(h => h.period !== now);
   $('chH').textContent = t.name; $('chT').textContent = t.name;
   $('chMore').hidden = !runs(t.group_id) || editing === t.id; $('chDone').hidden = editing !== t.id; chMenu(false);
@@ -5785,7 +5866,7 @@ function drawChore() {
     ${editing !== t.id && runs(t.group_id) && !t.removed_at && subs(t).length < 12 ? `${subs(t).length ? '' : '<h3 class="mgsec">Steps</h3>'}<button class="sadd" data-seaddp="1">${PLUS}Add a step</button>` : ''}
     <div class="chcard${d ? ' got' : ''}">${d
       ? `<span class="av">${av(d.player_id, t.group_id)}</span><span class="cw"><small>Today · done by</small><b>${esc(who(d.player_id, t.group_id))}</b><small>${esc(whenLong(d.done_at))}${d.mini ? ' · the two-minute version' : ''}${P ? ' · ' + pts(d.points) : ''}${d.outside ? ', outside its time' : ''}</small></span>`
-        + (d.player_id === me() || admin() ? `<button class="btn alt sm undo2" data-undo2="${esc(d.period)}" data-label="Undo">Undo</button>` : '')
+        + (d.player_id === me() || boss(t.group_id) ? `<button class="btn alt sm undo2" data-undo2="${esc(d.period)}" data-label="Undo">Undo</button>` : '')
         + (d.player_id !== me() && member && !solo(t.group_id) ? (k => `<button class="clap${cheered.has(k) ? ' done' : ''}" data-dcheer="${esc(k)}" aria-pressed="${cheered.has(k)}" aria-label="${cheered.has(k) ? 'Cheered' : 'Cheer'} ${esc(who(d.player_id, t.group_id))}"><span aria-hidden="true">👏</span></button>`)(`${t.id}:${d.period}`) : '')
       : (() => { const o = ownerOf(t), mine = o?.id === me(), can = member && t.active && (!o || mine) && onToday(t);
           const win = t.opens ? ` between ${hm(t.opens)} and ${hm(t.closes)}` : '';
@@ -5828,7 +5909,7 @@ function steps(t) {   // the chore's details and standing instructions: everyone
     const F = (k, label, small = '') => `<label class="fld" for="ch${k}">${label}${small ? ` <small>${small}</small>` : ''}${SVD(k)}</label>`, E = k => `<p class="ferr" data-ferr="${k}" role="alert" hidden></p>`;
     return `<div class="steps2 edit editin">
     ${F('What', cap(w1(t.group_id)))}<input class="inp" id="chWhat" name="hz-what" maxlength="60" value="${esc(t.name)}" autocomplete="off" data-1p-ignore enterkeyhint="done">${E('What')}
-    ${showPts(t.group_id) ? `<div class="erow"><span>${F('Pts', 'Points')}<input class="pts" id="chPts" type="number" inputmode="numeric" min="1" max="1000" value="${t.points}">${E('Pts')}</span></div>` : ''}
+    ${showPts(t.group_id) && (own(t.group_id) || boss(t.group_id)) ? `<div class="erow"><span>${F('Pts', 'Points')}<input class="pts" id="chPts" type="number" inputmode="numeric" min="1" max="1000" value="${t.points}">${E('Pts')}</span></div>` : ''}
     <span class="fld">Days${SVD('Days')}</span>${dayGrid(t.days)}
     ${F('Steps', 'Instructions')}<textarea class="inp" id="chSteps" rows="4" maxlength="1000" placeholder="Steps or tips, e.g. 1 scoop of food with warm water. Check the water bowl.">${esc(txt)}</textarea>
     ${F('Cue', 'After', '(optional: something you already do)')}<input class="inp" id="chCue" maxlength="66" value="${esc(t.cue || '')}" placeholder="e.g. morning coffee" autocomplete="off">
@@ -5953,17 +6034,17 @@ function turnHTML(t, d, member) {
     if (!o && ro) { line = `${ro.id === me() ? 'You’re' : esc(nameIn(ro.id, t.group_id)) + ' is'} away until ${esc(dShort(awayOf(ro.id).ends))}, so anyone can do it ${turn(t)}.`; if (member && t.active && ro.id !== me()) btn = `<button class="btn sm" data-take="1">I’ll do it</button>`; }
     else if (!o) { line = `Nobody’s said they’ll do it ${turn(t)}.`; if (member && t.active) btn = `<button class="btn sm" data-take="1">I’ll do it</button>`; }
     else if (o.claim) { line = `${mine ? 'You’ve' : esc(nameIn(o.id, t.group_id)) + ' has'} got it ${turn(t)}${o.claim.claimed_by && o.claim.claimed_by !== o.id ? `, given by ${esc(who(o.claim.claimed_by))}` : ''} · ${esc(when(o.claim.claimed_at))}.`;
-      if (mine || admin()) btn = `<button class="btn alt sm" data-give="1">${mine ? 'Hand it back' : 'Take it off them'}</button>`; }
+      if (mine || boss(t.group_id)) btn = `<button class="btn alt sm" data-give="1">${mine ? 'Hand it back' : 'Take it off them'}</button>`; }
     else line = `${mine ? 'It’s yours' : `It’s ${esc(nameIn(o.id, t.group_id))}’s`} ${often(t)}.`;
   }
   const members = D.members.filter(m => m.group_id === t.group_id).map(m => D.players[m.player_id]).filter(Boolean);
   const opts = (sel, first) => `<option value="">${first}</option>` + members.map(p => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(nameIn(p.id, t.group_id) + (p.id === me() ? ' (you)' : ''))}</option>`).join('');
-  const adm = !admin() ? '' : `<div class="alloc"><label>Belongs to, ${often(t)}<select class="inp" data-assign="1">${opts(inGroup(t.group_id, t.assigned_to) ? t.assigned_to : '', 'Anyone (first come)')}</select></label>`
+  const adm = !boss(t.group_id) ? '' : `<div class="alloc"><label>Belongs to, ${often(t)}<select class="inp" data-assign="1">${opts(inGroup(t.group_id, t.assigned_to) ? t.assigned_to : '', 'Anyone (first come)')}</select></label>`
     + (d ? '' : `<label>${turn(t)[0].toUpperCase() + turn(t).slice(1)} only<select class="inp" data-today="1">${opts(o?.claim ? o.id : '', 'As usual')}</select></label>`) + '</div>';
   return (line || adm) ? `<h3 class="mgsec">Whose turn</h3>${line ? `<div class="turn"><span>${line}</span>${btn}</div>` : ''}${adm}` : '';
 }
 $('ch').onchange = async e => {
-  const x = e.target, t = D.tasks.find(y => y.id === cur); if (!t || !admin() || (x.dataset.assign == null && x.dataset.today == null)) return;   // only the two allocation lists
+  const x = e.target, t = D.tasks.find(y => y.id === cur); if (!t || !boss(t.group_id) || (x.dataset.assign == null && x.dataset.today == null)) return;   // only the two allocation lists
   x.disabled = true;
   try {
     if (x.dataset.assign != null) await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ assigned_to: x.value || null }) });
@@ -6117,22 +6198,23 @@ addEventListener('popstate', () => { if ($('dChore').open) $('dChore').close(); 
 
 // ---------- the admin's screen ----------
 async function openManage() {
-  if (!grp(gid) || grp(gid).owner) gid = D.groups.find(g => !g.owner)?.id || null;   // your own groups have their own settings
+  if (!boss(gid)) gid = D.groups.find(g => boss(g.id))?.id || null;   // your own groups have their own settings; v111: and circle admins see their circles' lists
   C.show($('dManage')); $('mg').innerHTML = '<p class="note">Loading…</p>'; $('mgNote').textContent = '';
   try {
-    const [pl, pv] = await Promise.all([C.api('players?select=id,name,avatar&order=name'), C.api('private_profiles?select=id,real_name').catch(() => [])]);
+    // the full player list and real names are for the site admin only; a circle admin manages people under Circles
+    const [pl, pv] = admin() ? await Promise.all([C.api('players?select=id,name,avatar&order=name'), C.api('private_profiles?select=id,real_name').catch(() => [])]) : [[], []];
     mg = { players: pl || [], real: Object.fromEntries((pv || []).map(v => [v.id, v.real_name])) };
     for (const p of mg.players) D.players[p.id] = p;
     drawManage();
   } catch { $('mg').innerHTML = ''; $('mgNote').textContent = 'Couldn’t load players. Check your connection.'; }
 }
 function drawManage() {
-  const g = D.groups.find(x => x.id === gid && !x.owner), sugs = D.tasks.filter(t => t.group_id === gid && t.suggested_by && !t.active && !t.removed_at);
+  const g = D.groups.find(x => x.id === gid && boss(x.id)), cc = g && circ(g.id), sugs = D.tasks.filter(t => t.group_id === gid && t.suggested_by && !t.active && !t.removed_at);
   const tasks = D.tasks.filter(t => t.group_id === gid && !t.removed_at && !(t.suggested_by && !t.active)).sort(byOrder);
   const sw = (attr, on, label) => `<input type="checkbox" class="sw" ${attr} ${on ? 'checked' : ''} aria-label="${esc(label)}">`;
-  $('mg').innerHTML = (D.groups.some(x => !x.owner) ? `<div class="tabs" role="group" aria-label="Group">${D.groups.filter(x => !x.owner).map(x => `<button data-mg="${esc(x.id)}" aria-pressed="${x.id === gid}">${esc(x.name)}</button>`).join('')}</div>` : '')
-    + `<div class="addrow"><input class="inp" id="mgGName" maxlength="40" placeholder="New group, e.g. Family or Flatmates" autocomplete="off"><button class="btn sm" id="mgGAdd">Add group</button></div>`
-    + (!g ? '' : `<h3 class="mgsec">Group name</h3><div class="addrow" style="margin-top:0"><input class="inp" id="mgGRen" maxlength="40" value="${esc(g.name)}" autocomplete="off" aria-label="Group name"><button class="btn alt sm" id="mgGRenGo">Rename</button></div>
+  $('mg').innerHTML = (D.groups.some(x => boss(x.id)) ? `<div class="tabs" role="group" aria-label="List">${D.groups.filter(x => boss(x.id)).map(x => `<button data-mg="${esc(x.id)}" aria-pressed="${x.id === gid}">${esc(x.name)}</button>`).join('')}</div>` : '')
+    + (admin() ? `<div class="addrow"><input class="inp" id="mgGName" maxlength="40" placeholder="New list outside a circle" autocomplete="off"><button class="btn sm" id="mgGAdd">Add list</button></div>` : '<p class="note" style="text-align:left">New lists are made on a circle’s page (••• › Circles).</p>')
+    + (!g ? '' : `${cc ? `<p class="note" style="text-align:left">A list of <b>${esc(cc.name)}</b>: everyone in the circle is in it.</p>` : ''}<h3 class="mgsec">List name</h3><div class="addrow" style="margin-top:0"><input class="inp" id="mgGRen" maxlength="40" value="${esc(g.name)}" autocomplete="off" aria-label="List name"><button class="btn alt sm" id="mgGRenGo">Rename</button></div>
     <h3 class="mgsec">Call them</h3>
     <div class="seg words" role="group" aria-label="What this group calls its list">${Object.keys(WORDS).map(k => `<button data-word="${k}" aria-pressed="${(g.word || 'tasks') === k}">${cap(k)}</button>`).join('')}</div>
     <h3 class="mgsec">Points</h3>
@@ -6150,14 +6232,14 @@ function drawManage() {
       <div class="addmore">${winFields('mgT')}</div>
       <textarea class="inp" id="mgTLinks" rows="2" placeholder="Links (optional): one per line, a label then the web address"></textarea></div>
     <p class="note" style="text-align:left;margin-top:8px">Tap a name to open it, where you can edit its name, points, how often, instructions, time and links, and see whose it is, notes and history.</p>
-    <h3 class="mgsec">Invite people to ${esc(g.name)}</h3>
+    ${cc ? `<h3 class="mgsec">People</h3><p class="note" style="text-align:left">Who’s in ${esc(g.name)}, who’s an admin and who can add ${wN()} are set on ${esc(cc.name)}’s page.</p><button class="btn alt" id="mgCirc" data-c="${esc(cc.id)}">Open ${esc(cc.name)}</button>` : `    <h3 class="mgsec">Invite people to ${esc(g.name)}</h3>
     <div class="inv" id="mgInv"><p class="note">Loading…</p></div>
     <h3 class="mgsec">Who’s in ${esc(g.name)}</h3>
     <ul class="mgl">${mg.players.map(p => { const m = D.members.find(x => x.group_id === gid && x.player_id === p.id);
       return `<li><span class="av">${C.avatarHTML(p.name, p.avatar)}</span><span class="nm">${esc(p.name)}${p.id === me() ? ' (you)' : ''}<small>${esc(mg.real[p.id] || '')}</small>${m ? `<input class="inp nkin" data-nk="${esc(p.id)}" maxlength="24" value="${esc(m.nickname || '')}" placeholder="Name in this group" aria-label="${esc(p.name)}’s name in ${esc(g.name)}" autocomplete="off">` : ''}</span>${sw(`data-mem="${esc(p.id)}"`, !!m, 'In ' + g.name)}</li>`; }).join('')}</ul>
-    <p class="note" style="text-align:left;margin-top:8px">A name in the group, like Mum or Sam, shows instead of the player name in this group only. Members can set their own too.</p>
+    <p class="note" style="text-align:left;margin-top:8px">A name in the group, like Mum or Sam, shows instead of the player name in this group only. Members can set their own too.</p>`}
     <div class="manage"><button class="rm" id="mgGDel">Delete ${esc(g.name)}</button></div>`);
-  if (g) drawInvite(g);
+  if (g && !cc) drawInvite(g);
   $('mgNote').textContent = g ? `Switching ${/^[aeiou]/.test(w1()) ? 'an' : 'a'} ${w1()} off hides it from the group until you switch it back on. Removing it takes it off the list for good. Either way, points already earned stay in the scores.` : '';
 }
 // an invite: a 6-character code that lasts 14 days, shared as a link, or shown as a QR code to scan across the table
@@ -6210,6 +6292,7 @@ $('mg').onclick = e => {
   if (b.dataset.word) return act(() => C.api('groups?id=eq.' + gid, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ word: b.dataset.word }) }));
   if (b.dataset.mg) { gid = b.dataset.mg; fst().g = gid; C.save(); load().then(drawManage); return; }
   if (b.dataset.day) return toggleDay(b);
+  if (b.id === 'mgCirc') { $('dManage').close(); return window.Circles?.open(b.dataset.c); }
   if (b.id === 'mgGAdd') { const name = $('mgGName').value.trim(); if (!name) return $('mgGName').focus();
     return act(async () => { const [r] = await C.api('groups', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify([{ name }]) });
       gid = r.id; fst().g = gid; await C.api('group_members', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: gid, player_id: me() }]) }); }); }
@@ -6252,7 +6335,7 @@ function openAdd() {
   SE = null;   // a fresh steps list each time
   if (!C.store().profileSynced || !C.store().auth?.uid) { C.toast('Pick a player name first', 2000); return; }
   const owns = D.groups.filter(g => own(g.id)), shared = D.groups.filter(g => !g.owner && inGroup(g.id));
-  const opts = [...owns.map(g => [g.id, g.name]), ...(owns.length ? [] : [['new', 'Just me (a new group of your own)']]), ...shared.map(g => [g.id, g.name + (runs(g.id) ? '' : ' (suggest)')])];
+  const opts = [...owns.map(g => [g.id, g.name]), ...(owns.length ? [] : [['new', 'Just me (a new list of your own)']]), ...shared.map(g => [g.id, g.name + (runs(g.id) ? '' : ' (suggest)')])];
   const pick = view === 'group' && opts.some(o => o[0] === gid) ? gid : opts[0][0];
   $('ad').innerHTML = `<label class="fld" for="adWhat">What</label><input class="inp" id="adWhat" name="hz-what" maxlength="60" placeholder="e.g. Read 10 pages" autocomplete="off" data-1p-ignore>
     <label class="fld" for="adIn">Where</label><select class="inp" id="adIn">${opts.map(([v, l]) => `<option value="${esc(v)}"${v === pick ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
@@ -6269,8 +6352,8 @@ function openAdd() {
 function addWhy() {
   const v = $('adIn').value, sug = v !== 'new' && !runs(v);
   $('adGo').textContent = sug ? 'Suggest it' : 'Add';
-  $('adWhy').textContent = v === 'new' ? 'This starts a group of your own. Only you see it.' : own(v) ? 'Only you see this group.'
-    : sug ? `${grp(v)?.name} is run by its organiser. They’ll see your suggestion and can add it.` : 'It goes straight onto the group’s list.';
+  $('adWhy').textContent = v === 'new' ? 'This starts a list of your own. Only you see it.' : own(v) ? 'Only you see this list.'
+    : sug ? `${grp(v)?.name} is run by its circle’s admins. They’ll see your suggestion and can add it.` : 'It goes straight onto the list.';
 }
 async function addGo(b) {
   const name = $('adWhat').value.trim(); if (!name) return $('adWhat').focus();
@@ -6283,13 +6366,14 @@ async function addGo(b) {
     if (g === 'new') g = await C.api('rpc/start_own', { method: 'POST', body: JSON.stringify({ p_name: 'Just me' }) });
     const sort = Math.max(-1, ...D.tasks.filter(t => t.group_id === g).map(t => t.sort || 0)) + 1;
     await C.api('tasks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: g, name, points: 10, days, ...w, ...seRead('adSted'), cue: readCue($('adCue').value), mini: readMini($('adMini').value), launch: La.v, sort, ...(sug ? { active: false, suggested_by: me() } : {}) }]) });
-    C.toast(sug ? 'Sent to the organiser' : `Added ${name}`, 2000); $('dAdd').close();
+    C.toast(sug ? 'Sent to the admins' : `Added ${name}`, 2000); $('dAdd').close();
   } catch (e) {
-    C.toast(e?.status === 400 ? 'You’ve 5 groups of your own already.' : e?.status === 403 && sug ? 'You’ve 5 suggestions waiting already.' : 'Couldn’t save that. Check your connection.', 2600);
+    C.toast(e?.status === 400 ? 'You’ve 5 lists of your own already.' : e?.status === 403 && sug ? 'You’ve 5 suggestions waiting already.' : 'Couldn’t save that. Check your connection.', 2600);
     b.disabled = false; return;
   }
   load();
 }
+$('dCirc')?.addEventListener('close', () => setTimeout(() => { if (!$('dCirc').open && D) load(); }, 50));   // v111: roles or lists changed under Circles
 $('bAdd').onclick = () => D && openAdd();
 $('ad').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (seClick(b)) return; if (b.dataset.day) return toggleDay(b); if (b.id === 'adGo') return addGo(b); };
 holdToMove($('ad'), seHold);

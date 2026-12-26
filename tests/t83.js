@@ -10,7 +10,7 @@ const U = 'http://localhost:8812/fivefold/';
   check((await m.locator('#hubT').textContent()) === 'Elevenses' && await m.locator('#hubBk').isHidden() && await m.locator('#bMore').isVisible() && await m.locator('#bMe').isHidden(), 'not in a group: the puzzles homepage, ••• only, no back');
   await m.screenshot({ path: 'bar-hub.png' });
   await m.click('#bMore'); await m.waitForTimeout(300);
-  check((await m.locator('#more .mi').count()) === 5 && await m.locator('#more [data-circ]').count() === 1 && await m.locator('#more [data-manage]').count() === 0, 'menu: profile, settings, circles (v108), join a group, guide (no Manage for a player)');
+  check((await m.locator('#more .mi').count()) === 4 && await m.locator('#more [data-circ]').count() === 1 && await m.locator('#more [data-manage]').count() === 0, 'menu: profile, settings, circles (joining is there, v111), guide (no Manage for a player)');
   await m.click('#more [data-set]'); await m.waitForTimeout(400); check(await m.locator('#dSet').evaluate(d => d.open), 'Settings opens from it'); await m.keyboard.press('Escape'); await m.waitForTimeout(300);
   for (const g of ['fivefold', 'groups', 'search', 'logic', 'path']) {
     await m.goto(U + `games/${g}/`); await m.waitForTimeout(2200); await m.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close())); await m.waitForTimeout(200);

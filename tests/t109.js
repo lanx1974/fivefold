@@ -21,7 +21,7 @@ const openCircles = async m => { await m.click('#bMore'); await m.waitForTimeout
   await a.click('#ciMake'); await a.waitForTimeout(300);
   check((await a.locator('#ciErr').textContent()).includes('name'), 'Make with no name asks for one');
   await a.fill('#ciName', 'The Pandas'); await a.click('#ciMake'); await a.waitForTimeout(1500);
-  check((await a.locator('#ciH').textContent()) === 'The Pandas' && (await a.locator('#ciSub').textContent()).includes('you run it'), 'Make: the new circle opens, and you run it');
+  check((await a.locator('#ciH').textContent()) === 'The Pandas' && (await a.locator('#ciSub').textContent()).includes('you lead it'), 'Make: the new circle opens, and you lead it (v111)');
   const code = (await a.locator('#ciCodeShow').textContent()).trim();
   check(/^[A-HJ-NP-Z2-9]{6}$/.test(code), 'its invite code shows: ' + code);
   await a.click('#ciShare'); await a.waitForTimeout(400);
@@ -34,7 +34,7 @@ const openCircles = async m => { await m.click('#bMore'); await m.waitForTimeout
   await bb.fill('#ciCode', 'zzzzzz'); await bb.click('#ciJoin'); await bb.waitForTimeout(700);
   check((await bb.locator('#ciErr').textContent()).includes('didn’t work'), 'a wrong code is refused kindly');
   await bb.fill('#ciCode', code.toLowerCase()); await bb.click('#ciJoin'); await bb.waitForTimeout(1500);
-  check((await bb.locator('#ciH').textContent()) === 'The Pandas' && (await bb.locator('#ciSub').textContent()).includes('2 people · run by ' + A), 'joined: the circle opens, run by its maker');
+  check((await bb.locator('#ciH').textContent()) === 'The Pandas' && (await bb.locator('#ciSub').textContent()).includes('2 people · led by ' + A), 'joined: the circle opens, led by its maker');
   check(await bb.locator('#ciRen').count() === 0 && await bb.locator('#ciCodeShow').count() === 0 && await bb.locator('#ciLeave').count() === 1, 'a member can’t rename or see the code, and can leave');
   check(await bb.locator('[data-rmm]').count() === 0, 'a member can’t remove anyone');
   // a second circle: someone can be in several
@@ -111,6 +111,7 @@ const openCircles = async m => { await m.click('#bMore'); await m.waitForTimeout
   check(await a.locator('.cimem li').count() === 3, 'the organiser sees the new member');
   await a.click('#ciRen'); await a.fill('#ciNew', 'Pandas & Co'); await a.click('#ciRenGo'); await a.waitForTimeout(900);
   check((await a.locator('#ciH').textContent()) === 'Pandas & Co', 'the organiser renames it');
+  await a.click(`.cip[data-who]:has-text("${X}")`); await a.waitForTimeout(300);   // v111: tap someone, then Remove
   const rm = a.locator(`.cimem li:has-text("${X}") [data-rmm]`); await rm.click(); await a.waitForTimeout(200); await rm.click(); await a.waitForTimeout(1200);
   check(await a.locator('.cimem li').count() === 2, 'remove takes two taps, then they’re gone');
   await openCircles(bb); await bb.click('.cicard:has-text("Pandas & Co")'); await bb.waitForTimeout(700);

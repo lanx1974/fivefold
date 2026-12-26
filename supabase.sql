@@ -1434,6 +1434,289 @@ create or replace function public.circle_engagement(c uuid) returns jsonb
 revoke all on function public.circle_engagement(uuid) from public, anon;
 grant execute on function public.circle_engagement(uuid) to authenticated;
 
+-- ── One thing: circles run their own chores (v111) ───────────────────────────
+-- Groups and circles were two lists of the same people. Now a circle is the only shared thing: its chore lists
+-- ("Dog care", "Kitchen care") are groups with circle_id set, and their members are always the circle's members (kept
+-- in step by triggers, so the chore rules above work unchanged). Your own habit lists stay personal (owner set).
+-- Roles: the circle's owner is its lead admin; the lead or any admin can make others admins; only the lead hands the
+-- lead to another member. Admins decide who may add chores (can_add) and set points; anyone else can still suggest.
+-- The site admin keeps oversight of every shared list (owner is null), as before.
+alter table public.groups add column if not exists circle_id uuid references public.circles(id) on delete set null;
+create index if not exists groups_circle on public.groups (circle_id);
+alter table public.circle_members add column if not exists admin boolean not null default false;
+alter table public.circle_members add column if not exists can_add boolean not null default false;
+-- is the person asking an admin of circle c (the lead counts)?
+create or replace function private.circle_admin(c uuid) returns boolean
+  language sql stable security definer set search_path = public
+  as $$ select exists (select 1 from public.circles where id = c and owner = auth.uid())
+            or exists (select 1 from public.circle_members where circle_id = c and player_id = auth.uid() and admin) $$;
+-- who runs a shared list: the site admin, or an admin of its circle
+create or replace function private.boss(g uuid) returns boolean
+  language sql stable security definer set search_path = public
+  as $$ select exists (select 1 from public.groups where id = g and owner is null
+                       and (private.is_admin() or (circle_id is not null and private.circle_admin(circle_id)))) $$;
+-- may add and edit chores on a circle's list (admins always; others if an admin allowed it)
+create or replace function private.can_add(g uuid) returns boolean
+  language sql stable security definer set search_path = public
+  as $$ select private.boss(g) or exists (select 1 from public.groups k join public.circle_members m on m.circle_id = k.circle_id
+                                           where k.id = g and m.player_id = auth.uid() and m.can_add) $$;
+revoke all on function private.circle_admin(uuid), private.boss(uuid), private.can_add(uuid) from public, anon;
+grant execute on function private.circle_admin(uuid), private.boss(uuid), private.can_add(uuid) to authenticated;
+
+-- membership in step: join or leave a circle, and you join or leave its lists; a new list gets everyone
+create or replace function private.circle_sync() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  if tg_table_name = 'circle_members' and tg_op = 'INSERT' then
+    insert into group_members (group_id, player_id) select id, new.player_id from groups where circle_id = new.circle_id on conflict do nothing;
+  elsif tg_table_name = 'circle_members' and tg_op = 'DELETE' then
+    delete from group_members m using groups g where g.id = m.group_id and g.circle_id = old.circle_id and m.player_id = old.player_id;
+  elsif tg_table_name = 'groups' and new.circle_id is not null and (tg_op = 'INSERT' or new.circle_id is distinct from old.circle_id) then
+    insert into group_members (group_id, player_id) select new.id, player_id from circle_members where circle_id = new.circle_id on conflict do nothing;
+  end if;
+  return null;
+end $$;
+revoke all on function private.circle_sync() from public, anon, authenticated;
+drop trigger if exists circle_sync on public.circle_members;
+create trigger circle_sync after insert or delete on public.circle_members for each row execute function private.circle_sync();
+drop trigger if exists circle_sync on public.groups;
+create trigger circle_sync after insert or update of circle_id on public.groups for each row execute function private.circle_sync();
+
+-- a list joins a circle only if it's a shared list and you're an admin of that circle (or the site admin)
+create or replace function private.list_ok() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  if new.circle_id is not null and (tg_op = 'INSERT' or new.circle_id is distinct from old.circle_id)
+     and (new.owner is not null or (auth.uid() is not null and not private.is_admin() and not private.circle_admin(new.circle_id))) then
+    raise exception 'list' using errcode = '42501'; end if;
+  return new;
+end $$;
+revoke all on function private.list_ok() from public, anon, authenticated;
+drop trigger if exists list_ok on public.groups;
+create trigger list_ok before insert or update on public.groups for each row execute function private.list_ok();
+-- points are the admins' to set: a chore added by anyone else gets 10, and only an admin can change them
+create or replace function private.points_lock() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or coalesce(current_setting('ff.sync', true), '') = 'on' then return new; end if;
+  if exists (select 1 from groups where id = new.group_id and circle_id is not null) and not private.boss(new.group_id) then
+    if tg_op = 'INSERT' then new.points := 10; else new.points := old.points; end if;
+  end if;
+  return new;
+end $$;
+revoke all on function private.points_lock() from public, anon, authenticated;
+drop trigger if exists points_lock on public.tasks;
+create trigger points_lock before insert or update on public.tasks for each row execute function private.points_lock();
+
+-- circle admins run their circle's lists, as the site admin does
+drop policy if exists "circle admins edit lists" on public.groups;
+create policy "circle admins edit lists" on public.groups for update to authenticated
+  using (circle_id is not null and private.circle_admin(circle_id)) with check (owner is null and circle_id is not null and private.circle_admin(circle_id));
+drop policy if exists "circle admins delete lists" on public.groups;
+create policy "circle admins delete lists" on public.groups for delete to authenticated using (owner is null and circle_id is not null and private.circle_admin(circle_id));
+drop policy if exists "circle admins nickname" on public.group_members;
+drop policy if exists "chore makers add" on public.tasks;
+create policy "chore makers add" on public.tasks for insert to authenticated with check (private.can_add(group_id) and suggested_by is null);
+drop policy if exists "chore makers edit" on public.tasks;
+create policy "chore makers edit" on public.tasks for update to authenticated using (private.can_add(group_id)) with check (private.can_add(group_id));
+drop policy if exists "circle admins remove logs" on public.task_done;
+create policy "circle admins remove logs" on public.task_done for delete to authenticated using (private.boss(private.task_group(task_id)));
+drop policy if exists "circle admins remove notes" on public.task_notes;
+create policy "circle admins remove notes" on public.task_notes for delete to authenticated using (private.boss(private.task_group(task_id)));
+drop policy if exists "circle admins hand back claims" on public.task_claims;
+create policy "circle admins hand back claims" on public.task_claims for delete to authenticated using (private.boss(private.task_group(task_id)));
+drop policy if exists "circle admins set rewards" on public.rewards;
+create policy "circle admins set rewards" on public.rewards for all to authenticated using (private.boss(group_id)) with check (private.boss(group_id));
+create or replace function public.decide_claim(c uuid, ok boolean) returns boolean
+  language plpgsql security definer set search_path = public as $$
+begin
+  update reward_claims set status = case when ok then 'yes' else 'no' end, decided_at = now()
+  where id = c and status = 'waiting' and private.boss(group_id);
+  return found;
+end $$;
+revoke all on function public.decide_claim(uuid, boolean) from public, anon;
+grant execute on function public.decide_claim(uuid, boolean) to authenticated;
+-- turns: who a chore belongs to is the admins' to set (members can still claim one for today)
+create or replace function private.assign_lock() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and new.assigned_to is distinct from old.assigned_to and not private.boss(new.group_id) and not private.own_group(new.group_id) then
+    new.assigned_to := old.assigned_to; end if;
+  return new;
+end $$;
+revoke all on function private.assign_lock() from public, anon, authenticated;
+drop trigger if exists assign_lock on public.tasks;
+create trigger assign_lock before update on public.tasks for each row execute function private.assign_lock();
+
+-- a new chore list in a circle (admins; up to 10 per circle)
+create or replace function public.make_list(c uuid, p_name text) returns uuid
+  language plpgsql security definer set search_path = public as $$
+declare g uuid; n text := left(trim(coalesce(p_name, '')), 40);
+begin
+  if not private.circle_admin(c) then raise exception 'not an admin' using errcode = '42501'; end if;
+  if n = '' then raise exception 'name' using errcode = '22023'; end if;
+  if (select count(*) from groups where circle_id = c) >= 10 then raise exception 'too many lists' using errcode = '54000'; end if;
+  insert into groups (name, word, points, circle_id) values (n, 'chores', true, c) returning id into g;
+  return g;
+end $$;
+-- roles: make someone an admin or not (not the lead), or let them add chores
+create or replace function public.circle_role(c uuid, p uuid, p_admin boolean default null, p_add boolean default null) returns boolean
+  language plpgsql security definer set search_path = public as $$
+begin
+  if not private.circle_admin(c) then return false; end if;
+  if p_admin is not null and exists (select 1 from circles where id = c and owner = p) then return false; end if;
+  update circle_members set admin = coalesce(p_admin, admin), can_add = coalesce(p_add, can_add) where circle_id = c and player_id = p;
+  return found;
+end $$;
+-- hand the lead to another member: they become lead, you stay an admin
+create or replace function public.circle_lead(c uuid, p uuid) returns boolean
+  language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from circles where id = c and owner = auth.uid()) or p = auth.uid()
+     or not exists (select 1 from circle_members where circle_id = c and player_id = p) then return false; end if;
+  update circle_members set admin = true where circle_id = c and player_id in (p, auth.uid());
+  update circles set owner = p where id = c;
+  return true;
+end $$;
+revoke all on function public.make_list(uuid, text), public.circle_role(uuid, uuid, boolean, boolean), public.circle_lead(uuid, uuid) from public, anon;
+grant execute on function public.make_list(uuid, text), public.circle_role(uuid, uuid, boolean, boolean), public.circle_lead(uuid, uuid) to authenticated;
+-- admins add, approve and remove people. With "approve" on, a code makes a request that an admin approves or declines.
+alter table public.circles add column if not exists approve boolean not null default false;
+grant select (approve) on public.circles to authenticated;
+create table if not exists public.circle_requests (
+  circle_id uuid not null references public.circles(id) on delete cascade,
+  player_id uuid not null references public.players(id) on delete cascade on update cascade,
+  made_at timestamptz not null default now(),
+  primary key (circle_id, player_id)
+);
+alter table public.circle_requests enable row level security;
+revoke all on public.circle_requests from anon, authenticated;
+grant select, delete on public.circle_requests to authenticated;
+drop policy if exists "admins and the asker see requests" on public.circle_requests;
+create policy "admins and the asker see requests" on public.circle_requests for select to authenticated using (player_id = auth.uid() or private.circle_admin(circle_id));
+drop policy if exists "withdraw or decline" on public.circle_requests;
+create policy "withdraw or decline" on public.circle_requests for delete to authenticated using (player_id = auth.uid() or private.circle_admin(circle_id));
+create or replace function public.circle_set(c uuid, p_approve boolean) returns boolean
+  language plpgsql security definer set search_path = public as $$
+begin
+  if not private.circle_admin(c) then return false; end if;
+  update circles set approve = coalesce(p_approve, approve) where id = c; return found;
+end $$;
+create or replace function public.circle_decide(c uuid, p uuid, ok boolean) returns boolean
+  language plpgsql security definer set search_path = public as $$
+begin
+  if not private.circle_admin(c) or not exists (select 1 from circle_requests where circle_id = c and player_id = p) then return false; end if;
+  delete from circle_requests where circle_id = c and player_id = p;
+  if ok then
+    if (select count(*) from circle_members where circle_id = c) >= 50 or (select count(*) from circle_members where player_id = p) >= 20 then return false; end if;
+    insert into circle_members (circle_id, player_id) values (c, p) on conflict do nothing;
+  end if;
+  return true;
+end $$;
+-- add someone straight in by their exact player name (no browsing of the player list)
+create or replace function public.circle_add(c uuid, p_name text) returns json
+  language plpgsql security definer set search_path = public as $$
+declare p uuid;
+begin
+  if not private.circle_admin(c) then return json_build_object('ok', false, 'why', 'admin'); end if;
+  select id into p from players where lower(name) = lower(trim(coalesce(p_name, ''))) limit 1;
+  if p is null then return json_build_object('ok', false, 'why', 'name'); end if;
+  if exists (select 1 from circle_members where circle_id = c and player_id = p) then return json_build_object('ok', false, 'why', 'in'); end if;
+  if (select count(*) from circle_members where circle_id = c) >= 50 then return json_build_object('ok', false, 'why', 'full'); end if;
+  if (select count(*) from circle_members where player_id = p) >= 20 then return json_build_object('ok', false, 'why', 'many'); end if;
+  insert into circle_members (circle_id, player_id) values (c, p);
+  delete from circle_requests where circle_id = c and player_id = p;
+  return json_build_object('ok', true, 'id', p);
+end $$;
+revoke all on function public.circle_set(uuid, boolean), public.circle_decide(uuid, uuid, boolean), public.circle_add(uuid, text) from public, anon;
+grant execute on function public.circle_set(uuid, boolean), public.circle_decide(uuid, uuid, boolean), public.circle_add(uuid, text) to authenticated;
+-- joining with a code: straight in, or a request when the circle asks for approval
+create or replace function public.join_group(p_code text) returns json
+  language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); g uuid; c text := upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
+begin
+  if me is null or not exists (select 1 from players where id = me) then return json_build_object('ok', false, 'why', 'player'); end if;
+  if exists (select 1 from private.join_tries where player_id = me and fails >= 10 and since > now() - interval '1 hour') then
+    return json_build_object('ok', false, 'why', 'locked'); end if;
+  select group_id into g from group_invites where code = c and made_at > now() - interval '14 days';
+  if g is null then
+    select id into g from circles where code = c and code_at > now() - interval '30 days';
+    if g is not null then
+      delete from private.join_tries where player_id = me;
+      if exists (select 1 from circle_members where circle_id = g and player_id = me) then
+        return json_build_object('ok', true, 'circle', g, 'name', (select name from circles where id = g)); end if;
+      if (select count(*) from circle_members where circle_id = g) >= 50 then return json_build_object('ok', false, 'why', 'full'); end if;
+      if (select count(*) from circle_members where player_id = me) >= 20 then return json_build_object('ok', false, 'why', 'many'); end if;
+      if (select approve from circles where id = g) then
+        insert into circle_requests (circle_id, player_id) values (g, me) on conflict do nothing;
+        return json_build_object('ok', true, 'pending', true, 'name', (select name from circles where id = g));
+      end if;
+      insert into circle_members (circle_id, player_id) values (g, me) on conflict do nothing;
+      return json_build_object('ok', true, 'circle', g, 'name', (select name from circles where id = g));
+    end if;
+  end if;
+  if g is null then
+    insert into private.join_tries as j (player_id, fails, since) values (me, 1, now())
+      on conflict (player_id) do update set
+        fails = case when j.since > now() - interval '1 hour' then j.fails + 1 else 1 end,
+        since = case when j.since > now() - interval '1 hour' then j.since else now() end;
+    return json_build_object('ok', false, 'why', 'code');
+  end if;
+  insert into group_members (group_id, player_id) values (g, me) on conflict do nothing;
+  delete from private.join_tries where player_id = me;
+  return json_build_object('ok', true, 'group', g, 'name', (select name from groups where id = g));
+end $$;
+revoke all on function public.join_group(text) from public, anon;
+grant execute on function public.join_group(text) to authenticated;
+-- admins rename the circle, share its code and remove members (never the lead); the lead deletes it
+drop policy if exists "the organiser renames" on public.circles;
+create policy "the organiser renames" on public.circles for update to authenticated using (private.circle_admin(id)) with check (private.circle_admin(id));
+drop policy if exists "leave or remove" on public.circle_members;
+create policy "leave or remove" on public.circle_members for delete to authenticated using (
+  not exists (select 1 from public.circles c where c.id = circle_id and c.owner = player_id)
+  and (player_id = auth.uid() or private.circle_admin(circle_id)));
+create or replace function public.circle_code(c uuid, fresh boolean default false) returns text
+  language plpgsql security definer set search_path = public as $$
+declare k text; tries int := 0;
+begin
+  if not private.circle_admin(c) then return null; end if;
+  select code into k from circles where id = c and code is not null and code_at > now() - interval '30 days';
+  if k is not null and not fresh then return k; end if;
+  loop
+    k := (select string_agg(substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', 1 + floor(random() * 32)::int, 1), '') from generate_series(1, 6));
+    exit when not exists (select 1 from circles where code = k) and not exists (select 1 from group_invites where code = k);
+    tries := tries + 1; if tries > 20 then raise exception 'no code'; end if;
+  end loop;
+  update circles set code = k, code_at = now() where id = c;
+  return k;
+end $$;
+-- a reward claim goes to the circle's admins' phones too
+create or replace function private.claim_due() returns jsonb
+  language plpgsql security definer set search_path = public as $$
+declare a jsonb; b jsonb;
+begin
+  with fresh as (update reward_claims set pushed = true where not pushed and made_at > now() - interval '1 day' and status = 'waiting'
+                 returning id, group_id, player_id, name, cost)
+  select coalesce(jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth,
+           'title', 'Reward claimed',
+           'body', coalesce(nullif(gm.nickname, ''), p.name) || ' would like “' || f.name || '” (' || f.cost || ' points) · ' || g.name,
+           'tag', 'claim-' || f.id)), '[]'::jsonb) into a
+  from fresh f join groups g on g.id = f.group_id join players p on p.id = f.player_id
+  left join group_members gm on gm.group_id = f.group_id and gm.player_id = f.player_id
+  join push_subs s on s.player_id in (select id from admins
+                                       union select cm.player_id from circle_members cm join circles c on c.id = cm.circle_id
+                                             where c.id = g.circle_id and (cm.admin or c.owner = cm.player_id));
+  with fresh as (update reward_claims set told = true where not told and status <> 'waiting' and decided_at > now() - interval '1 day'
+                 returning id, player_id, name, status)
+  select coalesce(jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth,
+           'title', case when f.status = 'yes' then 'Reward approved' else 'Reward declined' end,
+           'body', case when f.status = 'yes' then '“' || f.name || '” is yours. Enjoy!' else '“' || f.name || '”: not this time. Your points are back.' end,
+           'tag', 'claim-' || f.id)), '[]'::jsonb) into b
+  from fresh f join push_subs s on s.player_id = f.player_id;
+  return a || b;
+end $$;
+revoke all on function private.claim_due() from public, anon, authenticated;
+
 -- ── Make yourself admin ───────────────────────────────────────────────
 -- Open Fivefold on your phone, pick your player name, then run this
 -- with your player name in place of 'Your Player Name':

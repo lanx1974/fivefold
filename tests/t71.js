@@ -9,7 +9,7 @@ const day = n => { const x = new Date(new Date().toLocaleDateString('en-CA', { t
   const nm = await m.evaluate(() => JSON.parse(localStorage.getItem('fivefold.v1')).profile.name), uid = await m.evaluate(() => JSON.parse(localStorage.getItem('fivefold.v1')).auth.uid);
   await fetch('http://localhost:8811/mock/admin?name=' + encodeURIComponent(nm));
   await m.goto(U + 'games/tasks/'); await m.waitForTimeout(3500);
-  check((await m.locator('#bManage').textContent()).startsWith('Manage groups'), 'menu: Manage groups'); await m.click('#bMore');
+  check((await m.locator('#bManage').textContent()).startsWith('Manage chores'), 'menu: Manage chores (v111)'); await m.click('#bMore');
   await m.click('#bManage'); await m.waitForTimeout(700); await m.fill('#mgGName', 'Me'); await m.click('#mgGAdd'); await m.waitForTimeout(1200);
   check((await m.locator('#mgTAdd').textContent()) === 'Add task', 'Tasks by default');
   await m.click('[data-word=habits]'); await m.waitForTimeout(1000);

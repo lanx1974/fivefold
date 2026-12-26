@@ -42,9 +42,10 @@ const CH = [
       <li>A puzzle's own <b>Share</b> sends just your result, with no link, so it stays short in a group chat.</li></ul>`,
     demo: el => demoBoard(el) },
 
-  { id: 'circles', t: 'Circles: family and friends', s: 'Your own leaderboard, cheers and a Sunday recap',
-    h: `<p>A <b>circle</b> is a named group of people you play the puzzles with: the family, the grandparents, friends from work. Anyone can make one, and you can be in several.</p>
-      <ul class="pts"><li>Make one in <b>•••</b> › Circles, then <b>Share invite</b>: a link, and a 6-letter code that lasts 30 days. Whoever made it runs it: they can rename it and remove people.</li>
+  { id: 'circles', t: 'Circles: family and friends', s: 'Your people: chores, questions, leaderboard, cheers',
+    h: `<p>A <b>circle</b> is your people: the family, the grandparents, friends from work. It's the one shared thing in Elevenses: its chore lists, its questions and polls, and its own leaderboard. Anyone can make one, and you can be in several. The home screen's <b>Circles</b> section takes you there.</p>
+      <ul class="pts"><li>Make one in <b>•••</b> › Circles, then <b>Share invite</b>: a link, and a 6-letter code that lasts 30 days. Whoever made it leads it; admins can rename it and remove people (see Chores in a circle).</li>
+      <li>Admins can <b>add someone</b> by typing their player name exactly, and can switch on <b>Ask an admin before people join</b>: then the code sends a request, and an admin taps <b>Let in</b> or <b>Decline</b> under Waiting to join.</li>
       <li>Each leaderboard has a button for each of your circles, so you see just your people.</li>
       <li>Tap 👏 on someone’s row to cheer their result. They get a notification (if reminders are on), or a message next time they open the app. Your own row shows how many cheered you.</li>
       <li>On Sunday and Monday, each circle gets its week on the puzzles page: who was top, who solved most, the longest streak, the fastest times and who was cheered most. <b>Share</b> sends it to the family chat.</li>
@@ -119,8 +120,12 @@ const CH = [
       <li><b>When you actually do it</b>: if you keep ticking a habit outside its time, it offers to move the window to when you really do it. Plans are guesses; your ticks are the facts.</li></ul>`,
     demo: el => demoWeek(el) },
 
-  { id: 'together', t: 'Groups with others', s: 'Chores, turns and points together',
-    h: `<ul class="pts"><li>Join with an invite code: <b>•••</b> › Join a group.</li>
+  { id: 'together', t: 'Chores in a circle', s: 'Chores, turns, points and who runs them',
+    h: `<p>Chores are shared through a <b>circle</b>: a circle can have chore lists (“Kitchen”, “Dog care”), and everyone in the circle is in them. Your own habits stay just yours.</p>
+      <ul class="pts"><li>Join with the circle's invite code: <b>•••</b> › Circles.</li>
+      <li><b>Admins</b> run the lists: they make new ones on the circle's page, set points and turns, and approve suggestions and rewards. Whoever made the circle is its <b>lead</b>; the lead or any admin can make others admins (tap someone under People).</li>
+      <li>Admins choose who can <b>add chores</b> straight onto a list. Everyone else can suggest one with +. Points are always the admins' to set.</li>
+      <li>The lead can hand the lead to anyone in the circle (<b>Make lead</b>) and stays an admin. Admins find their lists under <b>•••</b> › Manage chores.</li>
       <li><b>Mine</b> or <b>Everyone</b> on a group's page; <b>By time</b> or <b>By group</b> on Today.</li>
       <li>In By group, tap a group's name to fold it away to one line, the › to open it, and press and hold a group's name until it lifts, then drag it to put your groups in your own order.</li>
       <li><b>I'll do it</b> on a chore's page claims it, so nobody doubles up. Some chores take turns.</li>
@@ -129,7 +134,7 @@ const CH = [
     demo: el => demoTogether(el) },
 
   { id: 'rewards', t: 'Rewards, cheers and away', s: 'Spend points, thank people, take a break',
-    h: `<ul class="pts"><li><b>Rewards</b>: in a group that keeps points, the organiser adds rewards with a price, like “Choose Friday’s film” for 20 points. Members tap <b>Claim</b>; the points are held until the organiser approves (spent) or declines (given back). You can take a claim back while it waits.</li>
+    h: `<ul class="pts"><li><b>Rewards</b>: in a group that keeps points, an admin adds rewards with a price, like “Choose Friday’s film” for 20 points. Members tap <b>Claim</b>; the points are held until an admin approves (spent) or declines (given back). You can take a claim back while it waits.</li>
       <li><b>Cheers</b>: open a chore someone else did and tap 👏 to thank them. They hear about it.</li>
       <li><b>Away</b>: going on holiday? <b>•••</b> › Settings › Away, pick the dates. While you’re away your turns are open to anyone, you get no reminders, and your streaks and chains are kept. <b>I’m back</b> ends it early.</li></ul>`,
     demo: el => demoRewards(el) },
@@ -140,12 +145,12 @@ const CH = [
     demo: el => demoEnd(el) },
 
   { id: 'menu', t: 'The ••• menu and settings', s: 'Profile, theme, reminders, install',
-    h: `<p>The <b>•••</b> button top right holds what belongs to the screen you're on. On the home screen: your profile, Settings, joining (or, for organisers, managing) groups, and this Guide. On Groups: the same, less the Guide. In a puzzle: How to play, the Leaderboard, Practice and Settings.</p>`,
+    h: `<p>The <b>•••</b> button top right holds what belongs to the screen you're on. On the home screen: your profile, Settings, Circles (join, invite, roles), Manage chores for admins, and this Guide. On Groups: the same, less the Guide. In a puzzle: How to play, the Leaderboard, Practice and Settings.</p>`,
     demo: el => { el.innerHTML = `<span class="cap">In the menu</span><ul class="dmenu">
       <li><b>Profile</b><span>Your player name and picture, as others see them on leaderboards.</span></li>
       <li><b>Settings</b><span>Light, dark or automatic theme; reminders when a timed habit opens (on Groups); in a puzzle, the <b>Daily puzzle nudge</b>: one notification a day if you haven't played, from 11am once someone has set the first score (or at 5pm); install on your phone.</span></li>
-      <li><b>Manage groups</b><span>For whoever runs groups: members, chores and invite codes.</span></li>
-      <li><b>Join a group</b><span>Enter an invite code.</span></li>
+      <li><b>Circles</b><span>Your family and friends: join with a code, invite, chore lists and who does what.</span></li>
+      <li><b>Manage chores</b><span>For admins: each list's chores, points, turns and suggestions.</span></li>
       <li><b>Guide</b><span>This page.</span></li></ul>`; } },
 
   { id: 'why', t: 'Why it works', s: 'The ideas behind it',

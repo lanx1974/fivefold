@@ -41,7 +41,7 @@ const push = (table, rows, patch) => fetch(MK + 'push', { method: 'POST', body: 
   check((await k.locator('[data-rwclaim]').textContent()) === 'Spend 20?', 'Claim asks once: Spend 20?');
   await k.click('[data-rwclaim]'); await k.waitForTimeout(1500);
   check((await k.locator('#fam h2:has-text("Rewards")').textContent()).includes('You have 10 points'), 'the points are held while it waits');
-  check((await k.locator('.rwmine').textContent()).includes('Waiting for the organiser: Film night'), 'it says it’s waiting for the organiser');
+  check((await k.locator('.rwmine').textContent()).includes('Waiting for an admin: Film night'), 'it says it’s waiting for an admin (v111)');
   F = await dump(); check(F.reward_claims.length === 1 && F.reward_claims[0].status === 'waiting', 'the claim is saved, waiting');
   await k.screenshot({ path: 'rewards-member.png' });
 

@@ -355,3 +355,26 @@ dialog:focus,dialog:focus-visible{outline:none}
 .ciinv .cirow .btn{flex:1}
 .ciend{margin:28px 0 8px;text-align:center}
 .cifam{display:flex;align-items:center;justify-content:center;width:100%;margin:4px 0 6px;text-decoration:none}   /* v109 */
+/* v111: a circle's chore lists and its people's roles */
+.cilists{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+.cilist2{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0 18px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);text-decoration:none;font-size:17px;font-weight:600}
+.cilist2 span:last-child{color:var(--soft);font-size:22px}
+.cinewl{margin-bottom:8px}
+.cimem li{flex-wrap:wrap}
+.cip{display:flex;align-items:center;gap:12px;flex:1;min-width:0;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.cip .nm{flex:1;min-width:0}
+.cich{flex:none;color:var(--soft);font-size:22px;line-height:1;transition:transform .2s}
+button.cip[aria-expanded="true"] .cich{transform:rotate(90deg)}
+.ciopts{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0 4px 52px}
+.ciopts .chip{min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--rule);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600}
+.ciopts .chip[aria-pressed="true"]{background:var(--a-tasks);border-color:var(--a-tasks);color:#fff}
+.ciopts .chip:disabled{opacity:.6}
+.ciopts .chip.sure{background:var(--bad,#c0392b);border-color:transparent;color:#fff}
+.ciopts .rm{margin-left:auto}
+.cireq li{gap:10px}.cireq .nm{flex:1}.cireq .btn.sm{min-height:40px;border-radius:20px;padding:0 14px}
+.ciapp{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin:4px 0 8px;padding:12px 16px;border:0;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);font:inherit;font-size:16px;font-weight:600;text-align:left}
+.ciapp small{display:block;font-size:13px;font-weight:400;color:var(--soft);margin-top:2px}
+.ciapp i{flex:none;width:50px;height:30px;border-radius:15px;background:var(--rule);position:relative;transition:background .2s}
+.ciapp i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.25);transition:transform .2s}
+.ciapp[aria-pressed="true"] i{background:var(--a-tasks)}.ciapp[aria-pressed="true"] i::after{transform:translateX(20px)}
+.ciask{margin:10px 0 0}

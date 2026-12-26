@@ -77,8 +77,9 @@ async function load() {
   if (!navigator.onLine) return offline();
   await flush();   // ticks saved with no signal go first, so what comes back includes them
   try {
+    await window.Circles?.load?.(true);   // v111: roles decide who runs which list
     const [groups, members, tasks, done, notes, claims, shifts, stepsDone, away, rewards, rclaims] = await Promise.all([
-      C.api('groups?select=id,name,word,owner,points&order=created_at'),
+      C.api('groups?select=id,name,word,owner,points,circle_id&order=created_at'),
       C.api('group_members?select=group_id,player_id,nickname'),
       C.api('tasks?select=id,group_id,name,points,every,days,active,sort,created_at,removed_at,assigned_to,instructions,opens,closes,links,suggested_by,subtasks,cue,mini,launch,step_links&order=sort,created_at'),
       C.api(`task_done?select=task_id,period,player_id,points,done_at,outside,mini&period=gte.${since()}`),
@@ -103,8 +104,8 @@ async function load() {
     stale = null; lastLoad = Date.now(); applyQueue(); saveCopy();
     paint();
     if ($('dChore').open && !editing) drawChore();   // never redraw over the edit form
-    if (wantManage && admin()) { wantManage = false; openManage(); }
-  } catch (e) { if (netErr(e)) return offline(); paint(D ? '' : 'Couldn’t load your group. Check your connection.'); }
+    if (wantManage && anyBoss()) { wantManage = false; openManage(); }
+  } catch (e) { if (netErr(e)) return offline(); paint(D ? '' : 'Couldn’t load your lists. Check your connection.'); }
 }
 // ---------- no signal: the page keeps working from its last copy on this phone, and ticks wait to be sent ----------
 // The copy is kept per player; ticks wait in a queue with the moment they were made, and log_done counts them for
@@ -166,7 +167,11 @@ const solo = (g = gid) => { const ms = D.members.filter(m => m.group_id === g); 
 // whose group: a personal group (owner) is run by its owner; shared ones by the admin. Points can be off.
 const grp = g => D?.groups.find(x => x.id === g);
 const own = g => !!grp(g)?.owner && grp(g).owner === me();
-const runs = g => own(g) || (admin() && !!grp(g) && !grp(g).owner);   // adds and edits its tasks directly
+// v111: a shared list belongs to a circle (circle_id); its admins run it, and people they allow add chores to it
+const circ = g => grp(g)?.circle_id ? (window.Circles?.mine() || []).find(c => c.id === grp(g).circle_id) || null : null;
+const boss = g => !!grp(g) && !grp(g).owner && (admin() || !!window.Circles?.isAdmin(circ(g)));   // sets points and turns, approves
+const anyBoss = () => admin() || D?.groups.some(g => boss(g.id));
+const runs = g => own(g) || boss(g) || (!!grp(g) && !grp(g).owner && (circ(g)?.adders || []).includes(me()));   // adds and edits its tasks directly
 const showPts = g => grp(g)?.points !== false && !solo(g);
 const addm = (x, m) => { const v = +x.slice(0, 2) * 60 + +x.slice(3, 5) + m; return String(Math.floor(v / 60) % 24).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); };
 const nameIn = (id, g = gid) => D.members.find(m => m.group_id === g && m.player_id === id)?.nickname || D.players[id]?.name || 'Someone';
@@ -481,14 +486,14 @@ function paint(msg) {
   const paused = runs(gid) ? D.tasks.filter(t => t.group_id === gid && !t.active && !t.removed_at && !t.suggested_by) : [];
   F.innerHTML = offl
     + (member && tasks.length && !one ? `<div class="tabs view" role="group" aria-label="Show"><button data-v="mine" aria-pressed="${!all}">Mine</button><button data-v="all" aria-pressed="${all}">Everyone</button></div>` : '')
-    + (!member ? `<p class="note" style="text-align:left">You’re not in this group, so you can see it but not log ${wN()}. ${admin() ? 'Add yourself under Manage.' : ''}</p>` : '')
-    + (!tasks.length ? `<div class="fempty"><b>No ${wN()} yet</b>${runs(gid) ? 'Tap + to add one.' : 'Tap + to suggest one to the organiser.'}</div>`
+    + (!member ? `<p class="note" style="text-align:left">You’re not in this list, so you can see it but not log ${wN()}. ${admin() ? 'Add yourself under Manage.' : ''}</p>` : '')
+    + (!tasks.length ? `<div class="fempty"><b>No ${wN()} yet</b>${runs(gid) ? 'Tap + to add one.' : 'Tap + to suggest one to an admin.'}</div>`
       : !shown.length ? `<div class="fempty"><b>Nothing for you right now</b>The rest ${hidden > 1 ? 'are' : 'is'} someone else’s or done. <button class="link" data-v="all">See everyone’s</button></div>`
       // one line down the day: what's done and missed since the morning, now, then what's left by its deadline
       : timeline(today, { yd: yday(tasks, !all), grip: runs(gid), late: true })
         + (offs.length ? `<h2 class="fh" data-sec="off">Not today<span>Other days</span></h2><ul class="chores tlr" data-sec="off">${offs.map(t => tRow(t, {})).join('')}</ul>` : ''))
     + (paused.length ? `<h2 class="fh" data-sec="paused">Paused<span>Swipe one left, or open it, to switch it back on</span></h2><ul class="chores tlr paused" data-sec="paused">${paused.map(t => tRow(t, {})).join('')}</ul>` : '')
-    + (sugs.length ? `<p class="sugw">Waiting for the organiser: ${sugs.map(t => esc(t.name)).join(', ')}</p>` : '')
+    + (sugs.length ? `<p class="sugw">Waiting for an admin: ${sugs.map(t => esc(t.name)).join(', ')}</p>` : '')
     + (one ? streaks() : (showPts(gid) ? scores() + rewardsHTML(g) : '') + (member ? nickRow(g) : ''))
     + (g.owner && own(gid) ? `<p class="nick"><button class="link" id="bOwn">${esc(g.name)} settings</button></p>` : '');
   if (toPaused) { toPaused = false; requestAnimationFrame(() => F.querySelector('h2[data-sec="paused"]')?.scrollIntoView({ block: 'start' })); }
@@ -497,7 +502,7 @@ function paint(msg) {
 function paintList(F) {
   const gs = D.groups.filter(g => inGroup(g.id) || admin());
   const nowHTML = D.groups.some(g => inGroup(g.id)) ? todayPanel() : '';
-  const jl = `<p class="nick"><a class="link" href="#join">Got an invite code? Join a group</a></p>`;
+  const jl = `<p class="nick"><a class="link" href="#join">Got an invite code? Join a circle</a></p>`;
   if (!gs.length) { F.innerHTML = `<div class="fempty"><b>Nothing here yet</b>Tap + to add your first habit, just for you. Or join a group with the invite code you were sent.</div>` + jl; return; }
   // By group already has a section for each of your groups, with Open: the list keeps only any others (the admin's)
   const rest = nowHTML && byGroupOn() ? gs.filter(g => !inGroup(g.id)) : gs;
@@ -703,8 +708,8 @@ async function revAct(b) {
 // ---------- joining with a code: #join=ABC234 from a shared link or QR, or typed in ----------
 let joinCode = '', joinMsg = '', joining = false;
 function paintJoin(F) {
-  $('fTitle').textContent = $('tbT').textContent = 'Join a group'; $('fProg').textContent = ''; backTo('list');
-  F.innerHTML = `<div class="joinf"><p class="note" style="text-align:left;margin:0 0 14px">Type the 6-letter code from whoever runs the group, or open the link they sent.</p>
+  $('fTitle').textContent = $('tbT').textContent = 'Join a circle'; $('fProg').textContent = ''; backTo('list');
+  F.innerHTML = `<div class="joinf"><p class="note" style="text-align:left;margin:0 0 14px">Type the 6-letter code someone in the circle shared, or open the link they sent.</p>
     <input class="inp" id="jnIn" maxlength="7" value="${esc(joinCode)}" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Invite code">
     <button class="btn" id="jnGo" style="margin-top:12px" ${joining ? 'disabled' : ''}>${joining ? 'Joining…' : 'Join'}</button>
     <p class="note" id="jnMsg" role="status" style="margin-top:12px">${esc(joinMsg)}</p></div>`;
@@ -1034,7 +1039,7 @@ function scores() {
 // ---------- v108 rewards: the organiser sets them; members spend points on them; the organiser approves ----------
 function rewardsHTML(g) {
   if (g.owner) return '';
-  const rs = D.rewards.filter(r => r.group_id === g.id && r.active), cl = D.rclaims.filter(c => c.group_id === g.id), adm = admin(), member = inGroup(g.id);
+  const rs = D.rewards.filter(r => r.group_id === g.id && r.active), cl = D.rclaims.filter(c => c.group_id === g.id), adm = boss(g.id), member = inGroup(g.id);
   if (!rs.length && !adm && !cl.some(c => c.player_id === me())) return '';
   const earned = +(D.totals.find(x => x.player_id === me())?.total || 0), bal = earned - cl.filter(c => c.player_id === me() && c.status !== 'no').reduce((a, c) => a + c.cost, 0);
   const waiting = cl.filter(c => c.status === 'waiting'), recent = cl.filter(c => c.player_id === me() && (c.status === 'waiting' || Date.now() - new Date(c.decided_at) < 14 * 864e5));
@@ -1042,7 +1047,7 @@ function rewardsHTML(g) {
     + (adm && waiting.length ? `<ul class="rwl rwq">${waiting.map(c => `<li><span class="av">${av(c.player_id)}</span><span class="rwt"><b>${esc(nameIn(c.player_id))}</b> would like <b>${esc(c.name)}</b><small>${c.cost} points · ${esc(when(c.made_at))}</small></span><span class="rwa"><button class="btn sm" data-rwyes="${esc(c.id)}">Approve</button><button class="btn alt sm" data-rwno="${esc(c.id)}">Decline</button></span></li>`).join('')}</ul>` : '')
     + (rs.length ? `<ul class="rwl">${rs.map(r => `<li><span class="rwt"><b>${esc(r.name)}</b><small>${r.cost} points</small></span>${member ? (bal >= r.cost ? `<button class="btn sm" data-rwclaim="${esc(r.id)}" data-cost="${r.cost}">Claim</button>` : `<span class="rwneed">${r.cost - bal} more</span>`) : ''}${adm ? `<button class="rm" data-rwrm="${esc(r.id)}">Remove</button>` : ''}</li>`).join('')}</ul>`
       : `<p class="note" style="text-align:left">No rewards yet. Add one below, like “Choose Friday’s film”: members spend their points on them, and you approve each claim.</p>`)
-    + (recent.length ? `<ul class="rwmine">${recent.map(c => `<li>${c.status === 'waiting' ? `Waiting for the organiser: <b>${esc(c.name)}</b> <button class="link" data-rwback="${esc(c.id)}">Take back</button>` : c.status === 'yes' ? `Approved: <b>${esc(c.name)}</b>. Enjoy!` : `Declined: <b>${esc(c.name)}</b>. Your points are back.`}</li>`).join('')}</ul>` : '')
+    + (recent.length ? `<ul class="rwmine">${recent.map(c => `<li>${c.status === 'waiting' ? `Waiting for an admin: <b>${esc(c.name)}</b> <button class="link" data-rwback="${esc(c.id)}">Take back</button>` : c.status === 'yes' ? `Approved: <b>${esc(c.name)}</b>. Enjoy!` : `Declined: <b>${esc(c.name)}</b>. Your points are back.`}</li>`).join('')}</ul>` : '')
     + (adm ? `<div class="rwadd"><input class="inp" id="rwName" maxlength="60" placeholder="New reward" aria-label="New reward"><input class="inp" id="rwCost" type="number" inputmode="numeric" min="1" max="100000" placeholder="Points" aria-label="Points it costs"><button class="btn sm" id="rwAdd">Add</button></div>` : '');
 }
 const sure = (b, label, f) => { if (!b.classList.contains('sure')) { const was = b.textContent; b.classList.add('sure'); b.textContent = label; setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = was; } }, 5000); return; } f(); };
@@ -1051,7 +1056,7 @@ async function rewardAct(b) {
   try {
     if (b.dataset.rwclaim) return sure(b, `Spend ${b.dataset.cost}?`, async () => { b.disabled = true;
       const r = await rpc('claim_reward', { r: b.dataset.rwclaim });
-      C.toast(r?.ok ? 'Claimed. The organiser will approve it.' : { points: 'Not enough points for that yet.', many: 'You have 3 claims waiting already.' }[r?.why] || 'That reward isn’t available.', 2400);
+      C.toast(r?.ok ? 'Claimed. An admin will approve it.' : { points: 'Not enough points for that yet.', many: 'You have 3 claims waiting already.' }[r?.why] || 'That reward isn’t available.', 2400);
       if (r?.ok) C.sfx?.('good'); await load(); });
     if (b.dataset.rwback) { await C.api('reward_claims?id=eq.' + b.dataset.rwback, { method: 'DELETE' }); C.toast('Taken back. Your points are back.', 1800); return load(); }
     if (b.dataset.rwyes || b.dataset.rwno) { b.disabled = true; await rpc('decide_claim', { c: b.dataset.rwyes || b.dataset.rwno, ok: !!b.dataset.rwyes }); C.toast(b.dataset.rwyes ? 'Approved' : 'Declined: their points are back', 1600); return load(); }
@@ -1066,7 +1071,7 @@ async function rewardAct(b) {
 }
 // the admin's Manage button lives in a bar pinned to the foot of the screen, on the list and in each group
 function paintFoot() { $('fFoot').hidden = true; }   // Manage now sits at the end of the page, not under your thumb
-const manageLink = g => !admin() ? '' : `<p class="nick"><button class="link" id="bManage">${g ? `Manage ${esc(g.name)}` : 'Manage groups'}${(n => n ? ` · ${n} suggested` : '')(D.tasks.filter(t => t.suggested_by && !t.active && !t.removed_at && (!g || t.group_id === g.id) && !grp(t.group_id)?.owner).length)}</button></p>`;
+const manageLink = g => !anyBoss() ? '' : `<p class="nick"><button class="link" id="bManage">${g ? `Manage ${esc(g.name)}` : 'Manage chores'}${(n => n ? ` · ${n} suggested` : '')(D.tasks.filter(t => t.suggested_by && !t.active && !t.removed_at && (!g || t.group_id === g.id) && !grp(t.group_id)?.owner).length)}</button></p>`;
 
 const famClick = async e => {
   const b = e.target.closest('button');
@@ -1200,7 +1205,7 @@ function drawChore() {
   const t = D?.tasks.find(x => x.id === cur); if (!t) { $('dChore').close(); return; }
   const d = doneOf(t), member = inGroup(t.group_id), p = d && D.players[d.player_id];
   const notes = d ? D.notes.filter(n => n.task_id === t.id && n.period === d.period) : [];
-  const noteLi = n => `<li><span class="av">${av(n.player_id, t.group_id)}</span><span class="nb"><span class="nh"><b>${esc(who(n.player_id, t.group_id))}</b> <small>${esc(when(n.created_at))}</small></span>${esc(n.body)}</span>${n.player_id === me() || admin() ? `<button class="rm" data-dn="${esc(n.id)}">Delete</button>` : ''}</li>`;
+  const noteLi = n => `<li><span class="av">${av(n.player_id, t.group_id)}</span><span class="nb"><span class="nh"><b>${esc(who(n.player_id, t.group_id))}</b> <small>${esc(when(n.created_at))}</small></span>${esc(n.body)}</span>${n.player_id === me() || boss(t.group_id) ? `<button class="rm" data-dn="${esc(n.id)}">Delete</button>` : ''}</li>`;
   const now = period(t), past = (hist || []).filter(h => h.period !== now);
   $('chH').textContent = t.name; $('chT').textContent = t.name;
   $('chMore').hidden = !runs(t.group_id) || editing === t.id; $('chDone').hidden = editing !== t.id; chMenu(false);
@@ -1213,7 +1218,7 @@ function drawChore() {
     ${editing !== t.id && runs(t.group_id) && !t.removed_at && subs(t).length < 12 ? `${subs(t).length ? '' : '<h3 class="mgsec">Steps</h3>'}<button class="sadd" data-seaddp="1">${PLUS}Add a step</button>` : ''}
     <div class="chcard${d ? ' got' : ''}">${d
       ? `<span class="av">${av(d.player_id, t.group_id)}</span><span class="cw"><small>Today · done by</small><b>${esc(who(d.player_id, t.group_id))}</b><small>${esc(whenLong(d.done_at))}${d.mini ? ' · the two-minute version' : ''}${P ? ' · ' + pts(d.points) : ''}${d.outside ? ', outside its time' : ''}</small></span>`
-        + (d.player_id === me() || admin() ? `<button class="btn alt sm undo2" data-undo2="${esc(d.period)}" data-label="Undo">Undo</button>` : '')
+        + (d.player_id === me() || boss(t.group_id) ? `<button class="btn alt sm undo2" data-undo2="${esc(d.period)}" data-label="Undo">Undo</button>` : '')
         + (d.player_id !== me() && member && !solo(t.group_id) ? (k => `<button class="clap${cheered.has(k) ? ' done' : ''}" data-dcheer="${esc(k)}" aria-pressed="${cheered.has(k)}" aria-label="${cheered.has(k) ? 'Cheered' : 'Cheer'} ${esc(who(d.player_id, t.group_id))}"><span aria-hidden="true">👏</span></button>`)(`${t.id}:${d.period}`) : '')
       : (() => { const o = ownerOf(t), mine = o?.id === me(), can = member && t.active && (!o || mine) && onToday(t);
           const win = t.opens ? ` between ${hm(t.opens)} and ${hm(t.closes)}` : '';
@@ -1256,7 +1261,7 @@ function steps(t) {   // the chore's details and standing instructions: everyone
     const F = (k, label, small = '') => `<label class="fld" for="ch${k}">${label}${small ? ` <small>${small}</small>` : ''}${SVD(k)}</label>`, E = k => `<p class="ferr" data-ferr="${k}" role="alert" hidden></p>`;
     return `<div class="steps2 edit editin">
     ${F('What', cap(w1(t.group_id)))}<input class="inp" id="chWhat" name="hz-what" maxlength="60" value="${esc(t.name)}" autocomplete="off" data-1p-ignore enterkeyhint="done">${E('What')}
-    ${showPts(t.group_id) ? `<div class="erow"><span>${F('Pts', 'Points')}<input class="pts" id="chPts" type="number" inputmode="numeric" min="1" max="1000" value="${t.points}">${E('Pts')}</span></div>` : ''}
+    ${showPts(t.group_id) && (own(t.group_id) || boss(t.group_id)) ? `<div class="erow"><span>${F('Pts', 'Points')}<input class="pts" id="chPts" type="number" inputmode="numeric" min="1" max="1000" value="${t.points}">${E('Pts')}</span></div>` : ''}
     <span class="fld">Days${SVD('Days')}</span>${dayGrid(t.days)}
     ${F('Steps', 'Instructions')}<textarea class="inp" id="chSteps" rows="4" maxlength="1000" placeholder="Steps or tips, e.g. 1 scoop of food with warm water. Check the water bowl.">${esc(txt)}</textarea>
     ${F('Cue', 'After', '(optional: something you already do)')}<input class="inp" id="chCue" maxlength="66" value="${esc(t.cue || '')}" placeholder="e.g. morning coffee" autocomplete="off">
@@ -1381,17 +1386,17 @@ function turnHTML(t, d, member) {
     if (!o && ro) { line = `${ro.id === me() ? 'You’re' : esc(nameIn(ro.id, t.group_id)) + ' is'} away until ${esc(dShort(awayOf(ro.id).ends))}, so anyone can do it ${turn(t)}.`; if (member && t.active && ro.id !== me()) btn = `<button class="btn sm" data-take="1">I’ll do it</button>`; }
     else if (!o) { line = `Nobody’s said they’ll do it ${turn(t)}.`; if (member && t.active) btn = `<button class="btn sm" data-take="1">I’ll do it</button>`; }
     else if (o.claim) { line = `${mine ? 'You’ve' : esc(nameIn(o.id, t.group_id)) + ' has'} got it ${turn(t)}${o.claim.claimed_by && o.claim.claimed_by !== o.id ? `, given by ${esc(who(o.claim.claimed_by))}` : ''} · ${esc(when(o.claim.claimed_at))}.`;
-      if (mine || admin()) btn = `<button class="btn alt sm" data-give="1">${mine ? 'Hand it back' : 'Take it off them'}</button>`; }
+      if (mine || boss(t.group_id)) btn = `<button class="btn alt sm" data-give="1">${mine ? 'Hand it back' : 'Take it off them'}</button>`; }
     else line = `${mine ? 'It’s yours' : `It’s ${esc(nameIn(o.id, t.group_id))}’s`} ${often(t)}.`;
   }
   const members = D.members.filter(m => m.group_id === t.group_id).map(m => D.players[m.player_id]).filter(Boolean);
   const opts = (sel, first) => `<option value="">${first}</option>` + members.map(p => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(nameIn(p.id, t.group_id) + (p.id === me() ? ' (you)' : ''))}</option>`).join('');
-  const adm = !admin() ? '' : `<div class="alloc"><label>Belongs to, ${often(t)}<select class="inp" data-assign="1">${opts(inGroup(t.group_id, t.assigned_to) ? t.assigned_to : '', 'Anyone (first come)')}</select></label>`
+  const adm = !boss(t.group_id) ? '' : `<div class="alloc"><label>Belongs to, ${often(t)}<select class="inp" data-assign="1">${opts(inGroup(t.group_id, t.assigned_to) ? t.assigned_to : '', 'Anyone (first come)')}</select></label>`
     + (d ? '' : `<label>${turn(t)[0].toUpperCase() + turn(t).slice(1)} only<select class="inp" data-today="1">${opts(o?.claim ? o.id : '', 'As usual')}</select></label>`) + '</div>';
   return (line || adm) ? `<h3 class="mgsec">Whose turn</h3>${line ? `<div class="turn"><span>${line}</span>${btn}</div>` : ''}${adm}` : '';
 }
 $('ch').onchange = async e => {
-  const x = e.target, t = D.tasks.find(y => y.id === cur); if (!t || !admin() || (x.dataset.assign == null && x.dataset.today == null)) return;   // only the two allocation lists
+  const x = e.target, t = D.tasks.find(y => y.id === cur); if (!t || !boss(t.group_id) || (x.dataset.assign == null && x.dataset.today == null)) return;   // only the two allocation lists
   x.disabled = true;
   try {
     if (x.dataset.assign != null) await C.api('tasks?id=eq.' + t.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ assigned_to: x.value || null }) });
@@ -1545,22 +1550,23 @@ addEventListener('popstate', () => { if ($('dChore').open) $('dChore').close(); 
 
 // ---------- the admin's screen ----------
 async function openManage() {
-  if (!grp(gid) || grp(gid).owner) gid = D.groups.find(g => !g.owner)?.id || null;   // your own groups have their own settings
+  if (!boss(gid)) gid = D.groups.find(g => boss(g.id))?.id || null;   // your own groups have their own settings; v111: and circle admins see their circles' lists
   C.show($('dManage')); $('mg').innerHTML = '<p class="note">Loading…</p>'; $('mgNote').textContent = '';
   try {
-    const [pl, pv] = await Promise.all([C.api('players?select=id,name,avatar&order=name'), C.api('private_profiles?select=id,real_name').catch(() => [])]);
+    // the full player list and real names are for the site admin only; a circle admin manages people under Circles
+    const [pl, pv] = admin() ? await Promise.all([C.api('players?select=id,name,avatar&order=name'), C.api('private_profiles?select=id,real_name').catch(() => [])]) : [[], []];
     mg = { players: pl || [], real: Object.fromEntries((pv || []).map(v => [v.id, v.real_name])) };
     for (const p of mg.players) D.players[p.id] = p;
     drawManage();
   } catch { $('mg').innerHTML = ''; $('mgNote').textContent = 'Couldn’t load players. Check your connection.'; }
 }
 function drawManage() {
-  const g = D.groups.find(x => x.id === gid && !x.owner), sugs = D.tasks.filter(t => t.group_id === gid && t.suggested_by && !t.active && !t.removed_at);
+  const g = D.groups.find(x => x.id === gid && boss(x.id)), cc = g && circ(g.id), sugs = D.tasks.filter(t => t.group_id === gid && t.suggested_by && !t.active && !t.removed_at);
   const tasks = D.tasks.filter(t => t.group_id === gid && !t.removed_at && !(t.suggested_by && !t.active)).sort(byOrder);
   const sw = (attr, on, label) => `<input type="checkbox" class="sw" ${attr} ${on ? 'checked' : ''} aria-label="${esc(label)}">`;
-  $('mg').innerHTML = (D.groups.some(x => !x.owner) ? `<div class="tabs" role="group" aria-label="Group">${D.groups.filter(x => !x.owner).map(x => `<button data-mg="${esc(x.id)}" aria-pressed="${x.id === gid}">${esc(x.name)}</button>`).join('')}</div>` : '')
-    + `<div class="addrow"><input class="inp" id="mgGName" maxlength="40" placeholder="New group, e.g. Family or Flatmates" autocomplete="off"><button class="btn sm" id="mgGAdd">Add group</button></div>`
-    + (!g ? '' : `<h3 class="mgsec">Group name</h3><div class="addrow" style="margin-top:0"><input class="inp" id="mgGRen" maxlength="40" value="${esc(g.name)}" autocomplete="off" aria-label="Group name"><button class="btn alt sm" id="mgGRenGo">Rename</button></div>
+  $('mg').innerHTML = (D.groups.some(x => boss(x.id)) ? `<div class="tabs" role="group" aria-label="List">${D.groups.filter(x => boss(x.id)).map(x => `<button data-mg="${esc(x.id)}" aria-pressed="${x.id === gid}">${esc(x.name)}</button>`).join('')}</div>` : '')
+    + (admin() ? `<div class="addrow"><input class="inp" id="mgGName" maxlength="40" placeholder="New list outside a circle" autocomplete="off"><button class="btn sm" id="mgGAdd">Add list</button></div>` : '<p class="note" style="text-align:left">New lists are made on a circle’s page (••• › Circles).</p>')
+    + (!g ? '' : `${cc ? `<p class="note" style="text-align:left">A list of <b>${esc(cc.name)}</b>: everyone in the circle is in it.</p>` : ''}<h3 class="mgsec">List name</h3><div class="addrow" style="margin-top:0"><input class="inp" id="mgGRen" maxlength="40" value="${esc(g.name)}" autocomplete="off" aria-label="List name"><button class="btn alt sm" id="mgGRenGo">Rename</button></div>
     <h3 class="mgsec">Call them</h3>
     <div class="seg words" role="group" aria-label="What this group calls its list">${Object.keys(WORDS).map(k => `<button data-word="${k}" aria-pressed="${(g.word || 'tasks') === k}">${cap(k)}</button>`).join('')}</div>
     <h3 class="mgsec">Points</h3>
@@ -1578,14 +1584,14 @@ function drawManage() {
       <div class="addmore">${winFields('mgT')}</div>
       <textarea class="inp" id="mgTLinks" rows="2" placeholder="Links (optional): one per line, a label then the web address"></textarea></div>
     <p class="note" style="text-align:left;margin-top:8px">Tap a name to open it, where you can edit its name, points, how often, instructions, time and links, and see whose it is, notes and history.</p>
-    <h3 class="mgsec">Invite people to ${esc(g.name)}</h3>
+    ${cc ? `<h3 class="mgsec">People</h3><p class="note" style="text-align:left">Who’s in ${esc(g.name)}, who’s an admin and who can add ${wN()} are set on ${esc(cc.name)}’s page.</p><button class="btn alt" id="mgCirc" data-c="${esc(cc.id)}">Open ${esc(cc.name)}</button>` : `    <h3 class="mgsec">Invite people to ${esc(g.name)}</h3>
     <div class="inv" id="mgInv"><p class="note">Loading…</p></div>
     <h3 class="mgsec">Who’s in ${esc(g.name)}</h3>
     <ul class="mgl">${mg.players.map(p => { const m = D.members.find(x => x.group_id === gid && x.player_id === p.id);
       return `<li><span class="av">${C.avatarHTML(p.name, p.avatar)}</span><span class="nm">${esc(p.name)}${p.id === me() ? ' (you)' : ''}<small>${esc(mg.real[p.id] || '')}</small>${m ? `<input class="inp nkin" data-nk="${esc(p.id)}" maxlength="24" value="${esc(m.nickname || '')}" placeholder="Name in this group" aria-label="${esc(p.name)}’s name in ${esc(g.name)}" autocomplete="off">` : ''}</span>${sw(`data-mem="${esc(p.id)}"`, !!m, 'In ' + g.name)}</li>`; }).join('')}</ul>
-    <p class="note" style="text-align:left;margin-top:8px">A name in the group, like Mum or Sam, shows instead of the player name in this group only. Members can set their own too.</p>
+    <p class="note" style="text-align:left;margin-top:8px">A name in the group, like Mum or Sam, shows instead of the player name in this group only. Members can set their own too.</p>`}
     <div class="manage"><button class="rm" id="mgGDel">Delete ${esc(g.name)}</button></div>`);
-  if (g) drawInvite(g);
+  if (g && !cc) drawInvite(g);
   $('mgNote').textContent = g ? `Switching ${/^[aeiou]/.test(w1()) ? 'an' : 'a'} ${w1()} off hides it from the group until you switch it back on. Removing it takes it off the list for good. Either way, points already earned stay in the scores.` : '';
 }
 // an invite: a 6-character code that lasts 14 days, shared as a link, or shown as a QR code to scan across the table
@@ -1638,6 +1644,7 @@ $('mg').onclick = e => {
   if (b.dataset.word) return act(() => C.api('groups?id=eq.' + gid, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ word: b.dataset.word }) }));
   if (b.dataset.mg) { gid = b.dataset.mg; fst().g = gid; C.save(); load().then(drawManage); return; }
   if (b.dataset.day) return toggleDay(b);
+  if (b.id === 'mgCirc') { $('dManage').close(); return window.Circles?.open(b.dataset.c); }
   if (b.id === 'mgGAdd') { const name = $('mgGName').value.trim(); if (!name) return $('mgGName').focus();
     return act(async () => { const [r] = await C.api('groups', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify([{ name }]) });
       gid = r.id; fst().g = gid; await C.api('group_members', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: gid, player_id: me() }]) }); }); }
@@ -1680,7 +1687,7 @@ function openAdd() {
   SE = null;   // a fresh steps list each time
   if (!C.store().profileSynced || !C.store().auth?.uid) { C.toast('Pick a player name first', 2000); return; }
   const owns = D.groups.filter(g => own(g.id)), shared = D.groups.filter(g => !g.owner && inGroup(g.id));
-  const opts = [...owns.map(g => [g.id, g.name]), ...(owns.length ? [] : [['new', 'Just me (a new group of your own)']]), ...shared.map(g => [g.id, g.name + (runs(g.id) ? '' : ' (suggest)')])];
+  const opts = [...owns.map(g => [g.id, g.name]), ...(owns.length ? [] : [['new', 'Just me (a new list of your own)']]), ...shared.map(g => [g.id, g.name + (runs(g.id) ? '' : ' (suggest)')])];
   const pick = view === 'group' && opts.some(o => o[0] === gid) ? gid : opts[0][0];
   $('ad').innerHTML = `<label class="fld" for="adWhat">What</label><input class="inp" id="adWhat" name="hz-what" maxlength="60" placeholder="e.g. Read 10 pages" autocomplete="off" data-1p-ignore>
     <label class="fld" for="adIn">Where</label><select class="inp" id="adIn">${opts.map(([v, l]) => `<option value="${esc(v)}"${v === pick ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
@@ -1697,8 +1704,8 @@ function openAdd() {
 function addWhy() {
   const v = $('adIn').value, sug = v !== 'new' && !runs(v);
   $('adGo').textContent = sug ? 'Suggest it' : 'Add';
-  $('adWhy').textContent = v === 'new' ? 'This starts a group of your own. Only you see it.' : own(v) ? 'Only you see this group.'
-    : sug ? `${grp(v)?.name} is run by its organiser. They’ll see your suggestion and can add it.` : 'It goes straight onto the group’s list.';
+  $('adWhy').textContent = v === 'new' ? 'This starts a list of your own. Only you see it.' : own(v) ? 'Only you see this list.'
+    : sug ? `${grp(v)?.name} is run by its circle’s admins. They’ll see your suggestion and can add it.` : 'It goes straight onto the list.';
 }
 async function addGo(b) {
   const name = $('adWhat').value.trim(); if (!name) return $('adWhat').focus();
@@ -1711,13 +1718,14 @@ async function addGo(b) {
     if (g === 'new') g = await C.api('rpc/start_own', { method: 'POST', body: JSON.stringify({ p_name: 'Just me' }) });
     const sort = Math.max(-1, ...D.tasks.filter(t => t.group_id === g).map(t => t.sort || 0)) + 1;
     await C.api('tasks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: g, name, points: 10, days, ...w, ...seRead('adSted'), cue: readCue($('adCue').value), mini: readMini($('adMini').value), launch: La.v, sort, ...(sug ? { active: false, suggested_by: me() } : {}) }]) });
-    C.toast(sug ? 'Sent to the organiser' : `Added ${name}`, 2000); $('dAdd').close();
+    C.toast(sug ? 'Sent to the admins' : `Added ${name}`, 2000); $('dAdd').close();
   } catch (e) {
-    C.toast(e?.status === 400 ? 'You’ve 5 groups of your own already.' : e?.status === 403 && sug ? 'You’ve 5 suggestions waiting already.' : 'Couldn’t save that. Check your connection.', 2600);
+    C.toast(e?.status === 400 ? 'You’ve 5 lists of your own already.' : e?.status === 403 && sug ? 'You’ve 5 suggestions waiting already.' : 'Couldn’t save that. Check your connection.', 2600);
     b.disabled = false; return;
   }
   load();
 }
+$('dCirc')?.addEventListener('close', () => setTimeout(() => { if (!$('dCirc').open && D) load(); }, 50));   // v111: roles or lists changed under Circles
 $('bAdd').onclick = () => D && openAdd();
 $('ad').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (seClick(b)) return; if (b.dataset.day) return toggleDay(b); if (b.id === 'adGo') return addGo(b); };
 holdToMove($('ad'), seHold);

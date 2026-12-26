@@ -75,7 +75,7 @@ const dump = async () => (await (await fetch('http://localhost:8811/mock/dump'))
   await fetch('http://localhost:8811/mock/push', { method: 'POST', body: JSON.stringify({ table: 'group_members', rows: [{ group_id: fam.id, player_id: P.id, nickname: null }, { group_id: fam.id, player_id: A.id, nickname: null }] }) });
   await m.reload(); await m.waitForTimeout(3000);
   await m.click('#bAdd'); await m.waitForTimeout(500); await m.selectOption('#adIn', fam.id); await m.waitForTimeout(200);
-  check((await m.locator('#adGo').textContent()) === 'Suggest it' && (await m.locator('#adWhy').textContent()).includes('organiser'), 'in a shared group, + suggests');
+  check((await m.locator('#adGo').textContent()) === 'Suggest it' && (await m.locator('#adWhy').textContent()).includes('admins'), 'in a shared group, + suggests (to the admins, v111)');
   await m.fill('#adName', 'Pizza night'); await m.click('#adGo'); await m.waitForTimeout(1800);
   F = (await dump()).F; const sg = F.tasks.find(t => t.name === 'Pizza night');
   check(sg && !sg.active && sg.suggested_by === P.id, 'saved off, as Pat’s suggestion');

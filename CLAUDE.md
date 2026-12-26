@@ -26,8 +26,8 @@ another session would need belongs in this file or the README, not only in a cha
 - **Privacy.** Players are shown by nickname. Real names and referrals are for admins only; organisers never see
   the full player list; personal groups are invisible to the admin. Shared text (results, leaderboards) uses
   nicknames only. The user's own details stay out of commits, requests and shared text.
-- **Not to build** unless asked: the paywall, leaderboard anti-abuse, chore groups with several organisers
-  (circles, v108, have exactly one organiser: their maker). Puzzles past March 2027 can wait.
+- **Not to build** unless asked: the paywall, leaderboard anti-abuse. Puzzles past March 2027 can wait. (Several admins
+  per circle was asked for and built in v111.)
 - **Future features** wait in `FUTURE.md` with their design notes and open questions. Don't build one until the
   user says so; when they do, ask its open questions first.
 - **Third-party code.** Don't run third-party build tools; read any vendored library before adding it.
@@ -102,7 +102,7 @@ Where things live:
   links on steps, + Add a step on the habit page, press-and-hold step order, swipe a step left (Edit, Remove).
   `bad`: the two-minute version, missed yesterday, fresh start, Running late. `chain`: the chain of dots, streaks.
   `week`: the Sunday review card (slipped most, move to when you actually do it).
-- `together`: shared groups, turns, points, claims, notes, invites, group order (press and hold). `end`: All done for today, ticking offline.
+- `together` (v111: Chores in a circle): circle lists, admins and the lead, who can add chores, turns, points, claims, notes, group order (press and hold). `end`: All done for today, ticking offline.
 - `circles` (v108): circles, their leaderboard buttons, cheers on results, the Sunday circle recap. `family` (v109): the
   Family page: question of the day, getting to know you, the quiz, polls, most engaged. `rewards` (v108): rewards,
   cheers on chores, away mode.
@@ -187,8 +187,10 @@ still remembered. Test: t108.
 
 ## Family features (v108)
 
-Circles (`src/shared/circles.js`) are separate from chore groups: named people groups for the puzzles, many per person,
-one organiser. `circles.js` is a classic script loaded before `core.js`; core keeps its helpers private, so circles reach
+Circles (`src/shared/circles.js`): named people groups, many per person. v111: circles are the only shared thing (the
+user: "Circles not groups"); a circle's chore lists are groups with `circle_id`, members kept in step by triggers. Lead
+(maker) + admins; admins set points and who can add chores; the lead hands the lead on. Say "list" and "admin" in the
+UI, not "group" and "organiser". The site admin keeps oversight of all shared lists (the user asked to keep it for now). `circles.js` is a classic script loaded before `core.js`; core keeps its helpers private, so circles reach
 them through `window.Core` at call time (never top-level `store`, `$`, `api`). Note `Core.cheer` is the confetti, not
 cheers. Away mode must be honoured everywhere a turn, reminder or streak is worked out (`private.away_on` in SQL;
 `awayOn`/`ownerOf` in Groups). The admin sees `away` rows of shared-group members (they run groups without being in

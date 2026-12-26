@@ -47,6 +47,6 @@ const U = 'http://localhost:8812/fivefold/';
   check(/didn’t work/.test(await k.locator('#jnMsg').textContent()), 'a wrong code says so');
   await k.screenshot({ path: 'join-bad.png' });
   await k.goto(U); await k.waitForTimeout(2500);
-  check(await k.locator('#dSet a[href$="games/tasks/#join"]').count() === 1, 'Settings has Join a group');
+  check(await k.locator('#dSet a[href$="games/tasks/#join"]').count() === 1, 'Settings has Join a circle (v111)');
   out.forEach(x => console.log(x)); console.log(errs.join('\n') || 'no page errors'); await b.close();
 })();
