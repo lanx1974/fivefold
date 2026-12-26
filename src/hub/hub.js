@@ -31,7 +31,7 @@ function draw() {
   if (sweep) markSweep(today);
   $('prog').innerHTML = `<span class="bars" aria-hidden="true">${live.map(g => `<i${t(g.id)?.done ? ` style="background:var(--a-${g.id})"` : ''}></i>`).join('')}</span><span>${solved} of ${live.length} solved${streak ? ` · ${streak}-day streak` : ''}</span>`;
   $('prog').classList.toggle('swept', sweep);
-  drawSweep(sweep, today); drawRecap();
+  drawSweep(sweep, today); drawRecap(); drawCRecap();
   $('cards').innerHTML = SUITE.games.map(g => {
     const s = t(g.id), a = `var(--a-${g.id})`;
     const mark = `<span class="mk" style="background:var(--t-${g.id})"><svg viewBox="0 0 24 24" aria-hidden="true">${MARK[g.id]?.(a) || ''}</svg></span>`;
@@ -158,6 +158,64 @@ const ORDER = {
   path: (a, b) => (b.won - a.won) || ((a.ms ?? 9e15) - (b.ms ?? 9e15)),
 };
 const byOrder = id => ORDER[id] || ORDER.logic;
+// ---------- v108: each circle's week, on Sunday and Monday ----------
+let crecap = null;   // [{ c, lines: [[label, text]], share }]
+const dateOf = i => new Date(Date.UTC(2026, 0, 1) + i * 864e5).toISOString().slice(0, 10);
+async function pullCRecap() {
+  const today = C.dayIndex(), w = weekOf(today), S = C.store(), CI = window.Circles;
+  if (!w || !C.online() || !S.profile || !CI) return;
+  const cs = (await CI.load()).filter(c => c.members.length > 1 && (S.crShut || {})[c.id] !== w[0]);
+  if (!cs.length) { crecap = null; return drawCRecap(); }
+  try {
+    const ids = [...new Set(cs.flatMap(c => c.members))], mon = dateOf(w[0]), sun = dateOf(w[1]);
+    const [res, done, pl] = await Promise.all([
+      C.api(`results?select=game,day,player_id,guesses,won,ms&day=gte.${w[1] - 60}&player_id=in.(${ids.join(',')})&limit=10000`),
+      C.api(`task_done?select=player_id,period&period=gte.${mon}&period=lte.${sun}&limit=5000`).catch(() => []),
+      C.api(`players?select=id,name,avatar&id=in.(${ids.join(',')})`)]);
+    const P = Object.fromEntries((pl || []).map(p => [p.id, p])), name = id => P[id]?.name || 'Someone', live = SUITE.games.filter(g => g.live).map(g => g.id);
+    const since = new Date(mon + 'T00:00:00Z').toISOString();
+    crecap = [];
+    for (const c of cs) {
+      const mem = c.members.filter(i => P[i]), R = (res || []).filter(r => mem.includes(r.player_id)), wk = R.filter(r => r.day >= w[0] && r.day <= w[1]);
+      if (!wk.length) continue;
+      const cheers = await C.api('rpc/circle_cheers', { method: 'POST', body: JSON.stringify({ c: c.id, since }) }).catch(() => []);
+      const top = (score, min = 1) => { let best = null; for (const i of mem) { const v = score(i); if (v >= min && (!best || v > best.v)) best = { i, v }; } return best; };
+      const solved = top(i => wk.filter(r => r.player_id === i && r.won).length);
+      const streak = top(i => { const d = new Set(R.filter(r => r.player_id === i).map(r => r.day)); let t = w[1], n = 0; if (!d.has(t) && w[1] === today) t--; while (d.has(t)) { n++; t--; } return n; }, 2);
+      const st = standings(wk, Object.fromEntries(mem.map(i => [i, P[i]])), range(w[0], w[1])).rows[0];
+      const fast = g => { const r = wk.filter(x => x.game === g && x.won && x.ms != null).sort((a, b) => a.ms - b.ms)[0]; return r && { i: r.player_id, t: C.fmtTime(r.ms) }; };
+      const lg = fast('logic'), ph = fast('path');
+      const chores = top(i => (done || []).filter(d => d.player_id === i).length);
+      const cheered = top(i => +((cheers || []).find(x => x.player_id === i)?.n || 0));
+      const lines = [
+        st && ['Top of the week', `${name(st.id)} · average place ${st.avg.toFixed(1)}`],
+        solved && ['Most puzzles solved', `${name(solved.i)} · ${solved.v} of ${7 * live.length}`],
+        streak && ['Longest streak', `${name(streak.i)} · ${streak.v} days`],
+        (lg || ph) && ['Puzzles of the week', [lg && `Logic: ${name(lg.i)} ${lg.t}`, ph && `Path: ${name(ph.i)} ${ph.t}`].filter(Boolean).join(' · ')],
+        chores && ['Most jobs done', `${name(chores.i)} · ${chores.v}`],
+        cheered && ['Most cheered', `${name(cheered.i)} · ${cheered.v} cheer${cheered.v === 1 ? '' : 's'}`]].filter(Boolean);
+      crecap.push({ c, w, lines, done: w[1] < today, played: new Set(wk.map(r => r.player_id)).size, of: mem.length });
+    }
+    drawCRecap();
+  } catch {}
+}
+function drawCRecap() {
+  const el = $('crecap'); if (!el) return;
+  const w = weekOf(C.dayIndex()), S = C.store();
+  const cards = (crecap || []).filter(r => w && r.w[0] === w[0] && (S.crShut || {})[r.c.id] !== w[0]);
+  if (view !== 'games' || !cards.length) { el.innerHTML = ''; return; }
+  el.innerHTML = cards.map(r => `<div class="recap crc" data-c="${esc(r.c.id)}"><div class="rc-h"><b>${esc(r.c.name)}</b><button class="rc-x" data-crx="${esc(r.c.id)}" aria-label="Close ${esc(r.c.name)}’s recap">×</button></div>
+    <p class="rc-b">${r.done ? 'Last week' : 'This week'} · ${r.played} of ${r.of} played</p>
+    <dl class="crl">${r.lines.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+    <button class="btn alt" data-crs="${esc(r.c.id)}">Share with ${esc(r.c.name)}</button></div>`).join('');
+  el.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const r = cards.find(x => x.c.id === (b.dataset.crx || b.dataset.crs)); if (!r) return;
+    if (b.dataset.crs) return C.shareOut([`${r.c.name} · ${r.done ? 'last week' : 'this week'} on ${SUITE.brand}`, ...r.lines.map(([k, v]) => `${k}: ${v}`)].join('\n'));
+    (S.crShut ||= {})[r.c.id] = r.w[0]; C.save(); const card = b.closest('.crc');
+    card.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.98)' }], { duration: 200 }).onfinish = () => drawCRecap();
+  };
+}
 function standings(results, players, days) {   // pure: results rows, players by id, the day indexes in the period
   const games = SUITE.games.filter(g => g.live).map(g => g.id), P = {}, place = {};
   results = results.filter(r => players[r.player_id] && games.includes(r.game) && days.includes(r.day));
@@ -199,13 +257,17 @@ async function openStandings() {
   try {
     const today = C.dayIndex(), [pl, res] = await Promise.all([C.api('players?select=id,name,avatar'), allResults(today - 13)]);
     stData = { today, players: Object.fromEntries((pl || []).map(p => [p.id, p])), res };
+    await window.Circles?.load();
     drawStandings();
   } catch { list.innerHTML = ''; note.textContent = 'Couldn’t reach the standings. Try again in a moment.'; }
 }
 function drawTabs() { document.querySelectorAll('[data-st]').forEach(b => b.setAttribute('aria-pressed', b.dataset.st === stTab)); }
 function drawStandings() {
   drawTabs(); if (!stData) return;
-  const { today, players, res } = stData, live = SUITE.games.filter(g => g.live).length, wd = (new Date().getDay() + 6) % 7;
+  const { today, res } = stData, live = SUITE.games.filter(g => g.live).length, wd = (new Date().getDay() + 6) % 7;
+  // v108: one circle only, if one is picked: places are then among its people
+  let players = stData.players;
+  if (window.Circles) { Circles.wireChips($('stCirc'), drawStandings); const c = Circles.mine().find(x => x.id === C.store().lbCirc); if (c) players = Object.fromEntries(Object.entries(players).filter(([id]) => c.members.includes(id))); }
   const days = stTab === 'today' ? [today] : stTab === 'week' ? range(today - wd, today) : range(today - 6, today);
   const { rows, n, games } = standings(res, players, days), me = C.myId();
   let prev = null;
@@ -234,7 +296,7 @@ addEventListener('hashchange', () => { fromFront = location.hash === '#puzzles';
 const cd = () => { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), t = Math.max(0, m - n) / 1000 | 0;
   $('hubCd').textContent = [t / 3600, t / 60 % 60, t % 60].map(x => String(x | 0).padStart(2, '0')).join(':'); };
 let day;
-setInterval(() => { cd(); if (C.dayIndex() !== day) { day = C.dayIndex(); todayRes = null; recap = null; draw(); pullToday(); pullRecap(); } }, 1000);
+setInterval(() => { cd(); if (C.dayIndex() !== day) { day = C.dayIndex(); todayRes = null; recap = null; crecap = null; draw(); pullToday(); pullRecap(); pullCRecap(); } }, 1000);
 // v104: in a phone's browser (not the Home Screen app), a friendly card about adding it to the Home Screen. Not on
 // the first day; "Not now" hides it for a week; after three it stops for good; never once installed.
 function homeTip() {
@@ -250,6 +312,6 @@ function homeTip() {
     el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px) scale(.98)' }], { duration: 220, easing: 'ease-in' }).onfinish = () => { el.hidden = true; }; };
 }
 addEventListener('pageshow', e => { if (e.persisted) C.reboot(); });   // back from a game: read its results afresh
-C.start({ boot() { day = C.dayIndex(); pickView(); draw(); cd(); setTimeout(groupSummary, 2600); setTimeout(homeTip, 900); setTimeout(pullToday, 700); setTimeout(pullRecap, 1200); }, render: draw,
+C.start({ boot() { day = C.dayIndex(); pickView(); draw(); cd(); setTimeout(groupSummary, 2600); setTimeout(homeTip, 900); setTimeout(pullToday, 700); setTimeout(pullRecap, 1200); setTimeout(pullCRecap, 3200); }, render: draw,
   onGroups() { const was = view; pickView(); if (view !== was) draw(); groupSummary(); } });   // joined or left a group since last time
 }

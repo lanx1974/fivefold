@@ -119,3 +119,13 @@ button.dyd{cursor:pointer}
 .dreview .hint{padding:8px 0}
 
 .dsteps li{display:flex;align-items:center;gap:6px}.dsteps li>button{flex:1;min-width:0}.dsteps .dlaunch{flex:none;text-decoration:none}
+/* v108: circles and rewards demos */
+.dclap{flex:none;width:36px;height:36px;border-radius:50%;background:var(--key);font-size:16px;margin-left:auto}
+.dclap.on{background:#ffe7a8;transform:scale(1.08)}
+.dclap+.dt{margin-left:8px}
+.drow .dav{flex:none;width:32px;height:32px;border-radius:50%;background:var(--key);display:grid;place-items:center;font-size:12px;font-weight:700}
+.drow .dn{flex:1;min-width:0}
+.drow .dn small{display:block;font-size:13px;color:var(--soft)}
+.drow .dt{flex:none;font-variant-numeric:tabular-nums;color:var(--soft);font-size:14px}
+.dbal{margin:0 0 8px;font-size:15px}
+.dwait{margin:8px 0;font-size:14px;color:var(--soft);display:flex;align-items:center;gap:8px;flex-wrap:wrap}

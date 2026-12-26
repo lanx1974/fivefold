@@ -25,7 +25,7 @@ try { if (!SUITE.hubLive && !/[?&]hub\b/.test(location.search) && sessionStorage
 </header>
 <div class="ttl hubttl"><h1 class="bigt" id="hubT">Elevenses</h1><p class="ttls"><span id="hubDate"></span></p></div>
 <div class="prog" id="prog"></div>
-<main class="hub"><div class="htip" id="htip" hidden></div><div class="sweep" id="sweep" hidden role="status"></div><div class="recap" id="recap" hidden></div><div class="cards" id="cards"></div></main>
+<main class="hub"><div class="htip" id="htip" hidden></div><div class="sweep" id="sweep" hidden role="status"></div><div class="recap" id="recap" hidden></div><div class="crecaps" id="crecap"></div><div class="cards" id="cards"></div></main>
 <p class="cd hubcd">New puzzles in <span id="hubCd">--:--:--</span></p>
 <div class="standb" id="standW" hidden><button class="lbbtn" id="bStand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 14v4M8.5 20h7"/></svg>Leaderboard</button></div>
 
@@ -33,6 +33,7 @@ try { if (!SUITE.hubLive && !/[?&]hub\b/.test(location.search) && sessionStorage
  <div class="dbar"><button class="rb" data-close aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="rb" id="stShare" aria-label="Share the leaderboard" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg></button></div>
  <div class="ttl dttl"><h2 class="bigt" id="stH">Leaderboard</h2><p class="ttls" id="stSub"></p></div>
  <div class="tabs" role="group" aria-label="Standings period"><button data-st="today" aria-pressed="true">Today</button><button data-st="week" aria-pressed="false">Week</button><button data-st="trend" aria-pressed="false">Trending</button></div>
+ <div class="cbox" id="stCirc" hidden></div>
  <ol class="lb stl" id="stList"></ol>
  <p class="note" id="stNote"></p>
 </div></dialog>
@@ -40,6 +41,7 @@ try { if (!SUITE.hubLive && !/[?&]hub\b/.test(location.search) && sessionStorage
 <!--@ shared/dialogs.html -->
 
 <script><!--@ shared/words.js --></script>
+<script><!--@ shared/circles.js --></script>
 <script><!--@ shared/core.js --></script>
 <script><!--@ hub/hub.js --></script>
 </body>

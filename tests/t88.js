@@ -11,18 +11,23 @@ const U = 'http://localhost:8812/fivefold/';
   await m.locator('#more a[href$="games/guide/"]').click(); await m.waitForTimeout(2500);
   await m.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
   const ids = await m.evaluate(() => window.GUIDE);
-  check(await m.locator('.gdtoc li').count() === ids.length && ids.length === 14 && ids.join() === 'start,puzzles,board,today,make,launch,steps,bad,chain,week,together,end,menu,why', `the topic list: ${ids.length} topics`);
+  check(await m.locator('.gdtoc li').count() === ids.length && ids.length === 16 && ids.join() === 'start,puzzles,board,circles,today,make,launch,steps,bad,chain,week,together,rewards,end,menu,why', `the topic list: ${ids.length} topics`);
   check(await m.locator('#bk').isVisible() && await m.locator('#bMore').isVisible(), 'same bar: back and •••');
   await m.click('#bMore'); await m.waitForTimeout(200); check(await m.locator('#more a[href$="games/guide/"]').count() === 0, 'no Guide item on the guide itself'); await m.click('#bMore');
   await m.screenshot({ path: 'g-list.png' });
   await m.click('#gdNext'); await m.waitForTimeout(300);
-  check((await m.locator('#gdC h2').textContent()) === 'Welcome' && (await m.locator('#gdSub').textContent()) === '1 of 14', 'Start: topic 1 of 14');
+  check((await m.locator('#gdC h2').textContent()) === 'Welcome' && (await m.locator('#gdSub').textContent()) === '1 of 16', 'Start: topic 1 of 16');
   // the leaderboard demo
   await m.click('#gdNext'); await m.click('#gdNext'); await m.waitForTimeout(200);
   const avg = () => m.$$eval('.dlb tr td:last-child', x => x.map(e => e.textContent));
   const a1 = await avg(); await m.locator('.dlb button[data-p="0"][data-g="0"]').click(); const a2 = await avg();
   check(a1[0] === '1.8' && a2[0] === '2.2', `leaderboard demo: skipping your 1st place makes it 3rd: ${a1[0]} → ${a2[0]}`);
   await m.screenshot({ path: 'g-board.png' });
+  // circles demo (v108)
+  await m.click('#gdNext'); await m.waitForTimeout(200);
+  check(await m.locator('.try .drow').count() === 3, 'circles demo: Everyone shows three');
+  await m.locator('.try [data-f=fam]').click(); check(await m.locator('.try .drow').count() === 2, 'circles demo: The Pandas shows two');
+  await m.locator('.try [data-clap="Quick Otter"]').click(); check(await m.locator('.try .dclap.on').count() === 1 && (await m.locator('.try .hint').textContent()).includes('Cheered'), 'circles demo: cheer');
   // today demo
   await m.click('#gdNext'); await m.waitForTimeout(200);
   await m.locator('.try [data-r="1"]').click(); check(await m.locator('.try .drow.done').count() === 2, 'today demo: tick Vitamins');
@@ -59,6 +64,11 @@ const U = 'http://localhost:8812/fivefold/';
   await m.click('#gdNext'); await m.waitForTimeout(200);
   await m.locator('.try [data-take]').click(); check((await m.locator('.try .yours').textContent()) === 'yours', 'together: I\'ll do it');
   await m.locator('.try [data-fold]').click(); check(await m.locator('.try .drow').count() === 0, 'together: fold the section');
+  // rewards demo (v108)
+  await m.click('#gdNext'); await m.waitForTimeout(200);
+  await m.locator('.try [data-rw=claim]').click(); check((await m.locator('.try .dbal b').textContent()) === '6' && (await m.locator('.try .dwait').textContent()).includes('Waiting'), 'rewards demo: claim holds the points');
+  await m.locator('.try [data-rw=yes]').click(); check((await m.locator('.try .dwait').textContent()).includes('Approved'), 'rewards demo: approved');
+  await m.locator('.try [data-away]').click(); check((await m.locator('.try .hint').textContent()).includes('streak is kept'), 'rewards demo: away');
   // end
   await m.click('#gdNext'); await m.waitForTimeout(200);
   await m.locator('.try [data-off]').click(); await m.locator('.try [data-r]').click();
@@ -67,7 +77,7 @@ const U = 'http://localhost:8812/fivefold/';
   await m.click('#gdNext'); await m.click('#gdNext'); await m.waitForTimeout(200);
   check((await m.locator('#gdNext').textContent()) === 'Done', 'last topic: Done');
   await m.click('#gdNext'); await m.waitForTimeout(300);
-  check(await m.locator('.gdtoc .n.seen').count() === 14, 'back to the list, every topic ticked');
+  check(await m.locator('.gdtoc .n.seen').count() === 16, 'back to the list, every topic ticked');
   // deep link and Back
   await m.goto(U + 'games/guide/#chain'); await m.waitForTimeout(2000);
   check((await m.locator('#gdC h2').textContent()) === 'The chain', 'a link straight to a topic');

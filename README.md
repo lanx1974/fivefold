@@ -147,7 +147,30 @@ A habit can carry one thing to open (`tasks.launch`), set in **Opens** when addi
 
 ### The guide (v85)
 
-`games/guide/` (source `src/guide/`) is a step-by-step tutorial with a small, working, pretend-data demo in each topic: try a tick, fold a group, see a chain. It opens from **Guide** in every page's ••• menu, remembers which topics you've seen (`gstate('guide').seen`), and takes deep links such as `games/guide/#steps`. Topics, in order (`CH` in `src/guide/game.js`): `start`, `puzzles`, `board`, `today`, `make`, `launch`, `steps`, `bad`, `chain`, `week`, `together`, `end`, `menu`, `why`. **Keep it current:** when a feature is added, changed or removed, change its topic in the same commit (see "The guide" in `CLAUDE.md`), and its test in `t88`.
+`games/guide/` (source `src/guide/`) is a step-by-step tutorial with a small, working, pretend-data demo in each topic: try a tick, fold a group, see a chain. It opens from **Guide** in every page's ••• menu, remembers which topics you've seen (`gstate('guide').seen`), and takes deep links such as `games/guide/#steps`. Topics, in order (`CH` in `src/guide/game.js`): `start`, `puzzles`, `board`, `circles`, `today`, `make`, `launch`, `steps`, `bad`, `chain`, `week`, `together`, `rewards`, `end`, `menu`, `why`. **Keep it current:** when a feature is added, changed or removed, change its topic in the same commit (see "The guide" in `CLAUDE.md`), and its test in `t88`.
+
+### Family features (v108)
+
+- **Circles** (`src/shared/circles.js`, loaded before `core.js` on every page; `window.Circles`): named groups of people
+  for the puzzles. Anyone makes one (••• › Circles on the home and Groups screens; up to 10 run, 20 joined); the maker is
+  its only organiser (rename, remove people, new code, delete). Invite: a 6-letter code valid 30 days, shared as
+  `ROOT#circle=CODE`; `join_group` takes circle codes too, so Groups' Join a group works for them. The code column isn't
+  readable through the API; only `circle_code()` (organiser) gives it out.
+- **Circle leaderboards:** every leaderboard and the overall Leaderboard get Everyone plus a button per circle
+  (`store.lbCirc`).
+- **Cheers:** 👏 on a circle-mate's leaderboard row (result) or on a chore someone else did (done). `rpc/cheer` checks the
+  result or tick exists. Delivered by push (`private.cheer_due()`, tags `cheer-p-…` open the puzzles, `cheer-d-…` open
+  Groups) and as a message next open (`Circles.inbox`, then `cheers_seen`).
+- **Sunday recap per circle** (`pullCRecap` in `src/hub/hub.js`): Sunday and Monday, for circles of two or more: top of the
+  week, most solved, longest streak, fastest Logic and Path, most jobs done, most cheered; Share and × (per week).
+- **Rewards** (Groups, shared groups with points): the admin adds rewards with a price; members claim (`claim_reward`, up
+  to 3 waiting, points held), the admin approves or declines (`decide_claim`); declined points come back. Balance =
+  points earned in the group minus claims not declined (`private.balance`). Push to admins on a claim and to the member
+  on the answer (`private.claim_due()`).
+- **Away** (`public.away`, one range per player, up to 92 days): set in Settings in Groups. Turns that would be theirs are
+  anyone's (`task_owner`), no reminders or puzzle nudge, and their own chains and streaks skip those days. I'm back
+  shortens it to yesterday (or removes it if it started today).
+- Tests: t109 (circles, filter, cheers, recap, invite link) and t110 (rewards, away, chore cheers).
 
 ### Page bars inside full pages (v81)
 
@@ -219,7 +242,8 @@ Nobody outside a group sees the page, the chores or the scores. The database enf
 Not built yet; agreed ideas to come back to. Fuller build notes for some are in [FUTURE.md](FUTURE.md).
 - **"What you're becoming"** (on hold): an optional identity line per group ("Someone who looks after their health · 42 days").
 - **One-off and repeating jobs** (once, every N weeks, monthly, yearly; on hold until the user says): design and open questions in [FUTURE.md](FUTURE.md). An inbox is still out.
-- **Shared groups anyone can make, more than one organiser** (parked until people outside the first circle use it).
+- **Chore groups anyone can make, more than one organiser** (parked). Circles (v108) are made by anyone, but have one organiser.
+- **"I'm OK today" check-in** for older relatives (shelved in v108): notes in [FUTURE.md](FUTURE.md).
 - **Leaderboard anti-abuse** (parked while the players know each other). **Paywall** (parked).
 - **Puzzles past 9 March 2027** (not urgent yet): Four, Search and Logic start again from the top after that.
 - Launching from a tile is built (v86, above); app links and x-callback-url added in v90.

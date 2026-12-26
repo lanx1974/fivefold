@@ -26,8 +26,8 @@ another session would need belongs in this file or the README, not only in a cha
 - **Privacy.** Players are shown by nickname. Real names and referrals are for admins only; organisers never see
   the full player list; personal groups are invisible to the admin. Shared text (results, leaderboards) uses
   nicknames only. The user's own details stay out of commits, requests and shared text.
-- **Not to build** unless asked: the paywall, leaderboard anti-abuse, user-made shared groups with several
-  organisers. Puzzles past March 2027 can wait.
+- **Not to build** unless asked: the paywall, leaderboard anti-abuse, chore groups with several organisers
+  (circles, v108, have exactly one organiser: their maker). Puzzles past March 2027 can wait.
 - **Future features** wait in `FUTURE.md` with their design notes and open questions. Don't build one until the
   user says so; when they do, ask its open questions first.
 - **Third-party code.** Don't run third-party build tools; read any vendored library before adding it.
@@ -103,6 +103,8 @@ Where things live:
   `bad`: the two-minute version, missed yesterday, fresh start, Running late. `chain`: the chain of dots, streaks.
   `week`: the Sunday review card (slipped most, move to when you actually do it).
 - `together`: shared groups, turns, points, claims, notes, invites, group order (press and hold). `end`: All done for today, ticking offline.
+- `circles` (v108): circles, their leaderboard buttons, cheers on results, the Sunday circle recap. `rewards` (v108): rewards,
+  cheers on chores, away mode.
 - `menu`: the ••• menu (v102: a puzzle's holds How to play, Leaderboard, Practice, Settings; the home screen's holds
   Profile, Settings, Manage groups (admins), Join a group, Guide; Groups' the same less Guide), Settings, reminders, players. `why`: the ideas behind it (the books below).
 
@@ -181,6 +183,15 @@ still remembered. Test: t108.
   Paste my words (`readKeep`, `restoreWith`). Words must be saved to the server before copying (`syncRecovery`).
 - The puzzle nudge is `private.nudge_due()`, called by the 5-minute push job with the reminders; `push_subs.nudge` per phone.
   The service worker opens the puzzles for a tag starting `nudge-`. Push can't be tested for real here: t104 fakes PushManager.
+
+## Family features (v108)
+
+Circles (`src/shared/circles.js`) are separate from chore groups: named people groups for the puzzles, many per person,
+one organiser. `circles.js` is a classic script loaded before `core.js`; core keeps its helpers private, so circles reach
+them through `window.Core` at call time (never top-level `store`, `$`, `api`). Note `Core.cheer` is the confetti, not
+cheers. Away mode must be honoured everywhere a turn, reminder or streak is worked out (`private.away_on` in SQL;
+`awayOn`/`ownerOf` in Groups). The admin sees `away` rows of shared-group members (they run groups without being in
+them). An invite link only changes the hash in an open app: `Circles` listens for `hashchange`.
 
 ## Phones on their side (v95)
 

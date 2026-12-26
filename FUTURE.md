@@ -6,6 +6,22 @@ feature sections and delete it here.
 
 ---
 
+## "I'm OK today" check-in for older relatives
+
+**Status:** shelved by the user on 26 December 2026 ("build the family features 1-5, shelve 6").
+
+### Idea
+A relative who lives alone taps one big button each day ("I'm OK"); their circle sees it, and if it hasn't been tapped
+by a chosen time, the people who opted in get a gentle notification. Builds on circles (v108) and push.
+
+### Open questions
+- Who opts in to be checked on, and who gets told; can the relative pause it (away mode)?
+- What time counts as late, and how insistent should the follow-up be (one push, or a second later)?
+- Wording that reassures without alarming; what happens on a phone with no signal.
+- Is a puzzle played or a habit ticked enough to count as "OK"?
+
+---
+
 ## One-off and repeating jobs (once, every N weeks, monthly, yearly)
 
 **Status:** not started. Discussed 22 December 2026; the user said "don't build anything just yet".

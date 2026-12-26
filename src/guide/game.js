@@ -41,6 +41,15 @@ const CH = [
       <li>A puzzle's own <b>Share</b> sends just your result, with no link, so it stays short in a group chat.</li></ul>`,
     demo: el => demoBoard(el) },
 
+  { id: 'circles', t: 'Circles: family and friends', s: 'Your own leaderboard, cheers and a Sunday recap',
+    h: `<p>A <b>circle</b> is a named group of people you play the puzzles with: the family, the grandparents, friends from work. Anyone can make one, and you can be in several.</p>
+      <ul class="pts"><li>Make one in <b>•••</b> › Circles, then <b>Share invite</b>: a link, and a 6-letter code that lasts 30 days. Whoever made it runs it: they can rename it and remove people.</li>
+      <li>Each leaderboard has a button for each of your circles, so you see just your people.</li>
+      <li>Tap 👏 on someone’s row to cheer their result. They get a notification (if reminders are on), or a message next time they open the app. Your own row shows how many cheered you.</li>
+      <li>On Sunday and Monday, each circle gets its week on the puzzles page: who was top, who solved most, the longest streak, the fastest times and who was cheered most. <b>Share</b> sends it to the family chat.</li>
+      <li>Leave a circle any time from its page.</li></ul>`,
+    demo: el => demoCircles(el) },
+
   { id: 'today', t: 'Today in Groups', s: 'Your day as one timeline',
     h: `<p>Tap <b>Today</b> on the front page (it's also <b>Groups</b> in the ••• menu): everything from every group you're in, in the order it opens. It opens straight away with what this phone saw last, then freshens up.</p>
       <ul class="pts"><li>The red line is <b>now</b>. Above it is what's done or missed; below it is what's left. In <b>By group</b>, the time shows on the first group's line only.</li>
@@ -108,6 +117,12 @@ const CH = [
       <li>If the group keeps points, done inside its time scores; outside its time it's done but scores nothing.</li>
       <li>Set a nickname for yourself at the foot of a group's page.</li></ul>`,
     demo: el => demoTogether(el) },
+
+  { id: 'rewards', t: 'Rewards, cheers and away', s: 'Spend points, thank people, take a break',
+    h: `<ul class="pts"><li><b>Rewards</b>: in a group that keeps points, the organiser adds rewards with a price, like “Choose Friday’s film” for 20 points. Members tap <b>Claim</b>; the points are held until the organiser approves (spent) or declines (given back). You can take a claim back while it waits.</li>
+      <li><b>Cheers</b>: open a chore someone else did and tap 👏 to thank them. They hear about it.</li>
+      <li><b>Away</b>: going on holiday? <b>•••</b> › Settings › Away, pick the dates. While you’re away your turns are open to anyone, you get no reminders, and your streaks and chains are kept. <b>I’m back</b> ends it early.</li></ul>`,
+    demo: el => demoRewards(el) },
 
   { id: 'end', t: 'All done, and no signal', s: 'Finishing the day, and ticking offline',
     h: `<p>Clear the last thing on Today and you'll get an <b>All done for today</b> moment, with what's first tomorrow. Ending the day well makes it easier to start the next.</p>
@@ -241,6 +256,31 @@ function demoTogether(el) {
       + `<p class="hint">Claim Bins out with I’ll do it, fold the Home section, or switch to By time.</p>`;
   };
   el.onclick = e => { if (e.target.closest('[data-take]')) mine = !mine; else if (e.target.closest('[data-fold]')) open = !open; else if (e.target.closest('[data-by]')) by = e.target.closest('[data-by]').dataset.by; else return; draw(); };
+  draw();
+}
+function demoCircles(el) {   // pretend people only
+  let f = 'all', clap = false;
+  const P = [['Quick Otter', '0:58', 1], ['Sunny Badger', '1:12', 0], ['Busy Heron', '1:40', 1]], av = n => n.split(' ').map(w => w[0]).join('');
+  const draw = () => {
+    const rows = P.filter(p => f === 'all' || p[2]);
+    el.innerHTML = `<span class="cap">Try it</span><div class="dseg" role="group"><button data-f="all" aria-pressed="${f === 'all'}">Everyone</button><button data-f="fam" aria-pressed="${f === 'fam'}">The Pandas</button></div>
+      <ul class="drows">${rows.map((p, i) => `<li class="drow"><span class="dav">${av(p[0])}</span><span class="dn"><b>${i + 1}. ${p[0]}</b></span>${p[2] ? `<button class="dclap${clap && p[0] === 'Quick Otter' ? ' on' : ''}" data-clap="${p[0]}" aria-label="Cheer ${p[0]}">👏</button>` : ''}<small class="dt">${p[1]}</small></li>`).join('')}</ul>
+      <p class="hint">${clap ? 'Cheered: Quick Otter hears about it.' : 'Pick The Pandas to see just your circle, then cheer Quick Otter.'}</p>`;
+  };
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f) f = b.dataset.f; else if (b.dataset.clap === 'Quick Otter') clap = true; else return; draw(); };
+  draw();
+}
+function demoRewards(el) {   // pretend points only
+  let st = 'none', away = false;
+  const draw = () => {
+    const pts = st === 'none' || st === 'no' ? 26 : 6;
+    el.innerHTML = `<span class="cap">Try it</span><p class="dbal">You have <b>${pts}</b> points to spend</p>
+      <ul class="drows"><li class="drow"><span class="dn"><b>Choose Friday’s film</b><small>20 points</small></span>${st === 'none' ? '<button class="act" data-rw="claim">Claim</button>' : ''}</li></ul>
+      ${st === 'wait' ? '<p class="dwait">Waiting for the organiser. <button class="act" data-rw="yes">Approve (as organiser)</button></p>' : st === 'yes' ? '<p class="dwait">Approved: enjoy the film!</p>' : ''}
+      <div class="dtoggle"><span>Away this week</span><button class="dsw" role="switch" data-away="1" aria-checked="${away}" aria-label="Away"></button></div>
+      <p class="hint">${away ? 'Your turn at the bins is open to anyone, and your streak is kept.' : 'Claim the film, approve it, then try Away.'}</p>`;
+  };
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.rw === 'claim') st = 'wait'; else if (b.dataset.rw === 'yes') st = 'yes'; else if (b.dataset.away) away = !away; else return; draw(); };
   draw();
 }
 function demoEnd(el) {

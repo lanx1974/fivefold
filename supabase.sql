@@ -343,12 +343,28 @@ create or replace function private.task_group(t uuid) returns uuid
 create or replace function private.task_period(t uuid) returns date
   language sql stable security definer set search_path = public
   as $$ select (now() at time zone 'Europe/London')::date from public.tasks where id = t $$;
+-- v108 away mode: the UK days someone is away (a holiday, a sleepover). While they're away, a turn that would be theirs
+-- is open to anyone, they get no reminders or puzzle nudge, and their chains and streaks don't break. Who can see it:
+-- below, with circles.
+create table if not exists public.away (
+  player_id uuid primary key references public.players(id) on delete cascade on update cascade,
+  starts date not null,
+  ends date not null,
+  check (ends >= starts and ends <= starts + 92)
+);
+create or replace function private.away_on(p uuid, d date) returns boolean
+  language sql stable security definer set search_path = public
+  as $$ select exists (select 1 from public.away where player_id = p and d between starts and ends) $$;
+revoke all on function private.away_on(uuid, date) from public, anon;
+grant execute on function private.away_on(uuid, date) to authenticated;
 -- whose turn it is: today's claim, else the person it's assigned to, as long as they're still in the group
+-- (v108: and not away that day: then it's anyone's)
 create or replace function private.task_owner(t uuid, p date) returns uuid
   language sql stable security definer set search_path = public
   as $$ select o from (select coalesce((select player_id from public.task_claims where task_id = t and period = p),
                                         (select assigned_to from public.tasks where id = t)) o) x
-        where exists (select 1 from public.group_members m join public.tasks k on k.group_id = m.group_id where k.id = t and m.player_id = x.o) $$;
+        where exists (select 1 from public.group_members m join public.tasks k on k.group_id = m.group_id where k.id = t and m.player_id = x.o)
+          and not private.away_on(x.o, p) $$;
 create or replace function private.is_member(t uuid, p uuid) returns boolean
   language sql stable security definer set search_path = public
   as $$ select exists (select 1 from public.group_members m join public.tasks k on k.group_id = m.group_id where k.id = t and m.player_id = p) $$;
@@ -626,6 +642,16 @@ begin
   if exists (select 1 from private.join_tries where player_id = me and fails >= 10 and since > now() - interval '1 hour') then
     return json_build_object('ok', false, 'why', 'locked'); end if;
   select group_id into g from group_invites where code = c and made_at > now() - interval '14 days';
+  if g is null then   -- v108: or a circle's code
+    select id into g from circles where code = c and code_at > now() - interval '30 days';
+    if g is not null then
+      if (select count(*) from circle_members where circle_id = g) >= 50 then return json_build_object('ok', false, 'why', 'full'); end if;
+      if (select count(*) from circle_members where player_id = me) >= 20 then return json_build_object('ok', false, 'why', 'many'); end if;
+      insert into circle_members (circle_id, player_id) values (g, me) on conflict do nothing;
+      delete from private.join_tries where player_id = me;
+      return json_build_object('ok', true, 'circle', g, 'name', (select name from circles where id = g));
+    end if;
+  end if;
   if g is null then
     insert into private.join_tries as j (player_id, fails, since) values (me, 1, now())
       on conflict (player_id) do update set
@@ -784,6 +810,7 @@ begin
       and not exists (select 1 from task_done d where d.task_id = k.id and d.period = private.task_period(k.id))
       and coalesce(private.task_owner(k.id, private.task_period(k.id)) = m.player_id, true)
       and exists (select 1 from push_subs s where s.player_id = m.player_id)
+      and not private.away_on(m.player_id, uk::date)
   ), fresh as (
     insert into private.push_sent (task_id, period, player_id) select task_id, per, player_id from due
     on conflict do nothing returning task_id, player_id
@@ -820,6 +847,7 @@ begin
   with due as (
     select distinct s.player_id from push_subs s
     where s.nudge and not exists (select 1 from results r where r.player_id = s.player_id and r.day = d)
+      and not private.away_on(s.player_id, uk::date)
   ), fresh as (
     insert into private.nudge_sent (day, player_id) select d, player_id from due on conflict do nothing returning player_id
   )
@@ -844,7 +872,7 @@ begin
     delete from private.push_reqs where id = r.id;
   end loop;
   delete from private.push_reqs where made_at < now() - interval '1 day';
-  msgs := private.push_due() || private.nudge_due();
+  msgs := private.push_due() || private.nudge_due() || private.cheer_due() || private.claim_due();
   for i in 0 .. (jsonb_array_length(msgs) - 1) / 400 loop
     exit when jsonb_array_length(msgs) = 0;
     insert into private.push_reqs (id) select net.http_post(
@@ -888,6 +916,269 @@ do $$ begin
     perform cron.schedule('push-reminders', '*/5 * * * *', 'select private.push_run()');
   end if;
 end $$;
+
+-- ── Circles, cheers and rewards (v108) ──────────────────────────────────
+-- A circle is a group of people for the puzzles ("The Lancashires", "Uni friends"). Anyone can make one, name it and
+-- invite people with a code; whoever made it runs it (renames it, removes people, makes a new code): one organiser
+-- each. Members see the circle, who's in it, a leaderboard of just them, cheers and a Sunday recap. Nobody outside a
+-- circle can see it exists. Someone can be in several. Chore groups are separate and unchanged.
+create table if not exists public.circles (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(trim(name)) between 1 and 40),
+  owner uuid not null references public.players(id) on delete cascade on update cascade,
+  code text unique check (code ~ '^[A-HJ-NP-Z2-9]{6}$'),
+  code_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.circle_members (
+  circle_id uuid not null references public.circles(id) on delete cascade,
+  player_id uuid not null references public.players(id) on delete cascade on update cascade,
+  joined_at timestamptz not null default now(),
+  primary key (circle_id, player_id)
+);
+create index if not exists circle_members_player on public.circle_members (player_id);
+create or replace function private.in_circle(c uuid) returns boolean
+  language sql stable security definer set search_path = public
+  as $$ select exists (select 1 from public.circle_members where circle_id = c and player_id = auth.uid()) $$;
+-- are you and p in a circle together?
+create or replace function private.circle_mate(p uuid) returns boolean
+  language sql stable security definer set search_path = public
+  as $$ select exists (select 1 from public.circle_members a join public.circle_members b on b.circle_id = a.circle_id
+                       where a.player_id = auth.uid() and b.player_id = p) $$;
+-- are you and p in a group together?
+create or replace function private.group_mate(p uuid) returns boolean
+  language sql stable security definer set search_path = public
+  as $$ select exists (select 1 from public.group_members a join public.group_members b on b.group_id = a.group_id
+                       where a.player_id = auth.uid() and b.player_id = p) $$;
+revoke all on function private.in_circle(uuid), private.circle_mate(uuid), private.group_mate(uuid) from public, anon;
+grant execute on function private.in_circle(uuid), private.circle_mate(uuid), private.group_mate(uuid) to authenticated;
+alter table public.circles enable row level security;
+alter table public.circle_members enable row level security;
+revoke all on public.circles, public.circle_members from anon, authenticated;
+-- the invite code is for its organiser only (through circle_code), so it isn't one of the columns members can read
+grant select (id, name, owner, created_at), delete on public.circles to authenticated;
+grant update (name) on public.circles to authenticated;
+grant select, delete on public.circle_members to authenticated;
+drop policy if exists "members see their circles" on public.circles;
+create policy "members see their circles" on public.circles for select to authenticated using (private.in_circle(id));
+drop policy if exists "the organiser renames" on public.circles;
+create policy "the organiser renames" on public.circles for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+drop policy if exists "the organiser deletes" on public.circles;
+create policy "the organiser deletes" on public.circles for delete to authenticated using (owner = auth.uid());
+drop policy if exists "members see each other" on public.circle_members;
+create policy "members see each other" on public.circle_members for select to authenticated using (private.in_circle(circle_id));
+-- leave a circle (but not your own: delete it instead), or, as its organiser, remove someone else
+drop policy if exists "leave or remove" on public.circle_members;
+create policy "leave or remove" on public.circle_members for delete to authenticated using (
+  (player_id = auth.uid() and not exists (select 1 from public.circles c where c.id = circle_id and c.owner = auth.uid()))
+  or (player_id <> auth.uid() and exists (select 1 from public.circles c where c.id = circle_id and c.owner = auth.uid())));
+-- make a circle: you run it and you're its first member. Up to 10 of your own, and up to 20 circles in all.
+create or replace function public.make_circle(p_name text) returns uuid
+  language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); c uuid;
+begin
+  if me is null or not exists (select 1 from players where id = me) then raise exception 'player'; end if;
+  if (select count(*) from circles where owner = me) >= 10 or (select count(*) from circle_members where player_id = me) >= 20 then raise exception 'too many circles'; end if;
+  insert into circles (name, owner) values (trim(p_name), me) returning id into c;
+  insert into circle_members (circle_id, player_id) values (c, me);
+  return c;
+end $$;
+-- the circle's invite code, for its organiser: made when first asked for (or fresh = true), good for 30 days.
+-- Never the same as a chore group's code, so one Join box takes both.
+create or replace function public.circle_code(c uuid, fresh boolean default false) returns text
+  language plpgsql security definer set search_path = public as $$
+declare k text; tries int := 0;
+begin
+  if not exists (select 1 from circles where id = c and owner = auth.uid()) then return null; end if;
+  select code into k from circles where id = c and code is not null and code_at > now() - interval '30 days';
+  if k is not null and not fresh then return k; end if;
+  loop
+    k := (select string_agg(substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', 1 + floor(random() * 32)::int, 1), '') from generate_series(1, 6));
+    exit when not exists (select 1 from circles where code = k) and not exists (select 1 from group_invites where code = k);
+    tries := tries + 1; if tries > 20 then raise exception 'no code'; end if;
+  end loop;
+  update circles set code = k, code_at = now() where id = c;
+  return k;
+end $$;
+revoke all on function public.make_circle(text), public.circle_code(uuid, boolean) from public, anon;
+grant execute on function public.make_circle(text), public.circle_code(uuid, boolean) to authenticated;
+
+-- away mode (the table is with the chores): you set and clear your own; people in a group or circle with you can see it
+alter table public.away enable row level security;
+revoke all on public.away from anon, authenticated;
+grant select, insert, delete on public.away to authenticated;
+grant update (starts, ends) on public.away to authenticated;
+drop policy if exists "see who's away" on public.away;
+create policy "see who's away" on public.away for select to authenticated using (player_id = auth.uid() or private.group_mate(player_id) or private.circle_mate(player_id)
+    or (private.is_admin() and exists (select 1 from public.group_members m join public.groups g on g.id = m.group_id where m.player_id = away.player_id and g.owner is null)));   -- the admin runs shared groups without being in them
+drop policy if exists "set your own away" on public.away;
+create policy "set your own away" on public.away for insert to authenticated with check (player_id = auth.uid());
+drop policy if exists "change your own away" on public.away;
+create policy "change your own away" on public.away for update to authenticated using (player_id = auth.uid()) with check (player_id = auth.uid());
+drop policy if exists "end your own away" on public.away;
+create policy "end your own away" on public.away for delete to authenticated using (player_id = auth.uid());
+
+-- Cheers: one tap on a circle-mate's puzzle result today, or on a groupmate's finished chore or habit. Each one once
+-- per thing; they see it next time they open the app, and get a notification if their phone has them on.
+create table if not exists public.cheers (
+  id bigint generated always as identity primary key,
+  from_id uuid not null references public.players(id) on delete cascade on update cascade,
+  to_id uuid not null references public.players(id) on delete cascade on update cascade,
+  kind text not null check (kind in ('result', 'done')),
+  ref text not null check (char_length(ref) <= 80),      -- result: game:day; done: task id:period
+  label text not null check (char_length(label) <= 80),  -- the puzzle's or chore's name, for the message
+  seen boolean not null default false,
+  pushed boolean not null default false,
+  created_at timestamptz not null default now(),
+  unique (from_id, to_id, kind, ref)
+);
+create index if not exists cheers_to on public.cheers (to_id, created_at);
+alter table public.cheers enable row level security;
+revoke all on public.cheers from anon, authenticated;
+grant select on public.cheers to authenticated;
+drop policy if exists "your own cheers" on public.cheers;
+create policy "your own cheers" on public.cheers for select to authenticated using (to_id = auth.uid() or from_id = auth.uid());
+create or replace function public.cheer(p_to uuid, p_kind text, p_ref text) returns json
+  language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); lab text; g text; d int; t uuid; per date; today int := (now() at time zone 'Europe/London')::date - date '2026-01-01';
+begin
+  if me is null or p_to is null or p_to = me then return json_build_object('ok', false, 'why', 'who'); end if;
+  if (select count(*) from cheers where from_id = me and created_at > now() - interval '1 day') >= 200 then return json_build_object('ok', false, 'why', 'many'); end if;
+  if p_kind = 'result' then
+    g := split_part(p_ref, ':', 1); d := nullif(split_part(p_ref, ':', 2), '')::int;
+    lab := case g when 'fivefold' then 'Fivefold' when 'groups' then 'Four' when 'search' then 'Search' when 'logic' then 'Logic' when 'path' then 'Path' end;
+    if lab is null or d is null or abs(d - today) > 1 or not private.circle_mate(p_to)
+       or not exists (select 1 from results where player_id = p_to and game = g and day = d) then return json_build_object('ok', false, 'why', 'no'); end if;
+  elsif p_kind = 'done' then
+    t := nullif(split_part(p_ref, ':', 1), '')::uuid; per := nullif(split_part(p_ref, ':', 2), '')::date;
+    select k.name into lab from tasks k where k.id = t and private.in_group(k.group_id)
+      and exists (select 1 from task_done x where x.task_id = t and x.period = per and x.player_id = p_to);
+    if lab is null or per < (now() at time zone 'Europe/London')::date - 7 then return json_build_object('ok', false, 'why', 'no'); end if;
+  else return json_build_object('ok', false, 'why', 'kind');
+  end if;
+  insert into cheers (from_id, to_id, kind, ref, label) values (me, p_to, p_kind, p_ref, lab) on conflict do nothing;
+  return json_build_object('ok', true);
+end $$;
+-- you've seen your cheers (the app shows them once)
+create or replace function public.cheers_seen() returns void
+  language sql security definer set search_path = public as $$ update cheers set seen = true where to_id = auth.uid() and not seen $$;
+-- how many cheers each member of a circle has had since a moment, for the Sunday recap
+create or replace function public.circle_cheers(c uuid, since timestamptz) returns table (player_id uuid, n int)
+  language sql stable security definer set search_path = public as $$
+  select m.player_id, (select count(*)::int from cheers x where x.to_id = m.player_id and x.created_at >= since)
+  from circle_members m where m.circle_id = c and private.in_circle(c) $$;
+revoke all on function public.cheer(uuid, text, text), public.cheers_seen(), public.circle_cheers(uuid, timestamptz) from public, anon;
+grant execute on function public.cheer(uuid, text, text), public.cheers_seen(), public.circle_cheers(uuid, timestamptz) to authenticated;
+-- the push job's share: cheers from the last two hours not yet sent, to each of the person's phones
+create or replace function private.cheer_due() returns jsonb
+  language plpgsql security definer set search_path = public as $$
+declare out jsonb;
+begin
+  with fresh as (
+    update cheers set pushed = true where not pushed and not seen and created_at > now() - interval '2 hours'
+    returning id, from_id, to_id, kind, label
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth,
+           'title', 'Cheers from ' || coalesce(nullif(m.nickname, ''), p.name),
+           'body', case when f.kind = 'result' then 'For your ' || f.label || ' today 👏' else 'For ' || f.label || ' 👏' end,
+           'tag', case when f.kind = 'result' then 'cheer-p-' else 'cheer-d-' end || f.id)), '[]'::jsonb) into out
+  from fresh f join players p on p.id = f.from_id join push_subs s on s.player_id = f.to_id
+  left join lateral (select gm.nickname from group_members gm join group_members gm2 on gm2.group_id = gm.group_id
+                     where gm.player_id = f.from_id and gm2.player_id = f.to_id and gm.nickname is not null limit 1) m on true;
+  return out;
+end $$;
+revoke all on function private.cheer_due() from public, anon, authenticated;
+
+-- Rewards: in a shared group that keeps points, the organiser sets rewards ("50 points = choose Friday's film").
+-- A member claims one; the organiser approves or declines; an approved (or waiting) claim spends the points.
+create table if not exists public.rewards (
+  id uuid primary key default gen_random_uuid(),
+  group_id uuid not null references public.groups(id) on delete cascade,
+  name text not null check (char_length(trim(name)) between 1 and 60),
+  cost int not null check (cost between 1 and 100000),
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create index if not exists rewards_group on public.rewards (group_id);
+create table if not exists public.reward_claims (
+  id uuid primary key default gen_random_uuid(),
+  reward_id uuid references public.rewards(id) on delete set null,
+  group_id uuid not null references public.groups(id) on delete cascade,
+  player_id uuid not null references public.players(id) on delete cascade on update cascade,
+  name text not null,
+  cost int not null,
+  status text not null default 'waiting' check (status in ('waiting', 'yes', 'no')),
+  made_at timestamptz not null default now(),
+  decided_at timestamptz,
+  pushed boolean not null default false,
+  told boolean not null default false
+);
+create index if not exists reward_claims_group on public.reward_claims (group_id, player_id);
+alter table public.rewards enable row level security;
+alter table public.reward_claims enable row level security;
+revoke all on public.rewards, public.reward_claims from anon, authenticated;
+grant select, insert, delete on public.rewards to authenticated;
+grant update (name, cost, active) on public.rewards to authenticated;
+grant select, delete on public.reward_claims to authenticated;
+drop policy if exists "members see rewards" on public.rewards;
+create policy "members see rewards" on public.rewards for select to authenticated using (private.in_group(group_id) or (private.is_admin() and private.shared(group_id)));
+drop policy if exists "the organiser sets rewards" on public.rewards;
+create policy "the organiser sets rewards" on public.rewards for all to authenticated using (private.is_admin() and private.shared(group_id)) with check (private.is_admin() and private.shared(group_id));
+drop policy if exists "members see claims" on public.reward_claims;
+create policy "members see claims" on public.reward_claims for select to authenticated using (private.in_group(group_id) or (private.is_admin() and private.shared(group_id)));
+drop policy if exists "take back a waiting claim" on public.reward_claims;
+create policy "take back a waiting claim" on public.reward_claims for delete to authenticated using (player_id = auth.uid() and status = 'waiting');
+-- points to spend: everything earned in the group, less claims waiting or approved
+create or replace function private.balance(g uuid, p uuid) returns int
+  language sql stable security definer set search_path = public as $$
+  select (coalesce((select sum(d.points) from task_done d join tasks k on k.id = d.task_id where k.group_id = g and d.player_id = p), 0)
+        - coalesce((select sum(cost) from reward_claims where group_id = g and player_id = p and status <> 'no'), 0))::int $$;
+revoke all on function private.balance(uuid, uuid) from public, anon, authenticated;
+create or replace function public.claim_reward(r uuid) returns json
+  language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); w rewards;
+begin
+  select * into w from rewards where id = r and active;
+  if w.id is null or not private.in_group(w.group_id) or not private.shared(w.group_id)
+     or not (select points from groups where id = w.group_id) then return json_build_object('ok', false, 'why', 'gone'); end if;
+  if (select count(*) from reward_claims where group_id = w.group_id and player_id = me and status = 'waiting') >= 3 then return json_build_object('ok', false, 'why', 'many'); end if;
+  if private.balance(w.group_id, me) < w.cost then return json_build_object('ok', false, 'why', 'points'); end if;
+  insert into reward_claims (reward_id, group_id, player_id, name, cost) values (w.id, w.group_id, me, w.name, w.cost);
+  return json_build_object('ok', true, 'left', private.balance(w.group_id, me));
+end $$;
+create or replace function public.decide_claim(c uuid, ok boolean) returns boolean
+  language plpgsql security definer set search_path = public as $$
+begin
+  update reward_claims set status = case when ok then 'yes' else 'no' end, decided_at = now()
+  where id = c and status = 'waiting' and private.is_admin() and private.shared(group_id);
+  return found;
+end $$;
+revoke all on function public.claim_reward(uuid), public.decide_claim(uuid, boolean) from public, anon;
+grant execute on function public.claim_reward(uuid), public.decide_claim(uuid, boolean) to authenticated;
+-- the push job's share: a new claim to the organisers' phones; a decision to the claimant's
+create or replace function private.claim_due() returns jsonb
+  language plpgsql security definer set search_path = public as $$
+declare a jsonb; b jsonb;
+begin
+  with fresh as (update reward_claims set pushed = true where not pushed and made_at > now() - interval '1 day' and status = 'waiting'
+                 returning id, group_id, player_id, name, cost)
+  select coalesce(jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth,
+           'title', 'Reward claimed',
+           'body', coalesce(nullif(gm.nickname, ''), p.name) || ' would like “' || f.name || '” (' || f.cost || ' points) · ' || g.name,
+           'tag', 'claim-' || f.id)), '[]'::jsonb) into a
+  from fresh f join groups g on g.id = f.group_id join players p on p.id = f.player_id
+  left join group_members gm on gm.group_id = f.group_id and gm.player_id = f.player_id
+  join admins ad on true join push_subs s on s.player_id = ad.id;
+  with fresh as (update reward_claims set told = true where not told and status <> 'waiting' and decided_at > now() - interval '1 day'
+                 returning id, player_id, name, status)
+  select coalesce(jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth,
+           'title', case when f.status = 'yes' then 'Reward approved' else 'Reward declined' end,
+           'body', case when f.status = 'yes' then '“' || f.name || '” is yours. Enjoy!' else '“' || f.name || '”: not this time. Your points are back.' end,
+           'tag', 'claim-' || f.id)), '[]'::jsonb) into b
+  from fresh f join push_subs s on s.player_id = f.player_id;
+  return a || b;
+end $$;
+revoke all on function private.claim_due() from public, anon, authenticated;
 
 -- ── Make yourself admin ───────────────────────────────────────────────
 -- Open Fivefold on your phone, pick your player name, then run this

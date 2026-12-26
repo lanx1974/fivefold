@@ -95,3 +95,9 @@ body.vfront #sweep,body.vfront #recap{display:none}
 .rc-b{margin:0;font-size:14px;color:var(--soft)}
 .recap.in{animation:swIn .6s var(--spr-snappy,cubic-bezier(.3,1.5,.5,1)) both}
 @media (prefers-reduced-motion: reduce){.sweep.in,.sweep.in .sw-dots i,.sweep.in::after,.recap.in,.prog.swept .bars i{animation:none}}
+/* v108: a circle's week (Sunday and Monday) */
+.crecaps{display:contents}
+.crl{margin:0;display:grid;gap:8px}
+.crl div{display:grid;gap:1px}
+.crl dt{font-size:12.5px;color:var(--soft)}
+.crl dd{margin:0;font-size:15px;font-weight:500}

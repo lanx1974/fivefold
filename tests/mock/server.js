@@ -8,7 +8,7 @@ const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers
 const eq = (u, k) => (u.searchParams.get(k) || '').replace(/^eq\./, '');
 
 // ---- groups and family tasks, with supabase.sql's rules ----
-const F = { groups: [], group_members: [], tasks: [], task_done: [], task_notes: [], task_claims: [], group_invites: [], task_shift: [], task_steps: [] }; let fid = 0;
+const F = { groups: [], group_members: [], tasks: [], task_done: [], task_notes: [], task_claims: [], group_invites: [], task_shift: [], task_steps: [], circles: [], circle_members: [], cheers: [], rewards: [], reward_claims: [], away: [] }; let fid = 0;
 const ukDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 const monday = () => { const d = new Date(ukDay() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
 const inG = (g, uid) => F.group_members.some(m => m.group_id === g && m.player_id === uid);
@@ -20,10 +20,79 @@ const sg = (g, u, a) => (a && shared(g)) || inG(g, u);
 const see = { groups: (r, u, a) => (a && !r.owner) || inG(r.id, u), group_members: (r, u, a) => sg(r.group_id, u, a), tasks: (r, u, a) => sg(r.group_id, u, a), task_done: (r, u, a) => sg(tG(r.task_id), u, a), task_notes: (r, u, a) => sg(tG(r.task_id), u, a), task_claims: (r, u, a) => sg(tG(r.task_id), u, a), task_shift: (r, u, a) => sg(tG(r.task_id), u, a), task_steps: (r, u, a) => sg(tG(r.task_id), u, a), group_invites: (r, u, a) => a && shared(r.group_id) };
 const mm = s => +s.slice(0, 2) * 60 + +s.slice(3, 5), hhmm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 const shiftOf = t => F.task_shift.find(x => x.task_id === t && x.day === ukDay())?.minutes || 0;
-const owner = (t, p) => { const c = F.task_claims.find(x => x.task_id === t && x.period === p), o = c ? c.player_id : F.tasks.find(x => x.id === t)?.assigned_to; return o && inG(tG(t), o) ? o : null; };
+const awayOn = (p, d) => F.away.some(a => a.player_id === p && d >= a.starts && d <= a.ends);   // v108
+const owner = (t, p) => { const c = F.task_claims.find(x => x.task_id === t && x.period === p), o = c ? c.player_id : F.tasks.find(x => x.id === t)?.assigned_to; return o && inG(tG(t), o) && !awayOn(o, p) ? o : null; };
 const filt = (u, rows) => { for (const [k, v] of u.searchParams) { if (['select', 'order', 'limit', 'on_conflict'].includes(k)) continue;
   const [op, ...rest] = v.split('.'), val = rest.join('.');
-  rows = rows.filter(r => op === 'eq' ? String(r[k]) === val : op === 'gte' ? String(r[k]) >= val : op === 'in' ? val.slice(1, -1).split(',').includes(String(r[k])) : true); } return rows; };
+  rows = rows.filter(r => op === 'eq' ? String(r[k]) === val : op === 'gte' ? String(r[k]) >= val : op === 'lte' ? String(r[k]) <= val : op === 'in' ? val.slice(1, -1).split(',').includes(String(r[k])) : true); } return rows; };
+// ---- v108: circles, cheers, rewards and away, with supabase.sql's rules ----
+const inC = (c, u) => F.circle_members.some(m => m.circle_id === c && m.player_id === u);
+const cMate = (a, b) => F.circle_members.some(m => m.player_id === a && inC(m.circle_id, b));
+const gMate = (a, b) => F.group_members.some(m => m.player_id === a && inG(m.group_id, b));
+const ukIdx = () => Math.round((new Date(ukDay() + 'T12:00:00Z') - new Date('2026-01-01T12:00:00Z')) / 864e5);
+const bal = (g, p) => F.task_done.filter(d => d.player_id === p && tG(d.task_id) === g).reduce((a, d) => a + d.points, 0) - F.reward_claims.filter(c => c.group_id === g && c.player_id === p && c.status !== 'no').reduce((a, c) => a + c.cost, 0);
+const GAMEN = { fivefold: 'Fivefold', groups: 'Four', search: 'Search', logic: 'Logic', path: 'Path' };
+function circ(q, u, t, body, uid, adm, send) {
+  const id = () => 'c0000000-0000-4000-8000-' + String(++fid).padStart(12, '0'), M = q.method;
+  const ret = rows => send((q.headers.prefer || '').includes('representation') ? 200 : 204, (q.headers.prefer || '').includes('representation') ? rows : undefined);
+  if (t === 'rpc/make_circle') { if (F.circles.filter(c => c.owner === uid).length >= 10) return send(400, { message: 'too many circles' });
+    const nm = String(body.p_name || '').trim(); if (!nm || nm.length > 40) return send(400, { message: 'check' });
+    const c = { id: id(), name: nm, owner: uid, code: null, code_at: null, created_at: new Date().toISOString() }; F.circles.push(c); F.circle_members.push({ circle_id: c.id, player_id: uid, joined_at: c.created_at }); return send(200, c.id); }
+  if (t === 'rpc/circle_code') { const c = F.circles.find(x => x.id === body.c && x.owner === uid); if (!c) return send(200, null);
+    if (!c.code || body.fresh || Date.now() - new Date(c.code_at) > 30 * 864e5) { c.code = Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join(''); c.code_at = new Date().toISOString(); }
+    return send(200, c.code); }
+  if (t === 'circles') { const vis = F.circles.filter(c => inC(c.id, uid));
+    if (M === 'GET') { if ((u.searchParams.get('select') || '').includes('code')) return send(401, { message: 'permission denied for table circles' }); return send(200, filt(u, vis).map(({ code, code_at, ...r }) => r)); }
+    if (M === 'PATCH') { if (Object.keys(body).some(k => k !== 'name') || !String(body.name || '').trim() || body.name.length > 40) return send(400, { message: 'bad' });
+      const rows = filt(u, vis).filter(c => c.owner === uid); rows.forEach(c => c.name = body.name.trim()); return ret(rows); }
+    if (M === 'DELETE') { const gone = filt(u, vis).filter(c => c.owner === uid); F.circles = F.circles.filter(c => !gone.includes(c)); F.circle_members = F.circle_members.filter(m => F.circles.some(c => c.id === m.circle_id)); return ret(gone); }
+    return send(401, { message: 'permission denied' }); }
+  if (t === 'circle_members') { const vis = F.circle_members.filter(m => inC(m.circle_id, uid)), own = c => F.circles.find(x => x.id === c)?.owner === uid;
+    if (M === 'GET') return send(200, filt(u, vis));
+    if (M === 'DELETE') { const gone = filt(u, vis).filter(m => m.player_id === uid ? !own(m.circle_id) : own(m.circle_id)); F.circle_members = F.circle_members.filter(m => !gone.includes(m)); return ret(gone); }
+    return send(401, { message: 'permission denied' }); }
+  if (t === 'rpc/cheer') { const to = body.p_to, ref = String(body.p_ref || ''); let lab = null;
+    if (!to || to === uid) return send(200, { ok: false, why: 'who' });
+    if (body.p_kind === 'result') { const [g, d] = ref.split(':'); lab = GAMEN[g];
+      if (!lab || Math.abs(+d - ukIdx()) > 1 || !cMate(uid, to) || !results.some(r => r.player_id === to && r.game === g && r.day === +d)) return send(200, { ok: false, why: 'no' }); }
+    else if (body.p_kind === 'done') { const [tk, per] = [ref.slice(0, 36), ref.slice(37)], k = F.tasks.find(x => x.id === tk);
+      if (!k || !inG(k.group_id, uid) || !F.task_done.some(d => d.task_id === tk && d.period === per && d.player_id === to)) return send(200, { ok: false, why: 'no' }); lab = k.name; }
+    else return send(200, { ok: false, why: 'kind' });
+    if (!F.cheers.some(c => c.from_id === uid && c.to_id === to && c.kind === body.p_kind && c.ref === ref)) F.cheers.push({ id: ++fid, from_id: uid, to_id: to, kind: body.p_kind, ref, label: lab, seen: false, pushed: false, created_at: new Date().toISOString() });
+    return send(200, { ok: true }); }
+  if (t === 'rpc/cheers_seen') { F.cheers.forEach(c => { if (c.to_id === uid) c.seen = true; }); return send(200, null); }
+  if (t === 'rpc/circle_cheers') { if (!inC(body.c, uid)) return send(200, []);
+    return send(200, F.circle_members.filter(m => m.circle_id === body.c).map(m => ({ player_id: m.player_id, n: F.cheers.filter(x => x.to_id === m.player_id && x.created_at >= body.since).length }))); }
+  if (t === 'cheers') { if (M !== 'GET') return send(401, { message: 'permission denied' }); return send(200, filt(u, F.cheers.filter(c => c.to_id === uid || c.from_id === uid))); }
+  if (t === 'rewards') { const vis = F.rewards.filter(r => inG(r.group_id, uid) || (adm && shared(r.group_id))), may = g => adm && shared(g);
+    if (M === 'GET') return send(200, filt(u, vis));
+    if (M === 'POST') { const out = []; for (const x of body) { if (!may(x.group_id)) return send(403, { message: 'row-level security' }); if (!(x.cost >= 1 && x.cost <= 100000) || !String(x.name || '').trim()) return send(400, { message: 'check' });
+      const r = { id: id(), active: true, created_at: new Date().toISOString(), ...x }; F.rewards.push(r); out.push(r); } return send(201, out); }
+    if (M === 'PATCH') { if (Object.keys(body).some(k => !['name', 'cost', 'active'].includes(k))) return send(401, { message: 'permission denied' }); const rows = filt(u, vis).filter(r => may(r.group_id)); rows.forEach(r => Object.assign(r, body)); return ret(rows); }
+    if (M === 'DELETE') { const gone = filt(u, vis).filter(r => may(r.group_id)); F.rewards = F.rewards.filter(r => !gone.includes(r)); F.reward_claims.forEach(c => { if (gone.some(g => g.id === c.reward_id)) c.reward_id = null; }); return ret(gone); } }
+  if (t === 'reward_claims') { const vis = F.reward_claims.filter(r => inG(r.group_id, uid) || (adm && shared(r.group_id)));
+    if (M === 'GET') return send(200, filt(u, vis));
+    if (M === 'DELETE') { const gone = filt(u, vis).filter(c => c.player_id === uid && c.status === 'waiting'); F.reward_claims = F.reward_claims.filter(c => !gone.includes(c)); return ret(gone); }
+    return send(401, { message: 'permission denied' }); }
+  if (t === 'rpc/claim_reward') { const w = F.rewards.find(r => r.id === body.r && r.active), g = w && F.groups.find(x => x.id === w.group_id);
+    if (!w || !inG(w.group_id, uid) || !shared(w.group_id) || g.points === false) return send(200, { ok: false, why: 'gone' });
+    if (F.reward_claims.filter(c => c.group_id === w.group_id && c.player_id === uid && c.status === 'waiting').length >= 3) return send(200, { ok: false, why: 'many' });
+    if (bal(w.group_id, uid) < w.cost) return send(200, { ok: false, why: 'points' });
+    F.reward_claims.push({ id: id(), reward_id: w.id, group_id: w.group_id, player_id: uid, name: w.name, cost: w.cost, status: 'waiting', made_at: new Date().toISOString(), decided_at: null });
+    return send(200, { ok: true, left: bal(w.group_id, uid) }); }
+  if (t === 'rpc/decide_claim') { const c = F.reward_claims.find(x => x.id === body.c && x.status === 'waiting' && adm && shared(x.group_id)); if (!c) return send(200, false);
+    c.status = body.ok ? 'yes' : 'no'; c.decided_at = new Date().toISOString(); return send(200, true); }
+  if (t === 'away') { const vis = F.away.filter(a => a.player_id === uid || gMate(uid, a.player_id) || cMate(uid, a.player_id) || (adm && F.group_members.some(m => m.player_id === a.player_id && !F.groups.find(g => g.id === m.group_id)?.owner)));
+    if (M === 'GET') return send(200, filt(u, vis));
+    if (M === 'POST') { for (const x of body) { if (x.player_id !== uid) return send(403, { message: 'row-level security' }); if (!(x.ends >= x.starts) || (new Date(x.ends) - new Date(x.starts)) / 864e5 > 92) return send(400, { message: 'check' });
+      F.away = F.away.filter(a => a.player_id !== uid); F.away.push({ player_id: uid, starts: x.starts, ends: x.ends }); } return send(201, body); }
+    if (M === 'DELETE') { const gone = filt(u, vis).filter(a => a.player_id === uid); F.away = F.away.filter(a => !gone.includes(a)); return ret(gone); }
+    if (M === 'PATCH') { if (Object.keys(body).some(k => !['starts', 'ends'].includes(k))) return send(401, { message: 'permission denied' });
+      const rows = filt(u, vis).filter(a => a.player_id === uid), bad = rows.some(a => { const x = { ...a, ...body }; return !(x.ends >= x.starts) || (new Date(x.ends) - new Date(x.starts)) / 864e5 > 92; });
+      if (bad) return send(400, { message: 'check' }); rows.forEach(a => Object.assign(a, body)); return ret(rows); }
+    return send(401, { message: 'permission denied' }); }
+  return false;
+}
 function family(q, u, body, uid, adm, send) {
   const t = u.pathname.slice(9);
   if (t === 'rpc/task_totals') { const mon = monday(), o = {};
@@ -57,9 +126,12 @@ function family(q, u, body, uid, adm, send) {
     const mini = !!body.p_mini && !!k.mini; F.task_done.push({ task_id: k.id, period: p, player_id: uid, points: outside || mini ? 0 : k.points, outside, mini, done_at: at.toISOString(), sent_late: Date.now() - at > 12e4 });
     return send(200, { ok: true, points: outside ? 0 : k.points, outside }); }
   if (t === 'rpc/join_group') { const c = String(body.p_code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), iv = F.group_invites.find(i => i.code === c && Date.now() - new Date(i.made_at) < 14 * 864e5);
+    const ci = !iv && F.circles.find(x => x.code === c && Date.now() - new Date(x.code_at) < 30 * 864e5);
+    if (ci) { if (!inC(ci.id, uid)) F.circle_members.push({ circle_id: ci.id, player_id: uid, joined_at: new Date().toISOString() }); return send(200, { ok: true, circle: ci.id, name: ci.name }); }
     if (!iv) return send(200, { ok: false, why: 'code' });
     if (!inG(iv.group_id, uid)) F.group_members.push({ group_id: iv.group_id, player_id: uid, nickname: null });
     return send(200, { ok: true, group: iv.group_id, name: F.groups.find(g => g.id === iv.group_id)?.name }); }
+  const v108 = circ(q, u, t, body, uid, adm, send); if (v108 !== false) return v108;
   if (!F[t]) return false;
   const vis = F[t].filter(r => see[t](r, uid, adm));
   if (q.method === 'GET') return send(200, filt(u, vis));
@@ -137,7 +209,7 @@ http.createServer((q, r) => {
         for (const p of body) { if (p.id !== uid) return send(403, {}); if (Object.values(players).some(x => x.id !== p.id && x.name.toLowerCase() === p.name.toLowerCase())) return send(409, {}); players[p.id] = { ...players[p.id], ...p, created_at: players[p.id]?.created_at || new Date().toISOString() }; }
         return send(201);
       case '/rest/v1/results':
-        if (q.method === 'GET') { const dg = u.searchParams.get('day') || ''; if (dg.startsWith('gte.')) { const m = +dg.slice(4), gm = eq(u, 'game'); return send(200, results.filter(x => x.day >= m && (!gm || x.game === gm))); } const d = eq(u, 'day'), pid = eq(u, 'player_id'), gm = eq(u, 'game'); return send(200, results.filter(x => (!d || x.day == d) && (!pid || x.player_id === pid) && (!gm || x.game === gm))); }
+        if (q.method === 'GET') { const dg = u.searchParams.get('day') || ''; if (dg.startsWith('gte.')) { const m = +dg.slice(4), gm = eq(u, 'game'), pin = (u.searchParams.get('player_id') || '').match(/^in\.\((.*)\)$/); return send(200, results.filter(x => x.day >= m && (!gm || x.game === gm) && (!pin || pin[1].split(',').includes(x.player_id)))); } const d = eq(u, 'day'), pid = eq(u, 'player_id'), gm = eq(u, 'game'); return send(200, results.filter(x => (!d || x.day == d) && (!pid || x.player_id === pid) && (!gm || x.game === gm))); }
         if (u.searchParams.get('on_conflict') !== 'game,day,player_id') return send(400, { message: 'no unique constraint matching on_conflict' });
         for (const x of body) { x.game ||= 'fivefold'; if (x.player_id !== uid || !['fivefold', 'groups', 'search', 'logic', 'path'].includes(x.game)) return send(403, {}); if (!results.some(y => y.game === x.game && y.day === x.day && y.player_id === x.player_id)) results.push(x); }
         return send(201);

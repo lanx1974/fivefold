@@ -638,6 +638,7 @@ $('lbShare').onclick = () => { const b = lbShown; if (!b?.rows.length) return;
   shareOut(boardText(`${nm} leaderboard · ${b.tab === 'today' ? 'today' : 'all time'}`, b.rows, myId(), r => `${r.name}  ${b.sc(r)}`)); };
 document.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => { lbTab = b.dataset.lb; drawBoard(); });
 function openBoard() { show($('dBoard')); drawBoard(); }
+if (window.Circles && $('lbList')) Circles.wireClaps($('lbList'), () => `${G.id}:${G.day()}`);
 async function drawBoard() {
   const L = G.lb; $('lbShare').hidden = true;
   document.querySelectorAll('[data-lb]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lb === lbTab));
@@ -647,6 +648,7 @@ async function drawBoard() {
     list.innerHTML = '<li class="note" style="justify-content:center">Loading…</li>'; note.textContent = '';
     try {
       await sendResult();
+      if (lbTab === 'today' && window.Circles) await Circles.boardCheers(`${G.id}:${day}`);
       const [players, res] = await Promise.all([api('players?select=id,name,avatar'),
         api(lbTab === 'today' ? `results?select=player_id,guesses,won,ms&game=eq.${G.id}&day=eq.${day}` : `results?select=player_id,guesses,won,ms&game=eq.${G.id}&limit=20000`)]);
       const P = Object.fromEntries((players || []).map(p => [p.id, p]));
@@ -659,12 +661,16 @@ async function drawBoard() {
       }
     } catch { rows = L.localRows(lbTab, myId()); msg = 'Couldn’t reach the leaderboard. Showing this phone only.'; }
   } else { rows = L.localRows(lbTab, myId()); msg = 'Only this phone is shown until the shared leaderboard is connected.'; }
-  const me = myId(), row = (r, i, nm, sub, sc) => `<span class="rk">${i + 1}</span><span class="av">${avatarHTML(r.name, r.avatar)}</span><span class="nm">${esc(nm)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="sc">${esc(sc)}</span>`;
+  // v108: one circle's people only, if one is picked; on today's, a cheer for each circle-mate
+  const CI = online() && window.Circles; let circ = '';
+  if (CI) { Circles.wireChips($('lbCirc'), drawBoard); const n = rows.length; rows = Circles.filter(rows); if (rows.length < n || store.lbCirc) circ = Circles.mine().find(c => c.id === store.lbCirc)?.name || ''; } else $('lbCirc').hidden = true;
+  const clap = r => CI && lbTab === 'today' ? Circles.clap(r) : '';
+  const me = myId(), row = (r, i, nm, sub, sc) => `<span class="rk">${i + 1}</span><span class="av">${avatarHTML(r.name, r.avatar)}</span><span class="nm">${esc(nm)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>${clap(r)}<span class="sc">${esc(sc)}</span>`;
   const sub = r => lbTab === 'today' ? '' : L.allSub(r);
   const sc = r => lbTab === 'today' ? L.todayScore(r) : L.allScore(r);
   if (lbTab === 'today') {
     rows.sort(L.order);
-    if (!rows.length) msg = (L.unfinished() ? L.joinMsg : 'No results yet today.') + (msg ? ' ' + msg : '');
+    if (!rows.length) msg = (circ ? `Nobody in ${circ} has finished today’s yet.` : L.unfinished() ? L.joinMsg : 'No results yet today.') + (msg ? ' ' + msg : '');
     else if (L.unfinished()) msg = L.addMsg + (msg ? ' ' + msg : '');
   } else {
     rows.sort(L.allOrder);
@@ -784,6 +790,7 @@ const MI = {
   cog: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   groups: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M7.5 9h9M7.5 13h9M7.5 17h5"/></svg>',
   join: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-4A3.5 3.5 0 0 0 4 17.5V19M9.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19 8v6M16 11h6"/></svg>',
+  circ: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="8.6" r="1.9"/><circle cx="8.4" cy="14.4" r="1.9"/><circle cx="15.6" cy="14.4" r="1.9"/></svg>',
   guide: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>' };
 const mItem = (attrs, label, sub, icon) => `<button class="mi" role="menuitem" ${attrs}>${icon}<span>${label}<small>${sub}</small></span></button>`;
 // v101: a puzzle's own items (Leaderboard, Practice or back to today's, How to play). The v74 ••• menu left them
@@ -806,6 +813,7 @@ function drawMore() {
   $('more').innerHTML = `<button class="mi mme" role="menuitem" data-me="1"><span class="av">${$('meAv').innerHTML}</span><span>${esc(p.name || 'You')}<small>Profile</small></span></button>`
     + set
     + (groups && store.isAdmin ? mItem('id="bManage" data-manage="1"', 'Manage groups', esc(G.manageSub?.() || 'Members, tasks and invites'), MI.groups) : '')
+    + (groups ? mItem('data-circ="1"', 'Circles', 'Family and friends for the puzzles', MI.circ) : '')
     + (groups ? `<a class="mi" role="menuitem" href="${ROOT}games/tasks/#join">${MI.join}<span>Join a group<small>With an invite code</small></span></a>` : '')
     + (onHome() ? `<a class="mi" role="menuitem" href="${ROOT}games/guide/">${MI.guide}<span>Guide<small>Get the most out of Elevenses</small></span></a>` : '');
 }
@@ -824,6 +832,7 @@ if ($('bMore')) {
     openMore(false);
     if (b.dataset.me) return show($('dMenu'));
     if (b.dataset.set) return openSettings();
+    if (b.dataset.circ) return window.Circles?.open();
     if (b.dataset.manage) { if (G.onManage) G.onManage(); else location.href = ROOT + 'games/tasks/#manage'; }
     if (b.dataset.go) return b.dataset.go === 'board' ? openBoard() : G.onMenu?.(b.dataset.go);
   };
@@ -891,6 +900,7 @@ function boot(data) {
   paintMe();
   lookupReferrer(); setTimeout(checkAdmin, 2000); paintGroupsItem(); setTimeout(checkGroups, 2200);
   setTimeout(() => syncMe().then(syncRecovery), 1800);
+  setTimeout(() => window.Circles?.boot(), 2600);   // v108: circles, invite links and new cheers
   const later = (f, ms) => (window.splashDone || Promise.resolve()).then(() => setTimeout(f, ms));
   later(greet, 150);
   if (!store.profile) later(() => openName(true), 250);

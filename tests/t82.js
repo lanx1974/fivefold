@@ -17,7 +17,7 @@ const dump = async () => (await (await fetch('http://localhost:8811/mock/dump'))
   await m.screenshot({ path: 'tb-list.png' });
   await m.click('#bMore'); await m.waitForTimeout(300);
   check(await m.locator('#more').isVisible() && (await m.locator('#more .mi').allTextContents()).some(x => x.startsWith('Join a group')), '••• opens the menu, with Join a group');
-  check((await m.locator('#more .mi').allTextContents()).map(x => /Profile$/.test(x) ? 'Profile' : x.split(/(?=[A-Z])/)[0]).join() === 'Profile,Settings,Join a group', 'the menu on Groups: profile, settings, join (no Manage for a member, no Guide since v102): ' + (await m.locator('#more .mi').allTextContents()).join(' | '));
+  check((await m.locator('#more .mi').allTextContents()).map(x => /Profile$/.test(x) ? 'Profile' : x.split(/(?=[A-Z])/)[0]).join() === 'Profile,Settings,Circles,Join a group', 'the menu on Groups: profile, settings, circles (v108), join (no Manage for a member, no Guide since v102): ' + (await m.locator('#more .mi').allTextContents()).join(' | '));
   check(await m.locator('#more [data-nowby], #more #pushOn, #more #bOwn, #more [data-nick]').count() === 0, 'and nothing else');
   await m.screenshot({ path: 'tb-menu.png' });
   await m.mouse.click(8, 240); await m.waitForTimeout(300);

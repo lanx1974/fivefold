@@ -77,7 +77,7 @@ async function load() {
   if (!navigator.onLine) return offline();
   await flush();   // ticks saved with no signal go first, so what comes back includes them
   try {
-    const [groups, members, tasks, done, notes, claims, shifts, stepsDone] = await Promise.all([
+    const [groups, members, tasks, done, notes, claims, shifts, stepsDone, away, rewards, rclaims] = await Promise.all([
       C.api('groups?select=id,name,word,owner,points&order=created_at'),
       C.api('group_members?select=group_id,player_id,nickname'),
       C.api('tasks?select=id,group_id,name,points,every,days,active,sort,created_at,removed_at,assigned_to,instructions,opens,closes,links,suggested_by,subtasks,cue,mini,launch,step_links&order=sort,created_at'),
@@ -85,8 +85,11 @@ async function load() {
       C.api(`task_notes?select=id,task_id,period,player_id,body,created_at&period=gte.${monday()}&order=created_at`),
       C.api(`task_claims?select=task_id,period,player_id,claimed_by,claimed_at&period=gte.${since()}`),
       C.api(`task_shift?select=task_id,minutes&day=eq.${ukDay()}`).catch(() => []),
-      C.api(`task_steps?select=task_id,period,step,player_id,done_at&period=gte.${monday()}`).catch(() => [])]);
-    D = { groups: groups || [], members: members || [], tasks: (tasks || []).sort(byOrder), done: done || [], notes: notes || [], claims: claims || [], steps: stepsDone || [], totals: [], players: D?.players || {} };
+      C.api(`task_steps?select=task_id,period,step,player_id,done_at&period=gte.${monday()}`).catch(() => []),
+      C.api('away?select=player_id,starts,ends').catch(() => []),   // v108
+      C.api('rewards?select=id,group_id,name,cost,active,created_at&order=cost').catch(() => []),
+      C.api('reward_claims?select=id,reward_id,group_id,player_id,name,cost,status,made_at,decided_at&order=made_at.desc').catch(() => [])]);
+    D = { groups: groups || [], members: members || [], tasks: (tasks || []).sort(byOrder), done: done || [], notes: notes || [], claims: claims || [], steps: stepsDone || [], totals: [], players: D?.players || {}, away: away || [], rewards: rewards || [], rclaims: rclaims || [] };
     // running late: today's moved windows replace the usual ones everywhere; the usual ones stay in o0 and c0 for editing
     for (const t of D.tasks) { t.o0 = t.opens; t.c0 = t.closes; const sh = (shifts || []).find(x => x.task_id === t.id);
       if (sh && t.opens) { t.moved = sh.minutes; t.opens = addm(hm(t.o0), sh.minutes); t.closes = addm(hm(t.c0), sh.minutes); } }
@@ -96,7 +99,7 @@ async function load() {
     if (view === 'group' && gid) D.totals = (await C.api('rpc/task_totals', { method: 'POST', body: JSON.stringify({ g: gid }) })) || [];
     // on your own, the last few months of what you did, for the streak
     if (view === 'group' && gid && solo()) D.hist = (await C.api(`task_done?select=task_id,period&player_id=eq.${me()}&period=gte.${dayAdd(ukDay(), -120)}`)) || [];
-    await needPlayers([...D.members, ...D.done, ...D.notes, ...D.claims, ...D.steps, ...D.totals].map(x => x.player_id));
+    await needPlayers([...D.members, ...D.done, ...D.notes, ...D.claims, ...D.steps, ...D.totals, ...D.rclaims].map(x => x.player_id));
     stale = null; lastLoad = Date.now(); applyQueue(); saveCopy();
     paint();
     if ($('dChore').open && !editing) drawChore();   // never redraw over the edit form
@@ -251,11 +254,15 @@ async function tickStep(t, s, b) {
   saveCopy(); paint(); if ($('dChore').open && !editing) drawChore();
 }
 // whose turn it is, as the database sees it: today's claim, else the person it's assigned to (if still in the group)
-function ownerOf(t) {
-  const c = D.claims.find(x => x.task_id === t.id && x.period === period(t));
-  const id = c ? c.player_id : t.assigned_to;
+// v108 away mode: while someone's away, a turn that would be theirs is anyone's; their chains and streaks don't break
+const awayOf = (p = me()) => D?.away?.find(a => a.player_id === p);
+const awayOn = (p = me(), d = ukDay()) => { const a = awayOf(p); return !!a && d >= a.starts && d <= a.ends; };
+const dShort = d => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+function rawOwner(t) {   // whose it would be, away or not
+  const c = D.claims.find(x => x.task_id === t.id && x.period === period(t)), id = c ? c.player_id : t.assigned_to;
   return id && inGroup(t.group_id, id) ? { id, claim: c || null } : null;
 }
+function ownerOf(t) { const o = rawOwner(t); return o && !awayOn(o.id) ? o : null; }
 const often = t => (t.days ?? 127) === 127 ? 'every day' : 'on ' + daysText(t.days);
 const turn = () => 'today';
 
@@ -482,7 +489,7 @@ function paint(msg) {
         + (offs.length ? `<h2 class="fh" data-sec="off">Not today<span>Other days</span></h2><ul class="chores tlr" data-sec="off">${offs.map(t => tRow(t, {})).join('')}</ul>` : ''))
     + (paused.length ? `<h2 class="fh" data-sec="paused">Paused<span>Swipe one left, or open it, to switch it back on</span></h2><ul class="chores tlr paused" data-sec="paused">${paused.map(t => tRow(t, {})).join('')}</ul>` : '')
     + (sugs.length ? `<p class="sugw">Waiting for the organiser: ${sugs.map(t => esc(t.name)).join(', ')}</p>` : '')
-    + (one ? streaks() : (showPts(gid) ? scores() : '') + (member ? nickRow(g) : ''))
+    + (one ? streaks() : (showPts(gid) ? scores() + rewardsHTML(g) : '') + (member ? nickRow(g) : ''))
     + (g.owner && own(gid) ? `<p class="nick"><button class="link" id="bOwn">${esc(g.name)} settings</button></p>` : '');
   if (toPaused) { toPaused = false; requestAnimationFrame(() => F.querySelector('h2[data-sec="paused"]')?.scrollIntoView({ block: 'start' })); }
 }
@@ -494,7 +501,8 @@ function paintList(F) {
   if (!gs.length) { F.innerHTML = `<div class="fempty"><b>Nothing here yet</b>Tap + to add your first habit, just for you. Or join a group with the invite code you were sent.</div>` + jl; return; }
   // By group already has a section for each of your groups, with Open: the list keeps only any others (the admin's)
   const rest = nowHTML && byGroupOn() ? gs.filter(g => !inGroup(g.id)) : gs;
-  F.innerHTML = reviewHTML() + nowHTML + (nowHTML && rest.length ? `<h2 class="fh">${rest.length < gs.length ? 'Other groups' : 'Your groups'}</h2>` : '') + (!rest.length ? '' : `<ul class="glist">${rest.map(g => {
+  const aw = awayOf(), awb = aw && awayOn() ? `<p class="awayb" role="status"><span><b>You’re away</b> until ${esc(dShort(aw.ends))}. Your turns are open to others and your streaks are kept.</span><button class="link" data-awend="1">I’m back</button></p>` : '';
+  F.innerHTML = awb + reviewHTML() + nowHTML + (nowHTML && rest.length ? `<h2 class="fh">${rest.length < gs.length ? 'Other groups' : 'Your groups'}</h2>` : '') + (!rest.length ? '' : `<ul class="glist">${rest.map(g => {
     const ts = D.tasks.filter(t => t.group_id === g.id && t.active && !t.removed_at && (onToday(t) || doneOf(t))), left = ts.filter(t => !doneOf(t)), mine = left.filter(t => ownerOf(t)?.id === me()).length;
     const ms = D.members.filter(m => m.group_id === g.id).map(m => D.players[m.player_id]).filter(Boolean);
     const st = (g.owner ? 'Just you · ' : '') + (!ts.length ? `No ${wN(g.id)} yet` : left.length ? `${left.length} of ${nW(ts.length, g.id)} left` : `All ${wN(g.id)} done`);
@@ -711,6 +719,7 @@ async function tryJoin(auto) {
   try {
     const r = await C.api('rpc/join_group', { method: 'POST', body: JSON.stringify({ p_code: code }) });
     joining = false;
+    if (r?.ok && r.circle) { C.toast(`You’re in ${r.name}`, 2200); joinCode = ''; history.replaceState(null, '', location.pathname); view = 'list'; route(); return window.Circles?.open(r.circle); }   // v108: a circle's code works here too
     if (r?.ok) { C.toast(`You’re in ${r.name}`, 2200); fst().g = r.group; C.save(); gid = r.group; fromList = false; history.replaceState(null, '', '#g=' + r.group); return route(); }
     joinMsg = r?.why === 'locked' ? 'Too many wrong codes. Try again in an hour.' : 'That code didn’t work. Check it, or ask for a new one: codes last 14 days.';
   } catch { joining = false; joinMsg = 'Couldn’t reach the server. Check your connection.'; }
@@ -911,9 +920,38 @@ function remindSet() {
   if (pushState === 'denied') return row('Notifications are switched off for this app in your phone’s settings.', '');
   return '';
 }
-const drawSet = () => { $('setGame').innerHTML = remindSet(); };
+const drawSet = () => { $('setGame').innerHTML = remindSet() + awaySet(); };
+// v108 away mode, in Settings: a date range; turns go to anyone, reminders stop, streaks are kept
+function awaySet() {
+  if (!D || !C.store().profile) return '';
+  const a = awayOf(), now = ukDay();
+  if (a && a.ends >= now) return `<div class="set"><span>Away<small>${a.starts > now ? `From ${esc(dShort(a.starts))} to ${esc(dShort(a.ends))}` : `Until ${esc(dShort(a.ends))}`}. Your turns are open to others, reminders stop and your streaks are kept.</small></span><button class="btn alt sm" data-awend="1">${a.starts > now ? 'Cancel' : 'I’m back'}</button></div>`;
+  return `<div class="set"><span>Away<small>Going away? Your turns open up to others, reminders stop and your streaks are kept.</small></span></div>
+    <div class="awrow"><label>From<input type="date" class="inp" id="awFrom" value="${now}" min="${now}"></label><label>Until<input type="date" class="inp" id="awTo" value="${dayAdd(now, 6)}" min="${now}"></label><button class="btn sm" id="awayGo">Set</button></div>`;
+}
+async function awayGo(b) {
+  const f = $('awFrom').value, t = $('awTo').value;
+  if (!f || !t || t < f) return C.toast('The end date is before the start.', 2000);
+  if ((new Date(t) - new Date(f)) / 864e5 > 92) return C.toast('Up to about 3 months at a time.', 2000);
+  b.disabled = true;
+  try { await C.api('away?on_conflict=player_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([{ player_id: me(), starts: f, ends: t }]) });
+    C.toast(`Away until ${dShort(t)}`, 1800); await load(); }
+  catch { C.toast('Couldn’t save that. Check your connection.', 2400); }
+  drawSet();
+}
+async function awayEnd(b) {   // back early: the days already away stay kept, so streaks don't break over them
+  const a = awayOf(), y = dayAdd(ukDay(), -1); if (!a) return; b.disabled = true;
+  try {
+    if (a.starts <= y) await C.api('away?player_id=eq.' + me(), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ends: y }) });
+    else await C.api('away?player_id=eq.' + me(), { method: 'DELETE' });
+    C.toast('Welcome back', 1400); await load();
+  } catch { C.toast('Couldn’t save that. Check your connection.', 2400); }
+  if ($('setGame')) drawSet();
+}
 $('setGame').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'awayGo') return awayGo(b);
+  if (b.dataset.awend) return awayEnd(b);
   if (b.id === 'pushOn') await pushOn(b); else if (b.id === 'pushOff') await pushOff(b); else if (b.id === 'pushTest') await pushTest(b); else return;
   drawSet();
 };
@@ -971,7 +1009,7 @@ function streaks() {
   const full = d => need(d) > 0 && did(d) >= need(d);
   const today = ukDay();
   let n = 0, d = full(today) ? today : dayAdd(today, -1);
-  for (let k = 0; k < 120; k++, d = dayAdd(d, -1)) { if (!need(d)) continue; if (!full(d)) break; n++; }   // a day with nothing set doesn't break it
+  for (let k = 0; k < 120; k++, d = dayAdd(d, -1)) { if (!need(d) || (awayOn(me(), d) && !full(d))) continue; if (!full(d)) break; n++; }   // a day with nothing set, or away, doesn't break it
   const mon = monday();
   const cells = [...'MTWTFSS'].map((l, i) => { const day = dayAdd(mon, i), q = need(day), f = day > today || !q ? 0 : Math.min(1, did(day) / q);
     return `<span class="wd${day === today ? ' now' : ''}${day > today || !q ? ' later' : ''}" aria-label="${new Date(day + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'long', timeZone: 'UTC' })}: ${day > today ? 'to come' : q ? `${Math.min(did(day), q)} of ${q}` : 'nothing set'}"><i style="height:${Math.round(f * 100)}%"></i>${f === 1 ? TICK : ''}</span><small>${l}</small>`; });
@@ -993,6 +1031,39 @@ function scores() {
       const rk = i && rows[i - 1].n === r.n ? rows.findIndex(x => x.n === r.n) + 1 : i + 1;
       return `<li${r.id === me() ? ' class="me"' : ''}><span class="rk">${rk}</span><span class="av">${av(r.id)}</span><span class="nm">${esc(nameIn(r.id))}${rk === 1 && r.n ? '<span class="crown" aria-label="leading">★</span>' : ''}</span><span class="sc"><b>${r.n}</b> pts</span></li>`; }).join('')}</ol>`;
 }
+// ---------- v108 rewards: the organiser sets them; members spend points on them; the organiser approves ----------
+function rewardsHTML(g) {
+  if (g.owner) return '';
+  const rs = D.rewards.filter(r => r.group_id === g.id && r.active), cl = D.rclaims.filter(c => c.group_id === g.id), adm = admin(), member = inGroup(g.id);
+  if (!rs.length && !adm && !cl.some(c => c.player_id === me())) return '';
+  const earned = +(D.totals.find(x => x.player_id === me())?.total || 0), bal = earned - cl.filter(c => c.player_id === me() && c.status !== 'no').reduce((a, c) => a + c.cost, 0);
+  const waiting = cl.filter(c => c.status === 'waiting'), recent = cl.filter(c => c.player_id === me() && (c.status === 'waiting' || Date.now() - new Date(c.decided_at) < 14 * 864e5));
+  return `<h2 class="fh">Rewards<span>${member ? `You have ${bal} point${bal === 1 ? '' : 's'} to spend` : 'What points can buy'}</span></h2>`
+    + (adm && waiting.length ? `<ul class="rwl rwq">${waiting.map(c => `<li><span class="av">${av(c.player_id)}</span><span class="rwt"><b>${esc(nameIn(c.player_id))}</b> would like <b>${esc(c.name)}</b><small>${c.cost} points · ${esc(when(c.made_at))}</small></span><span class="rwa"><button class="btn sm" data-rwyes="${esc(c.id)}">Approve</button><button class="btn alt sm" data-rwno="${esc(c.id)}">Decline</button></span></li>`).join('')}</ul>` : '')
+    + (rs.length ? `<ul class="rwl">${rs.map(r => `<li><span class="rwt"><b>${esc(r.name)}</b><small>${r.cost} points</small></span>${member ? (bal >= r.cost ? `<button class="btn sm" data-rwclaim="${esc(r.id)}" data-cost="${r.cost}">Claim</button>` : `<span class="rwneed">${r.cost - bal} more</span>`) : ''}${adm ? `<button class="rm" data-rwrm="${esc(r.id)}">Remove</button>` : ''}</li>`).join('')}</ul>`
+      : `<p class="note" style="text-align:left">No rewards yet. Add one below, like “Choose Friday’s film”: members spend their points on them, and you approve each claim.</p>`)
+    + (recent.length ? `<ul class="rwmine">${recent.map(c => `<li>${c.status === 'waiting' ? `Waiting for the organiser: <b>${esc(c.name)}</b> <button class="link" data-rwback="${esc(c.id)}">Take back</button>` : c.status === 'yes' ? `Approved: <b>${esc(c.name)}</b>. Enjoy!` : `Declined: <b>${esc(c.name)}</b>. Your points are back.`}</li>`).join('')}</ul>` : '')
+    + (adm ? `<div class="rwadd"><input class="inp" id="rwName" maxlength="60" placeholder="New reward" aria-label="New reward"><input class="inp" id="rwCost" type="number" inputmode="numeric" min="1" max="100000" placeholder="Points" aria-label="Points it costs"><button class="btn sm" id="rwAdd">Add</button></div>` : '');
+}
+const sure = (b, label, f) => { if (!b.classList.contains('sure')) { const was = b.textContent; b.classList.add('sure'); b.textContent = label; setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = was; } }, 5000); return; } f(); };
+async function rewardAct(b) {
+  const rpc = (f, body) => C.api('rpc/' + f, { method: 'POST', body: JSON.stringify(body) });
+  try {
+    if (b.dataset.rwclaim) return sure(b, `Spend ${b.dataset.cost}?`, async () => { b.disabled = true;
+      const r = await rpc('claim_reward', { r: b.dataset.rwclaim });
+      C.toast(r?.ok ? 'Claimed. The organiser will approve it.' : { points: 'Not enough points for that yet.', many: 'You have 3 claims waiting already.' }[r?.why] || 'That reward isn’t available.', 2400);
+      if (r?.ok) C.sfx?.('good'); await load(); });
+    if (b.dataset.rwback) { await C.api('reward_claims?id=eq.' + b.dataset.rwback, { method: 'DELETE' }); C.toast('Taken back. Your points are back.', 1800); return load(); }
+    if (b.dataset.rwyes || b.dataset.rwno) { b.disabled = true; await rpc('decide_claim', { c: b.dataset.rwyes || b.dataset.rwno, ok: !!b.dataset.rwyes }); C.toast(b.dataset.rwyes ? 'Approved' : 'Declined: their points are back', 1600); return load(); }
+    if (b.dataset.rwrm) return sure(b, 'Tap again to remove', async () => { await C.api('rewards?id=eq.' + b.dataset.rwrm, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ active: false }) }); await load(); });
+    if (b.id === 'rwAdd') {
+      const name = $('rwName').value.trim(), cost = Math.round(+$('rwCost').value);
+      if (!name) { C.toast('Name the reward first', 1600); return $('rwName').focus(); }
+      if (!(cost >= 1 && cost <= 100000)) { C.toast('How many points does it cost?', 1800); return $('rwCost').focus(); }
+      await C.api('rewards', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ group_id: gid, name, cost }]) }); C.toast('Reward added', 1400); return load();
+    }
+  } catch { C.toast('Couldn’t do that. Check your connection.', 2400); load(); }
+}
 // the admin's Manage button lives in a bar pinned to the foot of the screen, on the list and in each group
 function paintFoot() { $('fFoot').hidden = true; }   // Manage now sits at the end of the page, not under your thumb
 const manageLink = g => !admin() ? '' : `<p class="nick"><button class="link" id="bManage">${g ? `Manage ${esc(g.name)}` : 'Manage groups'}${(n => n ? ` · ${n} suggested` : '')(D.tasks.filter(t => t.suggested_by && !t.active && !t.removed_at && (!g || t.group_id === g.id) && !grp(t.group_id)?.owner).length)}</button></p>`;
@@ -1001,6 +1072,8 @@ const famClick = async e => {
   const b = e.target.closest('button');
   if (!b) { if (e.target.closest('a[data-pz]')) toPaused = true; if (e.target.closest('a[href]')) return; const li = e.target.closest('.chore'); if (li) openChore(li.dataset.t); return; }
   if (b.dataset.b) { board = b.dataset.b; return paint(); }
+  if (b.dataset.rwclaim || b.dataset.rwback || b.dataset.rwyes || b.dataset.rwno || b.dataset.rwrm || b.id === 'rwAdd') return rewardAct(b);
+  if (b.dataset.awend) return awayEnd(b);
   if (b.dataset.v) { fst().all = b.dataset.v === 'all' ? 1 : 0; C.save(); return paint(); }
   if (b.dataset.gfold) { const m = shut(); if (m[b.dataset.gfold]) delete m[b.dataset.gfold]; else m[b.dataset.gfold] = 1; C.save(); return paint(); }
   if (b.dataset.tfold) { const m = fst().stepsOpen || (fst().stepsOpen = {}); if (m[b.dataset.tfold]) delete m[b.dataset.tfold]; else m[b.dataset.tfold] = 1; C.save(); return paint(); }
@@ -1102,11 +1175,12 @@ holdToMove($('fam'), {
 });
 
 // ---------- a chore's own page ----------
-let cur = null, hist = null, chainP = null, celeb = null;   // chainP: the periods it was done in, the last 12 weeks
+let cur = null, hist = null, chainP = null, celeb = null, cheered = new Set();   // cheered: chores you've cheered (task:period)   // chainP: the periods it was done in, the last 12 weeks
 let _unused_chain;   // the chore showing, and its recent days: [{ period, player_id, points, done_at, notes }]
 async function openChore(id) {
   const t = D.tasks.find(x => x.id === id); if (!t) return;
   cur = id; hist = null; chainP = null;
+  C.api(`cheers?select=ref&from_id=eq.${me()}&kind=eq.done`).then(r => { cheered = new Set((r || []).map(x => x.ref)); if (cur === id && editing !== id) drawChore(); }).catch(() => {});
   if (!$('dChore').open) { C.show($('dChore')); try { history.pushState({ chore: id }, ''); } catch {} }
   drawChore();
   try {
@@ -1140,6 +1214,7 @@ function drawChore() {
     <div class="chcard${d ? ' got' : ''}">${d
       ? `<span class="av">${av(d.player_id, t.group_id)}</span><span class="cw"><small>Today · done by</small><b>${esc(who(d.player_id, t.group_id))}</b><small>${esc(whenLong(d.done_at))}${d.mini ? ' · the two-minute version' : ''}${P ? ' · ' + pts(d.points) : ''}${d.outside ? ', outside its time' : ''}</small></span>`
         + (d.player_id === me() || admin() ? `<button class="btn alt sm undo2" data-undo2="${esc(d.period)}" data-label="Undo">Undo</button>` : '')
+        + (d.player_id !== me() && member && !solo(t.group_id) ? (k => `<button class="clap${cheered.has(k) ? ' done' : ''}" data-dcheer="${esc(k)}" aria-pressed="${cheered.has(k)}" aria-label="${cheered.has(k) ? 'Cheered' : 'Cheer'} ${esc(who(d.player_id, t.group_id))}"><span aria-hidden="true">👏</span></button>`)(`${t.id}:${d.period}`) : '')
       : (() => { const o = ownerOf(t), mine = o?.id === me(), can = member && t.active && (!o || mine) && onToday(t);
           const win = t.opens ? ` between ${hm(t.opens)} and ${hm(t.closes)}` : '';
           const sub = !member ? 'Only members of the group can log it.' : !onToday(t) ? `Not on today. It’s on ${daysText(t.days)}: back ${nextOn(t)}.` : t.opens && !inWin(t) && (!o || mine) ? `Outside its time (${span(t)})${P ? ': done now, it scores no points' : ''}.`
@@ -1161,15 +1236,15 @@ function chainHTML(t) {
   if (!chainP) return '';
   const today = ukDay(), born = (t.created_at || '').slice(0, 10), done = new Map(chainP);
   D.done.filter(d => d.task_id === t.id).forEach(d => done.set(d.period, !!d.mini));
-  const n = 30, cells = [];
+  const n = 30, cells = [], mineT = solo(t.group_id) || t.assigned_to === me();   // v108: your own days away don't break your chain
   for (let i = n - 1; i >= 0; i--) {
     const p = dayAdd(today, -i), on = onDay(t, p), past = p > born;   // the day it was made in can't be missed
-    cells.push({ p, k: !on ? 'off' : done.has(p) ? 'on' : i === 0 ? 'now' : past ? 'miss' : 'off', mini: done.get(p) });
+    cells.push({ p, k: !on ? 'off' : done.has(p) ? 'on' : mineT && awayOn(me(), p) ? 'away' : i === 0 ? 'now' : past ? 'miss' : 'off', mini: done.get(p) });
   }
   let run = 0;   // counts back from today (or from yesterday while today's still open); days it isn't on don't break it
-  for (let i = cells.length - 1; i >= 0; i--) { const c = cells[i]; if (c.k === 'on') run++; else if (c.k === 'off' || c.k === 'now') continue; else break; }
-  const got = cells.filter(c => c.k === 'on').length, of = cells.filter(c => c.k !== 'off').length, unit = 'day';
-  const lab = c => `${dayName(c.p)}: ${{ on: 'done', miss: 'missed', now: 'not done yet', off: 'not on' }[c.k]}`;
+  for (let i = cells.length - 1; i >= 0; i--) { const c = cells[i]; if (c.k === 'on') run++; else if (c.k === 'off' || c.k === 'now' || c.k === 'away') continue; else break; }
+  const got = cells.filter(c => c.k === 'on').length, of = cells.filter(c => c.k !== 'off' && c.k !== 'away').length, unit = 'day';
+  const lab = c => `${dayName(c.p)}: ${{ on: 'done', miss: 'missed', now: 'not done yet', off: 'not on', away: 'away' }[c.k]}`;
   const cel = celeb === t.id; if (cel) celeb = null;
   // v94: on Done, a ripple runs along the chain, oldest first, and lands in today's square
   return `<div class="chain${cel ? ' cele' : ''}"><div class="cdots" role="img" aria-label="${got} of ${of} ${unit}s done in the last ${n} ${unit}s">${cells.map((c, i) => `<i class="${c.k}${c.mini ? ' mini' : ''}"${cel ? ` style="--d:${Math.round(i * 22)}ms"` : ''} title="${esc(lab(c))}${c.mini ? ' (two-minute version)' : ''}"></i>`).join('')}</div>`
@@ -1302,7 +1377,9 @@ function turnHTML(t, d, member) {
   const o = ownerOf(t), op = o && D.players[o.id], mine = o?.id === me();
   let line = '', btn = '';
   if (!d) {
-    if (!o) { line = `Nobody’s said they’ll do it ${turn(t)}.`; if (member && t.active) btn = `<button class="btn sm" data-take="1">I’ll do it</button>`; }
+    const ro = rawOwner(t);
+    if (!o && ro) { line = `${ro.id === me() ? 'You’re' : esc(nameIn(ro.id, t.group_id)) + ' is'} away until ${esc(dShort(awayOf(ro.id).ends))}, so anyone can do it ${turn(t)}.`; if (member && t.active && ro.id !== me()) btn = `<button class="btn sm" data-take="1">I’ll do it</button>`; }
+    else if (!o) { line = `Nobody’s said they’ll do it ${turn(t)}.`; if (member && t.active) btn = `<button class="btn sm" data-take="1">I’ll do it</button>`; }
     else if (o.claim) { line = `${mine ? 'You’ve' : esc(nameIn(o.id, t.group_id)) + ' has'} got it ${turn(t)}${o.claim.claimed_by && o.claim.claimed_by !== o.id ? `, given by ${esc(who(o.claim.claimed_by))}` : ''} · ${esc(when(o.claim.claimed_at))}.`;
       if (mine || admin()) btn = `<button class="btn alt sm" data-give="1">${mine ? 'Hand it back' : 'Take it off them'}</button>`; }
     else line = `${mine ? 'It’s yours' : `It’s ${esc(nameIn(o.id, t.group_id))}’s`} ${often(t)}.`;
@@ -1349,6 +1426,7 @@ $('ch').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
   const t = D.tasks.find(x => x.id === cur); if (!t) return;
   if (b.dataset.undo2) return undo(t, b, b.dataset.undo2);
+  if (b.dataset.dcheer) { const d = doneOf(t); if (!d || !window.Circles) return; await Circles.send(d.player_id, 'done', b.dataset.dcheer, b, who(d.player_id, t.group_id)); if (b.classList.contains('done')) cheered.add(b.dataset.dcheer); return; }
   if (b.dataset.sub) return tickStep(t, subs(t)[+b.dataset.si], b);
   if (seClick(b)) return;
   if (b.dataset.seaddp) return stepOpen({ page: t.id }, -1, b);
