@@ -32,7 +32,9 @@ const FAKEPUSH = () => { const sub = { endpoint: 'https://web.push.apple.com/fak
   check(await m.locator('#htip').isHidden(), 'after three "Not now"s the card stops for good');
   // the nudge switch in Safari on iPhone: says add it to the Home Screen first
   await m.evaluate(() => localStorage.setItem('elevenses.nudgeTest', '1'));
-  await m.goto(U + 'games/logic/'); await m.waitForTimeout(2000); for (let i = 0; i < 2 && await m.locator('dialog[open]').count(); i++) { await m.keyboard.press('Escape'); await m.waitForTimeout(300); }
+  await m.goto(U + 'games/logic/'); await m.waitForTimeout(2000); for (let i = 0; i < 2 && await m.locator('dialog[open]:not(#dGate)').count(); i++) { await m.keyboard.press('Escape'); await m.waitForTimeout(300); }
+  check(await m.locator('#dGate').evaluate(d => d.open), 'after copying the words for the app, today’s Logic is locked in Safari (v112)');
+  await m.click('#gtMain'); await m.waitForTimeout(500);   // Play practice
   await m.click('#bMore'); await m.click('#more [data-set]'); await m.waitForTimeout(500);
   check((await m.locator('#setNudge').textContent()).includes('add Elevenses to your Home Screen'), 'Safari on iPhone: the nudge row says to use the Home Screen app');
   // 2. the fresh Home Screen app: Paste my words brings the player back

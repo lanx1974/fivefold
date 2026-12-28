@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<title>Elevenses</title>
+<meta name="description" content="Five short daily puzzles, and your people. Open Elevenses from your Home Screen to play today's.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171a21" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Elevenses">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../icon-192.png">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="preload" href="../../fonts/inter-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true){const h=document.documentElement;h.classList.add('app');
+}</script>
+<style>
+/* Inter and Newsreader (SIL Open Font License, see fonts/), served with the app: no third-party requests, and they work offline */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(../../fonts/inter-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../../fonts/newsreader-italic.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url(../../fonts/newsreader-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+:root{color-scheme:light dark;
+--bg:light-dark(#fafaf8,#171a21);--ink:light-dark(#272a30,#d8dbe1);--soft:light-dark(#6e6e73,#99a0ac);
+--line:light-dark(#dcdce0,#2a2f38);--typed:light-dark(#272a30,#535a66);--rule:light-dark(#e6e6e9,#262b33);
+--key:light-dark(#ececef,#2b303a);--gone:light-dark(#b4b4b8,#4a515d);--card:light-dark(#ffffff,#20242c);
+--hit:light-dark(#4c8c5a,#48855a);--near:light-dark(#b0870f,#a17c17);--miss:light-dark(#87878c,#3a404b);--on:light-dark(#fff,#e6e8ec);
+--flap:light-dark(#3a3a3f,#2c313b);
+/* each game owns one colour, never borrowed by another */
+--a-fivefold:var(--hit);--t-fivefold:light-dark(#e8f1ea,#1f3127);--a-groups:light-dark(#7a4e9c,#9572b5);--t-groups:light-dark(#f2ebf6,#2e2538);
+--a-search:light-dark(#3d6fd1,#5a86db);--t-search:light-dark(#e9effb,#1f2b44);--a-logic:light-dark(#d2603f,#d8735a);--t-logic:light-dark(#fbede8,#38241e);
+--a-path:light-dark(#2e8a86,#3a9c97);--t-path:light-dark(#e5f2f1,#1b3331);
+--a-tasks:light-dark(#2f7fe0,#4b97ee);--t-tasks:light-dark(#e7f0fc,#1e2d44);--scrim:rgb(0 0 0/.32);--serif:Newsreader,Georgia,'Times New Roman',serif}
+/* one motion system (v94): three springs, used for everything that moves. Snappy for swipes, toggles and small
+   controls; smooth for sheets, pages and rows reflowing; playful only for rewards. Made from real spring maths
+   (response, damping): snappy 0.3 s, 0.85; smooth 0.45 s, 0.9; playful 0.5 s, 0.7. */
+:root{--spr-snappy:linear(0,0.035,0.119,0.228,0.345,0.459,0.564,0.657,0.736,0.802,0.855,0.897,0.929,0.954,0.972,0.985,0.994,1,1.003,1.005,1.006,1.006,1.006,1.005,1.005,1.004,1.003,1.003,1);--dur-snappy:380ms;
+--spr-smooth:linear(0,0.019,0.067,0.133,0.21,0.291,0.372,0.45,0.523,0.591,0.652,0.707,0.755,0.797,0.833,0.863,0.89,0.911,0.93,0.945,0.957,0.967,0.975,0.982,0.987,0.991,0.994,0.996,1);--dur-smooth:420ms;
+--spr-play:linear(0,0.046,0.156,0.297,0.446,0.587,0.712,0.815,0.896,0.956,0.998,1.025,1.039,1.045,1.045,1.041,1.035,1.029,1.022,1.016,1.011,1.006,1.003,1.001,0.999,0.998,0.998,0.998,1);--dur-play:720ms}
+@media (prefers-reduced-motion:reduce){:root{--dur-snappy:1ms;--dur-smooth:1ms;--dur-play:1ms}}
+/* moving between pages of the suite: the browser cross-fades, and named parts (a tile's title, say) travel */
+@view-transition{navigation:auto}
+::view-transition-group(*){animation-duration:var(--dur-smooth);animation-timing-function:var(--spr-smooth)}
+/* v97: no frame shows both pages at once: the old page goes quickly, the new one comes in just after */
+::view-transition-old(root){animation:vtOut 140ms ease-in both}
+::view-transition-new(root){animation:vtIn 240ms 100ms ease-out both}
+@keyframes vtOut{to{opacity:0}}@keyframes vtIn{from{opacity:0}}
+/* titles that travel: both snapshots keep their shape and sit on each other (the same word), so the text never doubles */
+::view-transition-old(pzt),::view-transition-new(pzt),::view-transition-old(today-t),::view-transition-new(today-t){height:100%;width:auto;animation:none}
+::view-transition-old(pzt),::view-transition-old(today-t){opacity:0}
+/* a part that's only on one side (the other screen doesn't have it) fades with the page instead of popping */
+::view-transition-old(pzt):only-child,::view-transition-old(today-t):only-child,::view-transition-old(today-card):only-child{opacity:1;animation:vtOut 140ms ease-in both}
+::view-transition-new(pzt):only-child,::view-transition-new(today-t):only-child,::view-transition-new(today-card):only-child{animation:vtIn 240ms 100ms ease-out both}
+/* the Today tile growing into the page (and back): the tile's own words go first, then the page fades in, clipped to the card */
+::view-transition-image-pair(today-card){overflow:clip;border-radius:16px}
+::view-transition-old(today-card){animation:vtOut 120ms ease-in both;height:auto}
+::view-transition-new(today-card){animation:vtIn 220ms 90ms ease-out both;height:auto}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+html.fit{height:var(--appH);overflow:hidden;overscroll-behavior:none}
+html.fit body{position:relative;inset:auto;height:var(--appH)}   /* see fitScreen in core.js */
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;
+ display:flex;flex-direction:column;position:fixed;inset:0;height:auto;-webkit-font-smoothing:antialiased;   /* pinned to the screen's edges, like a full-screen dialog: on an iPhone Home Screen app, 100dvh comes up a status bar short */
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px 0 24px}
+header h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.45px;line-height:26px}
+/* the large header of the home pages (Elevenses, Puzzles, Groups): the date above a large title */
+.hubhd{align-items:flex-start;padding-top:16px}
+.hubt{font-size:34px!important;line-height:40px!important;letter-spacing:-.8px!important}
+.hubhd button.me{margin-top:6px}
+.hubhd .hl{flex:1;align-items:flex-start}
+.hubhd .bk{margin-top:18px}
+/* the line under it: how today stands */
+.prog{display:flex;align-items:center;gap:10px;padding:12px 24px 0;font-size:13px;color:var(--soft)}
+.prog:empty,.prog[hidden]{display:none}   /* v97: hidden must win over display:flex, or Puzzles' strip stays on the front page */
+.hl{display:flex;align-items:center;flex:none}
+.bk{width:34px;height:46px;margin-left:-14px;display:grid;place-items:center;color:var(--soft);border-radius:12px}
+.bk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bk[hidden]{display:none}
+.sub{font-size:13px;color:var(--soft);line-height:20px;min-height:20px;white-space:nowrap;transition:opacity .3s}
+.sub.fade{opacity:0}
+.sub b{font-weight:500;color:var(--ink)}
+button.me{display:flex;border-radius:23px}
+button.me .av{width:46px;height:46px;font-size:15px}
+.ib{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;color:var(--ink)}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sublink{font:inherit;color:inherit;display:inline-flex;align-items:center;gap:5px;min-height:20px}
+.sublink b{font-weight:500;color:var(--ink)}
+/* messages: at the foot of the screen, clear of the + button, never over a title or a row being read (v94).
+   They rise on the smooth spring and sink away. Kept for Undo and for errors; quiet saves show in the field. */
+#toasts{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 92px);left:16px;right:16px;display:flex;flex-direction:column-reverse;align-items:center;gap:6px;pointer-events:none;z-index:9}
+html.fit.short dialog.full{position:absolute;inset:0 0 auto;height:var(--appH)}   /* v98: see fitScreen: the window is short for a moment */
+html.fit.short dialog.sheet{position:absolute;inset:auto 0 calc(-1 * var(--gap))}
+html.fit body>#toasts{position:absolute}   /* pinned to the page, which reaches the screen's foot (see fitScreen) */
+.toast{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:500;font-size:15px;max-width:400px;text-align:center;box-shadow:0 8px 24px rgb(0 0 0/.22);
+ animation:toastIn var(--dur-smooth) var(--spr-smooth) both,toastOut .26s ease-in forwards;animation-delay:0s,var(--toastEnd,1.34s)}
+@keyframes toastIn{from{opacity:0;transform:translateY(16px) scale(.96)}}
+@keyframes toastOut{to{opacity:0;transform:translateY(8px) scale(.98)}}
+.toast .tact{pointer-events:auto;background:none;border:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:10px 6px;margin:-10px -6px -10px 14px;cursor:pointer}
+.hap{position:absolute;inset:0;z-index:1;-webkit-tap-highlight-color:transparent;cursor:inherit}
+.hap input{position:absolute;top:0;left:0;margin:0;opacity:0;pointer-events:none}
+button:disabled .hap{pointer-events:none}
+@keyframes fade{0%{opacity:0;transform:translateY(-6px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
+/* screens and sheets */
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);max-width:none;max-height:none}
+dialog::backdrop{background:var(--scrim)}
+dialog[open]{animation:rise .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+dialog.full{width:100%;height:100%;margin:0;inset:0}
+dialog.full::backdrop{background:var(--bg)}
+dialog.full .dc{min-height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 24px calc(env(safe-area-inset-bottom) + 24px)}
+@media (orientation:landscape) and (max-height:599px){dialog.full .dc{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}}   /* clear of the camera on its side */
+dialog.sheet{width:100%;margin:auto 0 0;border-radius:26px 26px 0 0;max-height:92dvh;background:var(--card)}
+dialog.sheet .dc{padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);max-height:92dvh}
+.dc{overflow:auto;height:100%}
+/* the card layout is for tablets and computers: wide and tall. A phone on its side (wide but short) keeps
+   full-screen pages (v95: in landscape the Leaderboard shrank to a small card over the page) */
+@media(min-width:600px) and (min-height:600px){
+ dialog.full,dialog.sheet{width:440px;height:auto;max-height:calc(100dvh - 48px);margin:auto;border-radius:26px;background:var(--card);box-shadow:0 24px 70px rgb(0 0 0/.25)}
+ dialog.full::backdrop{background:var(--scrim)}
+ dialog.full .dc,dialog.sheet .dc{min-height:0;max-height:calc(100dvh - 48px);padding:16px 28px 28px}}
+.dh{display:flex;align-items:center;justify-content:space-between;min-height:52px;gap:12px;margin-right:-12px}
+.dh h2{margin:0;font-size:28px;font-weight:700;letter-spacing:-.6px}
+.cap{margin:0;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 8px}
+dialog p{margin:.5em 0}
+.sh{margin:6px 0 8px;font-size:26px;font-weight:700;letter-spacing:-.5px;line-height:1.1}
+.lede{color:var(--soft);margin:0 0 20px!important}
+.rgrid{display:grid;gap:6px;justify-content:center;margin:0 0 16px}
+.rgrid div{display:flex;gap:6px}
+.rgrid span{width:42px;height:42px;border-radius:9px;background:var(--key);display:grid;place-items:center;font-weight:600;font-size:19px;text-transform:uppercase}
+.back{display:flex;justify-content:center;margin-top:10px}
+#dRestore .inp{margin-bottom:18px}
+/* results */
+.word{flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:12px 0 28px}
+.word[hidden]{display:none}
+.wt{display:flex;gap:6px}
+.wt span{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-weight:600;font-size:14px;text-transform:uppercase;color:var(--on);background:var(--hit)}
+.word.lost .wt span{background:var(--miss)}
+.wn{margin:0;font:400 64px/1 var(--serif);letter-spacing:-1.5px;overflow-wrap:anywhere}
+.wp{margin:10px 0 0;font:italic 17px/1.3 var(--serif);color:var(--soft);display:flex;gap:10px}
+.wp span:last-child:not(:empty)::before{content:"from "}
+.wd{margin:0;font:400 22px/1.38 var(--serif)}
+.we{margin:0;font:italic 18px/1.45 var(--serif);color:var(--soft)}
+.we::before{content:"“"}.we::after{content:"”"}.we:empty{display:none}
+.we b{font-weight:500;color:var(--ink)}
+.wo{margin:0;font-size:14px;color:var(--soft)}
+.wo:empty{display:none}
+.big{margin:24px 0 8px;font-size:28px;font-weight:700;letter-spacing:-.6px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;border-top:1px solid var(--rule);padding-top:18px}
+.stats b{display:block;font-size:22px;font-weight:600;letter-spacing:-.3px;font-variant-numeric:tabular-nums;line-height:1.2}
+.stats span{font-size:12px;color:var(--soft)}
+.end{display:grid;gap:12px;margin-top:28px;justify-items:center}
+.cd{margin:0;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.btn{width:100%;background:var(--ink);color:var(--bg);border-radius:27px;font-weight:600;min-height:54px;padding:0 20px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px}
+.btn.alt{background:var(--key);color:var(--ink)}
+.btn.sm{width:auto;min-height:36px;padding:0 14px;font-size:14px;border-radius:18px}
+.btn:disabled{opacity:.5}
+.link{min-height:44px;padding:0 12px;border-radius:22px;font-weight:500;font-size:15px;display:inline-flex;align-items:center;gap:8px;color:var(--ink)}
+.link svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* menu */
+.menu{list-style:none;margin:0;padding:0}
+.menu button{width:100%;display:flex;align-items:center;gap:14px;min-height:52px;font-size:17px;text-align:left;border-bottom:1px solid var(--rule)}
+.menu li:last-child button{border-bottom:0}
+.menu svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--soft);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.who{display:flex;align-items:center;gap:14px;padding:6px 0 16px;border-bottom:1px solid var(--rule)}
+.who b{display:block;font-size:17px;font-weight:600}
+.who span{flex:1}
+.who small{color:var(--soft);font-size:13px}
+/* settings */
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.set small{display:block;color:var(--soft);font-size:13px}
+.seg{display:flex;background:var(--key);border-radius:10px;padding:3px;gap:2px;flex:none}
+.seg button{padding:6px 12px;border-radius:8px;font-size:14px;font-weight:500;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgb(0 0 0/.15)}
+.sw{appearance:none;width:51px;height:31px;border-radius:99px;background:var(--key);position:relative;flex:none;cursor:pointer;transition:background .2s;margin:0}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.2);transition:translate .2s}
+.sw:checked{background:var(--hit)}.sw:checked::after{translate:20px}
+.sw:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:12px;background:var(--key);color:var(--ink);padding:12px;margin-top:12px}
+.fine{font-size:13px;color:var(--soft)}
+.fine a{color:inherit}
+/* install sheet */
+.hs{margin:0 -20px 18px;padding:20px 20px 16px;display:grid;grid-template-columns:repeat(4,44px);gap:12px 16px;justify-content:center}
+.hs i{width:44px;height:44px;border-radius:11px;background:var(--key)}
+.hs i.me{background:#0d0d0f;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:8px;animation:land .7s .35s cubic-bezier(.3,1.5,.5,1) both;box-shadow:0 6px 18px rgb(0 0 0/.25)}
+.hs i.me b{border-radius:3px;background:var(--hit)}.hs i.me b:nth-child(2),.hs i.me b:nth-child(3){background:var(--near)}
+@keyframes land{0%{opacity:0;transform:translateY(-40px) scale(.6)}100%{opacity:1;transform:none}}
+#dInst h2{font-size:26px;letter-spacing:-.5px;line-height:1.1;margin:0 0 6px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;counter-increment:s}
+.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:600;font-size:14px}
+.steps small{display:block;color:var(--soft);font-size:13px;margin-top:2px}
+.glyph{display:inline-flex;vertical-align:-4px;width:22px;height:22px;border-radius:6px;background:var(--key);place-items:center;margin:0 2px}
+.glyph svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px}
+/* players */
+.av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:600;font-size:13px;color:var(--ink);background:var(--key);overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.av.big{width:132px;height:132px;font-size:40px;font-weight:500}
+#dName .dc{text-align:center}
+.nmtop{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 0 24px}
+.pickav{position:relative}
+.pickav .plus{position:absolute;right:4px;bottom:4px;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 0 0 4px var(--bg);pointer-events:none}
+.pickav .plus svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.nmlead{margin:36px 0 6px!important;font-size:15px;color:var(--soft)}
+.nmcur{outline:none;margin:0;font-size:36px;font-weight:700;letter-spacing:-.9px;line-height:1.1}
+.nmacts{display:flex;gap:4px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.paste{min-height:44px;padding:0 14px;border-radius:22px;display:inline-flex;align-items:center;font-weight:500;font-size:15px;color:var(--soft);outline:none;-webkit-user-select:text;user-select:text;caret-color:transparent;cursor:pointer}
+.paste:focus{background:var(--key);color:var(--ink)}
+.paste img{max-height:32px}
+.fld{display:block;text-align:start;margin:0 0 8px 4px;font-size:13px;color:var(--soft)}
+.inp{display:block;width:100%;font:inherit;font-size:17px;padding:0 18px;height:54px;border:0;border-radius:14px;background:var(--key);color:var(--ink);-webkit-user-select:text;user-select:text}
+.inp:focus{outline:2px solid var(--ink);outline-offset:0}
+.priv{font-size:13px;line-height:1.45;color:var(--soft);text-align:start;margin:8px 4px 0!important}
+.err{color:#c9372c;font-size:14px;min-height:20px;margin:8px 0 4px!important}
+.wide{width:100%}
+/* leaderboard */
+.tabs{display:flex;gap:22px;margin:4px 0 6px}
+.tabs button{min-height:44px;font-size:15px;font-weight:500;color:var(--soft)}
+.tabs button[aria-pressed=true]{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--ink)}
+.lb{list-style:none;margin:0;padding:0;flex:1}
+.lb li,.pin{display:flex;align-items:center;gap:14px;min-height:64px;border-bottom:1px solid var(--rule)}
+.lb li.me{font-weight:600}
+.lb .rk,.pin .rk{width:22px;font-size:15px;color:var(--soft);flex:none;font-variant-numeric:tabular-nums}
+.lb .nm,.pin .nm{flex:1;font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm small{display:block;color:var(--soft);font-size:13px;font-weight:400}
+.lb .sc,.pin .sc{text-align:right;font-size:15px;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+#lbMe{position:sticky;bottom:0}
+.pin{border:0;margin:12px -12px 0;padding:0 12px;border-radius:18px;background:var(--key)}
+.pin .nm,.pin .sc,.pin .rk{color:var(--ink);font-weight:600}
+.pin .av{background:var(--ink);color:var(--bg)}
+.note{color:var(--soft);font-size:13px;text-align:center;margin:16px 0 0}
+/* admin */
+.adm{list-style:none;margin:0;padding:0}
+.adm li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule)}
+.adm .nm{font-weight:600}
+.adm dl{grid-column:2/4;margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:14px}
+.adm dt{color:var(--soft)}.adm dd{margin:0;overflow-wrap:anywhere}
+.rm{font-size:14px;color:#c9372c;padding:8px 10px;border-radius:8px;min-height:40px}
+.rm.sure{background:#c9372c;color:var(--on)}
+.tag{font-size:13px;color:var(--soft);padding:6px 10px;border-radius:8px;background:var(--key)}
+.sumline{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin:0 0 6px}
+.sumline b{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}
+
+/* ---------- the top bar on every page: round back on the left, round ••• on the right, and its menu ---------- */
+/* the top bar: round back on the left, round ••• on the right; the big title scrolls with the page below it */
+.tbar{position:relative;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 16px 2px;min-height:56px}
+.rb{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);text-decoration:none}
+.rb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#bMore svg{fill:currentColor;stroke:none}
+.rb:active{transform:scale(.94)}
+#bMore[aria-expanded=true]{background:var(--key)}
+.tbar #bk[hidden]+.tbt{margin-left:56px}
+.tbt{flex:1;min-width:0;text-align:center;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .15s}
+.tbar.scrolled .tbt{opacity:1}
+.tbar.scrolled{box-shadow:0 1px 0 var(--rule)}
+.ttl{padding:26px 4px 4px}   /* 20 below the back button, v88 */
+.bigt{margin:0;font-size:34px;font-weight:700;letter-spacing:-.8px;line-height:40px;overflow-wrap:anywhere}
+.ttls{margin:4px 0 0;display:flex;flex-wrap:wrap;gap:0 6px;font-size:14px;color:var(--soft)}
+.ttls #fProg:not(:empty)::before{content:'·';margin-right:6px}
+/* the ••• menu */
+.more{position:absolute;z-index:20;top:calc(env(safe-area-inset-top) + 60px);right:max(12px,env(safe-area-inset-right));width:min(300px,calc(100% - 24px));max-height:calc(100% - env(safe-area-inset-top) - 80px);overflow:auto;
+ padding:6px;border-radius:20px;background:var(--card);box-shadow:0 18px 50px rgb(0 0 0/.22),inset 0 0 0 1px var(--rule);transform-origin:top right;animation:moreIn .16s ease-out}
+@keyframes moreIn{from{opacity:0;transform:scale(.92)}}
+.more[hidden]{display:none}
+.mi{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 12px;border-radius:14px;text-align:left;color:var(--ink);text-decoration:none;font-size:16px;font-weight:500}
+.mi:active,.mi:focus-visible{background:var(--key);outline:none}
+.mi svg,.mnote svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mi:not(:has(svg)):not(.mme){padding-left:46px}
+.mi span,.mnote span{min-width:0}
+.mi small{display:block;font-size:13px;font-weight:400;color:var(--soft);overflow-wrap:anywhere}
+.mi+.mi,.mrow+.mi,.mi+.mnote,.mnote+.mi{border-top:1px solid var(--rule);border-radius:0}
+.mnote{display:flex;align-items:center;gap:12px;margin:0;padding:10px 12px;font-size:14px;color:var(--soft)}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 10px 12px;font-size:14px;color:var(--soft)}
+.mseg{display:flex;padding:3px;border-radius:12px;background:var(--key)}
+.mseg button{min-height:34px;padding:0 12px;border-radius:9px;font-size:14px;font-weight:600;color:var(--soft)}
+.mseg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.rb[hidden]{display:none}
+#bMe[hidden]{display:none}
+.mi[disabled]{opacity:.45}
+.mme .av{width:36px;height:36px;font-size:13px;margin:0 -2px 0 -4px}
+.mme{font-weight:600}
+.mme+.mi,.mme+.mrow,.mme+.mnote{border-top:1px solid var(--rule)}
+/* a puzzle's bar: its name and line in the middle */
+.gbar .tbm{flex:1;min-width:0;text-align:center}
+.gbar .tbm h1{font-size:19px;line-height:24px}
+.gbar .tbm .sub{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbar #bk[hidden]~.tbm{margin-left:56px}
+/* a full-page dialog's own top bar: round back to close (where the page's back sits), ••• for its actions */
+.dbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:-6px -8px 0}
+.dbar .rb:focus,.dbar .rb:focus-visible{outline:none}   /* the dialog focuses its first button on opening: no ring, so it looks the same as the page's own */
+.dbar .rb svg{width:20px;height:20px}
+.dbar .dots svg{fill:currentColor;stroke:none}
+.dbar .rb[hidden]{display:grid;visibility:hidden}
+.rbsp{width:44px;height:44px;flex:none}
+.dbcap{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dttl{padding:24px 0 2px}
+dialog:focus,dialog:focus-visible{outline:none}
+/* v104: carrying your player from Safari into the Home Screen app */
+.keep{margin:4px 0 8px}
+.keep .kh{margin:10px 0 8px;display:grid;gap:3px;font-size:15px}.keep .kh span{color:var(--soft);font-size:14px;line-height:1.35}
+.keep .kh2{margin:16px 0 0}
+.kcard{display:grid;gap:8px;justify-items:center;padding:14px 12px;border-radius:16px;background:var(--key);margin-bottom:10px}
+.kcard .kn{font-weight:700;font-size:17px}
+.kcard .kw{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.kcard .kw i{font-style:normal;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:14px;padding:5px 9px;border-radius:9px;background:var(--bg)}
+#instCopy{width:100%}#instCopy.done{background:var(--hit)}
+.keep .fine{text-align:center;margin:8px 0 0}
+.hsback{display:grid;gap:10px;padding:16px;margin:4px 0 6px;border-radius:18px;background:var(--key);text-align:center}
+.hsback p{margin:0;display:grid;gap:3px}.hsback p span{color:var(--soft);font-size:14px}
+.hsback[hidden]{display:none}
+.hsback .or{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:13px;margin-top:4px}
+.hsback .or::before,.hsback .or::after{content:'';flex:1;height:1px;background:var(--line)}
+.hsback .link{justify-self:center}
+/* finishing flourishes (v104): confetti, the rare-moment banner, the reaction line, rolling numbers */
+.cheer{position:fixed;inset:0;pointer-events:none;z-index:2147483000;overflow:hidden}
+.cheer i{position:absolute;border-radius:2px;will-change:transform,opacity}
+.moment{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:3px;padding:14px 18px;border-radius:18px;text-align:center;
+ background:light-dark(linear-gradient(135deg,#fff6dc,#ffe2a6),linear-gradient(135deg,#4a3a12,#6b4e12));color:light-dark(#5b3d00,#ffe3a3);
+ box-shadow:0 1px 0 light-dark(#fff8,#fff1) inset,0 8px 24px light-dark(#e0a62a33,#0006)}
+.moment b{font:600 19px/1.2 var(--sans,inherit);letter-spacing:-.2px}
+.moment span{font-size:14px;opacity:.85}
+.moment i{font-size:13px;font-weight:600;font-style:normal;opacity:.75;margin-top:2px}
+.moment::before{content:"★";font-size:15px;line-height:1;opacity:.8}
+.moment::after{content:"";position:absolute;inset:-40% auto -40% -60%;width:45%;transform:skewX(-20deg);
+ background:linear-gradient(90deg,transparent,light-dark(#ffffffb0,#ffffff40),transparent);opacity:0}
+.moment.reveal{animation:momIn .7s var(--spr-snappy,cubic-bezier(.3,1.5,.5,1)) both}
+.moment.reveal::after{animation:momSheen 1.3s .45s ease-out both}
+@keyframes momIn{from{opacity:0;transform:scale(.82) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes momSheen{0%{left:-60%;opacity:1}100%{left:130%;opacity:1}}
+.quip{margin:0;font:italic 400 18px/1.35 var(--serif);color:var(--soft);opacity:.9;animation:quipIn .5s .5s ease-out both}
+@keyframes quipIn{from{opacity:0;transform:translateY(6px)}to{opacity:.9;transform:none}}
+.stats b.rolling{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion: reduce){.moment.reveal,.moment.reveal::after,.quip{animation:none}}
+/* v105: midnight on the results */
+.newday{display:inline-flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border:0;border-radius:999px;background:var(--key);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;transform-origin:50% 0}
+.newday span{padding:7px 14px;border-radius:999px;background:var(--ink);color:var(--bg)}
+/* v108 circles: the Everyone / circle chips on leaderboards, cheers, and the Circles page */
+.cbox[hidden]{display:none}
+.cchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:2px -4px 6px;padding:2px 4px}
+.cchips::-webkit-scrollbar{display:none}
+.cchips button{flex:none;min-height:36px;padding:0 14px;border-radius:18px;font-size:14px;font-weight:500;color:var(--soft);background:var(--key)}
+.cchips button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.clap{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:var(--key);filter:grayscale(1);opacity:.75;transition:transform var(--dur-snappy) var(--spr-snappy)}
+.clap:active{transform:scale(.9)}
+.clap.done{filter:none;opacity:1;background:color-mix(in oklab,var(--near) 22%,var(--card))}
+.clap.pop{animation:clapPop var(--dur-play) var(--spr-play)}
+@keyframes clapPop{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.claps{flex:none;font-size:14px;color:var(--soft);display:inline-flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums}
+.mgsec{margin:22px 0 6px;font-size:13px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--soft)}
+.cilist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}
+.cicard{width:100%;text-align:start;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:16px 18px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule)}
+.cicard:active{transform:scale(.985)}
+.cin{font-size:18px;font-weight:600;grid-column:1}
+.cis{font-size:14px;color:var(--soft);grid-column:1}
+.cifaces{grid-column:2;grid-row:1/span 2;display:flex}
+.cifaces .av{width:30px;height:30px;margin-left:-8px;box-shadow:0 0 0 2px var(--card);border-radius:50%}
+.ciempty{color:var(--soft);font-size:15px;line-height:1.5;margin:8px 0 4px}
+.ciform{margin-top:24px}
+.cirow{display:flex;gap:10px;align-items:center;margin-bottom:16px}
+.cirow .inp{flex:1;min-width:0}
+.cirow .btn.sm{min-height:48px;border-radius:24px;flex:none}
+.cimeta{margin:0}
+.cimem small{display:block;font-size:12px;font-weight:500;color:var(--soft)}
+.ciinv{padding:18px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);text-align:center}
+.cicode{display:block;font-size:34px;letter-spacing:.18em;font-weight:600;font-variant-numeric:tabular-nums;margin:2px 0 6px}
+.ciinv .fine{margin:0 0 14px}
+.ciinv .cirow{margin:0}
+.ciinv .cirow .btn{flex:1}
+.ciend{margin:28px 0 8px;text-align:center}
+.cifam{display:flex;align-items:center;justify-content:center;width:100%;margin:4px 0 6px;text-decoration:none}   /* v109 */
+/* v111: a circle's chore lists and its people's roles */
+.cilists{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+.cilist2{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0 18px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);text-decoration:none;font-size:17px;font-weight:600}
+.cilist2 span:last-child{color:var(--soft);font-size:22px}
+.cinewl{margin-bottom:8px}
+.cimem li{flex-wrap:wrap}
+.cip{display:flex;align-items:center;gap:12px;flex:1;min-width:0;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.cip .nm{flex:1;min-width:0}
+.cich{flex:none;color:var(--soft);font-size:22px;line-height:1;transition:transform .2s}
+button.cip[aria-expanded="true"] .cich{transform:rotate(90deg)}
+.ciopts{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0 4px 52px}
+.ciopts .chip{min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--rule);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600}
+.ciopts .chip[aria-pressed="true"]{background:var(--a-tasks);border-color:var(--a-tasks);color:#fff}
+.ciopts .chip:disabled{opacity:.6}
+.ciopts .chip.sure{background:var(--bad,#c0392b);border-color:transparent;color:#fff}
+.ciopts .rm{margin-left:auto}
+.cireq li{gap:10px}.cireq .nm{flex:1}.cireq .btn.sm{min-height:40px;border-radius:20px;padding:0 14px}
+.ciapp{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin:4px 0 8px;padding:12px 16px;border:0;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);font:inherit;font-size:16px;font-weight:600;text-align:left}
+.ciapp small{display:block;font-size:13px;font-weight:400;color:var(--soft);margin-top:2px}
+.ciapp i{flex:none;width:50px;height:30px;border-radius:15px;background:var(--rule);position:relative;transition:background .2s}
+.ciapp i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.25);transition:transform .2s}
+.ciapp[aria-pressed="true"] i{background:var(--a-tasks)}.ciapp[aria-pressed="true"] i::after{transform:translateX(20px)}
+.ciask{margin:10px 0 0}
+/* v112: today's puzzle, locked in a browser */
+.gate .gtb{display:grid;justify-items:center;text-align:center;gap:10px;padding:40px 8px 24px;max-width:460px;margin:0 auto}
+.gate .gtk{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:var(--t-tasks)}
+.gate .gtk svg{width:30px;height:30px;fill:none;stroke:var(--a-tasks);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gate .bigt{font-size:30px;margin:6px 0 0}
+.gate .gtp{margin:0;font-size:16px;line-height:1.5;color:var(--soft)}
+.gate .gta{display:grid;gap:10px;width:100%;margin-top:14px}
+.gate .gta [hidden]{display:none}
+.gate #gtGone{margin-top:10px}
+.shl{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 48px) 20px 40px;display:grid;gap:14px}
+.shc{display:grid;gap:8px;padding:20px;border-radius:20px;background:var(--card);box-shadow:0 1px 2px rgb(0 0 0/.05),0 0 0 1px var(--rule)}
+.shc[hidden]{display:none}
+.shc>b{font-size:20px;font-weight:600}
+.shc p{margin:0;font-size:16px;line-height:1.45;color:var(--soft)}
+.shc .btn{margin-top:8px;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.shf{text-align:center;margin:6px 0 0}
+</style>
+</head>
+<body>
+<main class="shl" id="shMain">
+ <div class="ttl"><h1 class="bigt" id="shT">Elevenses</h1><p class="ttls" id="shSub">Five short puzzles a day</p></div>
+ <section class="shc" id="shApp"><b>Already play?</b><p>Open <b>Elevenses</b> from your Home Screen. Today’s puzzles are waiting there, and that’s where your results count.</p></section>
+ <section class="shc" id="shNew"><b>New here?</b><p>Five short puzzles, new every day at midnight, with a leaderboard for you and your people.</p><a class="btn" id="shGo" href="../../">Start playing</a></section>
+ <p class="fine shf" id="shWhy">Links open in your browser: iPhone can’t open a Home Screen app from a link.</p>
+</main>
+<script>// The suite: every game, in hub order. One place to switch a game or the hub on.
+//   brand    the name players see in shared screens and on the home screen.
+//   hubLive  false: the address of the suite opens Fivefold directly, as it always has. Add ?hub to preview the hub.
+//   live     false: the game shows on the hub as "Soon" and can't be opened.
+const SUITE = {
+  brand: 'Elevenses',
+  hubLive: true,
+  version: 112, nudgeLive: true,   // the daily puzzle nudge's switch (its database part went live with v103)
+  games: [
+    { id: 'fivefold', name: 'Fivefold', blurb: 'Guess the word in six', live: true },
+    { id: 'groups', name: 'Four',   // shown as Four; its id stays 'groups' so everyone's scores and results carry on
+      blurb: 'Four groups of four', live: true },
+    { id: 'search', name: 'Search', blurb: 'Find the theme words', live: true },
+    { id: 'logic', name: 'Logic', blurb: 'Fill the grid, find the picture', live: true },
+    { id: 'path', name: 'Path', blurb: 'One line, every square', live: true },
+  ],
+};</script>
+<script>// v112: where shared links land (leaderboards, invites). A link can't open the Home Screen app on iPhone, so it opens in
+// the browser as a stranger; this page never offers today's puzzle. Already a player: open the app. New: start (the
+// home screen, where today's puzzles need a saved player name first). Opened inside the installed app (Android can
+// capture links): straight on to the puzzle.
+(() => {
+  const $ = id => document.getElementById(id), ROOT = document.documentElement.dataset.root || './';
+  const q = new URLSearchParams(location.search), g = (SUITE.games || []).find(x => x.id === q.get('g')), ref = q.get('ref');
+  const st = (() => { try { return JSON.parse(localStorage.getItem('fivefold.v1')) || {}; } catch { return {}; } })();
+  const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const target = ROOT + (g ? `games/${g.id}/` : '') + (ref && /^[0-9a-f-]{36}$/i.test(ref) ? '?ref=' + ref : '');
+  if (app) { location.replace(target); return; }
+  if (g) $('shSub').textContent = `${g.name} and four more short puzzles, every day`;
+  $('shGo').href = ROOT + (ref && /^[0-9a-f-]{36}$/i.test(ref) ? '?ref=' + ref : '');
+  if (st.movedToApp || st.keptAt) {   // this browser handed its player over to the Home Screen app
+    $('shNew').hidden = true;
+    $('shApp').querySelector('b').textContent = 'You play in your Home Screen app';
+  } else if (st.profileSynced) $('shGo').textContent = 'Carry on here';
+})();</script>
+</body>
+</html>

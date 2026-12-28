@@ -172,6 +172,21 @@ A habit can carry one thing to open (`tasks.launch`), set in **Opens** when addi
   shortens it to yesterday (or removes it if it started today).
 - Tests: t109 (circles, filter, cheers, recap, invite link) and t110 (rewards, away, chore cheers).
 
+### Shared links and fair play in a browser (v112)
+iPhone can't open a Home Screen web app from a link, and Safari starts as a new player with its own storage, so a
+shared link could be used to pre-solve today's puzzle in Safari and then solve it "first time" in the app.
+- **Landing page** `games/share/` (`src/share/`, no core, no puzzle): every link we share (`appLink()`: leaderboards,
+  invites) points there, with `?g=<game>` and the inviter's `ref`. In a browser: "Already play? Open Elevenses from
+  your Home Screen" and, for new people, Start playing (the home screen, keeping `ref`). Opened inside the installed
+  app (Android can capture links): straight on to the puzzle. Results themselves carry no link (v94).
+- **Lock** (`gate()` in `core.js`, dialog `#dGate`): in a browser only, never in the installed app, on a puzzle
+  showing today's puzzle. Moved to the app (`store.keptAt` from copying the hand-over words, or `movedToApp` from
+  `appinstalled`): Practice only, with "I don't use the Home Screen app any more" (`store.notApp`). No saved player
+  name (`!profileSynced`): Pick a name, or Practice. Every puzzle already ignores input while a dialog is open, and
+  Path's timer waits. Re-checked after the mode changes and after the name screen closes.
+- Limits: a stranger can still make a new browser player and name it. Fully stopping that needs sign-in to play.
+- Test: t113.
+
 ### Circles run their own chores (v111)
 Groups and circles were two lists of the same people, so circles became the only shared thing.
 - A circle's **chore lists** are `groups` rows with `circle_id`. Their members are always the circle's members: triggers

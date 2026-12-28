@@ -17,6 +17,7 @@ const CH = [
       <li>Every page has a round <b>back</b> button top left and a <b>•••</b> menu top right.</li></ul>
       <p>Tip: add it to your Home Screen (••• › Settings › Install, or the <b>Make it an app</b> card) so it opens like an app, works with no signal and can send reminders.</p>
       <p>On iPhone, the Home Screen app starts empty, so <b>Show me</b> first copies your player name and five words. When the app opens, tap <b>Paste my words</b> and you're back, with your scores and streak.</p>
+      <p>After that, today's puzzles are played in the app; Safari keeps Practice. Links people share (a leaderboard, an invite) open in your browser, because iPhone can't open a Home Screen app from a link: open Elevenses from your Home Screen instead. In a browser, today's puzzles also need a saved player name.</p>
       <p class="lede">Each topic has a <b>Try it</b> panel. It's pretend: nothing you tap here changes your real puzzles or groups.</p>` },
 
   { id: 'puzzles', t: 'The daily puzzles', s: 'Five games, a fresh set every day',

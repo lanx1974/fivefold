@@ -204,6 +204,14 @@ v110: the home screen's front page (Puzzles, Today, Circles) shows for everyone,
 content off the puzzles page (v109's question card there collided with the clean sweep card; the user called it
 questions bleeding into puzzles). The Sunday circle recap, being puzzle results, is the one exception.
 
+## Shared links and the browser lock (v112)
+
+iPhone can't open a Home Screen app from a link; links open in Safari as a stranger. So: every link we share goes to
+`games/share/` (never a puzzle), and in a browser today's puzzles are locked (`gate()`, `#dGate`) for a player who moved
+to the app or has no saved name: Practice stays open. Never gate the installed app. A new puzzle page needs the `mode`
+menu item and `#modeTxt` ("Practice" while today's shows) for the lock to work. Tests that play today's puzzle in a
+browser must pick a name first.
+
 ## Phones on their side (v95)
 
 iPhone ignores the manifest's portrait lock for Home Screen apps. Any wide-screen layout must also require height

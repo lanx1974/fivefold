@@ -147,7 +147,7 @@ async function saveProfile(p) {
 async function postResult(row) {
   if (!online() || !store.profile || !G.id) return false;
   await token();
-  if (!store.profileSynced) { await saveProfile(store.profile); store.profileSynced = 1; }
+  if (!store.profileSynced) { await saveProfile(store.profile); store.profileSynced = 1; setTimeout(gate, 50); }
   await savePriv();
   await api('results?on_conflict=game,day,player_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
     body: JSON.stringify([{ game: G.id, ...row, player_id: store.auth.uid }]) });
@@ -408,7 +408,7 @@ $('nmGo').onclick = async () => {
     if (online()) {
       const taken = await api('players?select=id&name=ilike.' + encodeURIComponent(p.name.replace(/[%_]/g, '')));
       if (taken?.some(r => r.id !== store.auth?.uid)) { $('nmErr').textContent = 'Someone already has that name. Tap Shuffle for another.'; return; }
-      await saveProfile(p); store.profileSynced = 1;
+      await saveProfile(p); store.profileSynced = 1; setTimeout(gate, 50);
       store.priv = priv; store.privSynced = 0; await savePriv();
     }
   } catch (e) {
@@ -423,6 +423,7 @@ $('nmGo').onclick = async () => {
 $('dName').addEventListener('close', () => {
   if (!store.profile) { store.profile = { name: draft.name, avatar: draft.avatar }; store.profileSynced = 0; save(); paintMe(); }
   if (draft?.first) firstHelp(250);
+  setTimeout(gate, 120);   // v112
 });
 function paintMe() {
   const p = store.profile || {};
@@ -450,8 +451,9 @@ function greet() {   // "Playing as …" for three seconds, then the date
 }
 
 // ---------- share the app ----------
-const appLink = () => {   // this page's address, with your invite (ref) when you're on the shared leaderboard
-  let url = APP_URL; try { if (window.top === window && /^https?:/.test(location.protocol) && !/localhost/.test(location.host)) url = location.origin + location.pathname.replace(/index\.html$/, ''); } catch {}
+const appLink = () => {   // v112: shared links land on games/share/ (never a playable puzzle), with your invite (ref)
+  let url = APP_URL; try { if (window.top === window && /^https?:/.test(location.protocol)) url = new URL(ROOT, location.href).href; } catch {}
+  url += 'games/share/' + (G.id && SUITE.games.some(g => g.id === G.id) ? '?g=' + G.id : '');
   if (online() && store.auth?.uid && store.profileSynced) url += (url.includes('?') ? '&' : '?') + 'ref=' + store.auth.uid;
   return url;
 };
@@ -722,7 +724,7 @@ function paintKeep() {   // v104: the Home Screen app on iPhone has its own stor
 $('instCopy').onclick = async () => {
   if (store.recovery && !store.recovery.synced) await syncRecovery();
   if (store.recovery && !store.recovery.synced) { $('instKeepNote').textContent = 'Connect to the internet first, so your words are saved for the app to find.'; return; }
-  try { await navigator.clipboard.writeText(keepText()); $('instCopy').textContent = 'Copied ✓'; $('instCopy').classList.add('done'); store.keptAt = Date.now(); save(); }
+  try { await navigator.clipboard.writeText(keepText()); $('instCopy').textContent = 'Copied ✓'; $('instCopy').classList.add('done'); store.keptAt = Date.now(); store.movedToApp = 1; save(); gate(); }
   catch { $('instKeepNote').textContent = 'Couldn’t copy. Take a screenshot of this card instead.'; }
 };
 function openInstall() {
@@ -803,6 +805,41 @@ function gameItems() {
   return its.sort((x, y) => (rank[x.go] ?? 9) - (rank[y.go] ?? 9) || at(x.go) - at(y.go))
     .map(i => mItem(`data-go="${i.go}"`, i.go === 'mode' ? esc(practice) : i.label, sub[i.go] || '', sv(i.icon || i.go))).join('');
 }
+// ---------- v112: today's puzzles are only for a saved player, and not in a browser this player has left for the app ----------
+// A link opens in the browser as a stranger (iPhone can't open the Home Screen app from a link), so a browser could be
+// used to pre-solve today's puzzle and then solve it "first time" in the app. In a browser (not the installed app):
+// a player who handed over to the app (copied their words, or installed it) gets Practice only; and a player with no
+// saved name gets Practice until they pick one. The installed app is never gated.
+const hasModes = () => !!G.menu?.some(i => i.go === 'mode');
+const inDaily = () => $('modeTxt')?.textContent === 'Practice';   // the menu offers Practice while today's is showing
+function gateWhy() {
+  if (isStandalone() || !/^https?:/.test(location.protocol) || !hasModes()) return null;
+  if ((store.movedToApp || store.keptAt) && !store.notApp) return 'app';
+  if (online() && !store.profileSynced) return 'name';
+  return null;
+}
+let gateBusy = false;
+function gate() {
+  const d = $('dGate'); if (!d) return;
+  const why = inDaily() ? gateWhy() : null;
+  if (!why) { if (d.open) { gateBusy = true; d.close(); gateBusy = false; } return; }
+  if ($('dName')?.open || $('dRestore')?.open) return;   // asked again when they close
+  const game = SUITE.games.find(g => g.id === G.id)?.name || 'puzzle';
+  $('gtH').textContent = why === 'app' ? 'Today’s puzzles are in your app' : `Pick a name for today’s ${game}`;
+  $('gtP').textContent = why === 'app' ? `You moved ${BRAND} to your Home Screen, so today’s puzzles are played and counted there. Open it from your Home Screen. Practice is open here.`
+    : `Today’s puzzles count on the leaderboard, so they need a saved player name first.${navigator.onLine ? '' : ' Connect to the internet to save it.'} Practice is open to everyone.`;
+  $('gtMain').textContent = why === 'app' ? 'Play practice' : 'Pick a name';
+  $('gtMain').dataset.why = why; $('gtPrac').hidden = why === 'app'; $('gtGone').hidden = why !== 'app';
+  show(d);
+}
+if ($('dGate')) {
+  const toPractice = () => { gateBusy = true; $('dGate').close(); gateBusy = false; if (inDaily()) G.onMenu?.('mode'); };
+  $('gtMain').onclick = () => { if ($('gtMain').dataset.why === 'app') return toPractice(); gateBusy = true; $('dGate').close(); gateBusy = false; openName(false); };
+  $('gtPrac').onclick = toPractice;
+  $('gtGone').onclick = () => { store.notApp = 1; save(); gate(); toast('Okay: today’s puzzles are open here again', 2000); };
+  $('dGate').addEventListener('cancel', e => e.preventDefault());
+  $('dGate').addEventListener('close', () => { if (!gateBusy) setTimeout(gate, 0); });   // a stray tap doesn't let them through
+}
 // v102: each screen's ••• menu holds only its own items. A puzzle: How to play, Leaderboard, Practice, Settings.
 // The home screen: you, Settings, the two group items and the Guide. Groups: you, Settings and the group items.
 const onHome = () => !/\/games\//.test(location.pathname);
@@ -833,7 +870,7 @@ if ($('bMore')) {
     if (b.dataset.set) return openSettings();
     if (b.dataset.circ) return window.Circles?.open();
     if (b.dataset.manage) { if (G.onManage) G.onManage(); else location.href = ROOT + 'games/tasks/#manage'; }
-    if (b.dataset.go) return b.dataset.go === 'board' ? openBoard() : G.onMenu?.(b.dataset.go);
+    if (b.dataset.go) { if (b.dataset.go === 'board') return openBoard(); G.onMenu?.(b.dataset.go); return setTimeout(gate, 60); }
   };
 }
 function openSettings() { G.settingsOpen?.(); paintNudge(); paintSound(); show($('dSet')); }
@@ -883,7 +920,7 @@ $('dMenu').addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (!b) return;
   $('dMenu').close();
   const core = { board: openBoard, settings: openSettings, share: shareApp, rec: openRec, groups: () => { location.href = ROOT + 'games/tasks/'; } };
-  (core[b.dataset.go] || (() => G.onMenu?.(b.dataset.go)))();
+  (core[b.dataset.go] || (() => { G.onMenu?.(b.dataset.go); setTimeout(gate, 60); }))();
 });
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
@@ -902,6 +939,8 @@ function boot(data) {
   setTimeout(() => window.Circles?.boot(), 2600);   // v108: circles, invite links and new cheers
   const later = (f, ms) => (window.splashDone || Promise.resolve()).then(() => setTimeout(f, ms));
   later(greet, 150);
+  later(gate, 200);   // v112
+  addEventListener('appinstalled', () => { store.movedToApp = 1; save(); });   // Android and computers say when it's installed
   if (!store.profile) later(() => openName(true), 250);
   else if (!store.priv && !store.askedPriv) { store.askedPriv = 1; save(); later(() => openName(false), 250); }
   else if (G.id && !gstate(G.id).seenHelp && G.help) { gstate(G.id).seenHelp = 1; save(); later(G.help, 250); }
@@ -938,6 +977,6 @@ function start(game) {
     navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT }).catch(() => {});
 }
 
-window.Core = { finished, moment, cheer, timeLevel, dayTurned, sfx, sfxLog, prepCard, shareResult, cardBlob, nudgeOff: () => { store.nudge = 0; save(); }, canInstall, openInstall, isStandalone, boardText, shareOut, openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
+window.Core = { gate, finished, moment, cheer, timeLevel, dayTurned, sfx, sfxLog, prepCard, shareResult, cardBlob, nudgeOff: () => { store.nudge = 0; save(); }, canInstall, openInstall, isStandalone, boardText, shareOut, openSettings, openMenu: () => show($('dMenu')), $, esc, ord, fmtTime, toast, show, buzz, HAP, dayIndex, avatarHTML, online, api, myId, postResult, sendResult, rankLine, openBoard,
   maybeTip, markPlayed, keepToday, suiteStreak, gstate, save, hubOn, start, reboot: () => boot(), store: () => store, isGreeting: () => greeting, BRAND, ROOT };
 }

@@ -12,7 +12,7 @@ const U = 'http://localhost:8812/fivefold/';
     check(await m.locator(sel).count() === fin, `${g}: it reaches its last frame (${await m.locator(sel).count()} of ${fin})`);
     await m.waitForTimeout(1300);
     check(await m.locator('#splash').count() === 0, `${g}: gone by 3.7 s`);
-    check(await m.locator('dialog[open]').count() === 1, `${g}: then the first-visit dialog opens`); await m.keyboard.press('Escape'); await m.waitForTimeout(300);
+    check(await m.locator('dialog[open]').count() >= 1, `${g}: then the first-visit dialog opens (and, with no saved name, the v112 lock)`); await m.keyboard.press('Escape'); await m.waitForTimeout(300);
     await m.goto(U + `games/${g}/`); await m.waitForTimeout(300);
     check(await m.locator('#splash').count() === 0, `${g}: not again the same day`);
     await m.evaluate(k => localStorage.removeItem('elevenses.intro.' + k), g); await m.goto(U + `games/${g}/`); await m.waitForTimeout(500);
