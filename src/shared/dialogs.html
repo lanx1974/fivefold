@@ -44,7 +44,12 @@
   <h2 class="nmcur" id="nmCur" aria-live="polite" tabindex="-1" autofocus></h2>
   <div class="nmacts">
    <button class="link" id="nmMore"><svg viewBox="0 0 24 24"><path d="M3 7h12l-3-3M21 17H9l3 3"/></svg>Shuffle</button>
+   <button class="link" id="nmOwn" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>Make your own</button>
    <div class="paste" id="nmPaste" contenteditable="true" inputmode="none" aria-label="Paste a Memoji here">Paste a Memoji</div>
+  </div>
+  <div class="nmown" id="nmOwnBox" hidden>
+   <div class="nmw"><input class="inp" id="nmW1" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="First word"><input class="inp" id="nmW2" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Second word"></div>
+   <p class="nmhint" id="nmOwnMsg" aria-live="polite">Two words, letters only. Fun, not your real name.</p>
   </div>
  </div>
  <input type="file" id="nmFile" accept="image/*" hidden>

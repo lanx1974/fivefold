@@ -172,6 +172,16 @@ A habit can carry one thing to open (`tasks.launch`), set in **Opens** when addi
   shortens it to yesterday (or removes it if it started today).
 - Tests: t109 (circles, filter, cheers, recap, invite link) and t110 (rewards, away, chore cheers).
 
+### Choose your own name; the admin renames (v113)
+- The name screen (first visit and Profile) has **Make your own** beside Shuffle: two boxes, filled with the current
+  name, tidied as you type (letters only, capitalised, 12 at most). `nameProblem()` in `core.js` refuses: anything
+  but two words of 3 to 12 letters, rude words (`NOPE` whole words, `NOPE_IN` inside), and any word of the real
+  name typed below (nicknames stay nicknames). It says live whether the name is free.
+- The admin's Players list has **Rename** per player: same checks against that player's real name, saved by
+  `public.admin_rename(p, p_name)` (site admin only; refuses the wrong shape or a taken name). The name changes
+  everywhere at once; scores and streaks follow the player, not the name.
+- Test: t114.
+
 ### Shared links and fair play in a browser (v112)
 iPhone can't open a Home Screen web app from a link, and Safari starts as a new player with its own storage, so a
 shared link could be used to pre-solve today's puzzle in Safari and then solve it "first time" in the app.

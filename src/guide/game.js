@@ -148,7 +148,7 @@ const CH = [
   { id: 'menu', t: 'The ••• menu and settings', s: 'Profile, theme, reminders, install',
     h: `<p>The <b>•••</b> button top right holds what belongs to the screen you're on. On the home screen: your profile, Settings, Circles (join, invite, roles), Manage chores for admins, and this Guide. On Groups: the same, less the Guide. In a puzzle: How to play, the Leaderboard, Practice and Settings.</p>`,
     demo: el => { el.innerHTML = `<span class="cap">In the menu</span><ul class="dmenu">
-      <li><b>Profile</b><span>Your player name and picture, as others see them on leaderboards.</span></li>
+      <li><b>Profile</b><span>Your player name and picture, as others see them on leaderboards. <b>Shuffle</b> for a new name, or <b>Make your own</b>: two words, letters only, not your real name, and not one someone already has.</span></li>
       <li><b>Settings</b><span>Light, dark or automatic theme; reminders when a timed habit opens (on Groups); in a puzzle, the <b>Daily puzzle nudge</b>: one notification a day if you haven't played, from 11am once someone has set the first score (or at 5pm); install on your phone.</span></li>
       <li><b>Circles</b><span>Your family and friends: join with a code, invite, chore lists and who does what.</span></li>
       <li><b>Manage chores</b><span>For admins: each list's chores, points, turns and suggestions.</span></li>

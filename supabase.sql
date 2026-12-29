@@ -1717,6 +1717,22 @@ begin
 end $$;
 revoke all on function private.claim_due() from public, anon, authenticated;
 
+-- ── Choose your own name; the admin can rename (v113) ───────────────────────
+-- Players may already rename themselves (update own player). The site admin renames anyone, name only.
+create or replace function public.admin_rename(p uuid, p_name text) returns json
+  language plpgsql security definer set search_path = public as $$
+declare n text := trim(coalesce(p_name, ''));
+begin
+  if not private.is_admin() then return json_build_object('ok', false, 'why', 'admin'); end if;
+  if n !~ '^[A-Z][a-z]{2,11} [A-Z][a-z]{2,11}$' then return json_build_object('ok', false, 'why', 'format'); end if;
+  if exists (select 1 from players where lower(name) = lower(n) and id <> p) then return json_build_object('ok', false, 'why', 'taken'); end if;
+  update players set name = n where id = p;
+  if not found then return json_build_object('ok', false, 'why', 'gone'); end if;
+  return json_build_object('ok', true);
+end $$;
+revoke all on function public.admin_rename(uuid, text) from public, anon;
+grant execute on function public.admin_rename(uuid, text) to authenticated;
+
 -- ── Make yourself admin ───────────────────────────────────────────────
 -- Open Fivefold on your phone, pick your player name, then run this
 -- with your player name in place of 'Your Player Name':

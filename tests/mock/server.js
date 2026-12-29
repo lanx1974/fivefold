@@ -323,6 +323,10 @@ http.createServer((q, r) => {
     const uid = tok[(q.headers.authorization || '').slice(7)]; if (!uid) return send(401, {});
     const body = b ? JSON.parse(b) : null, adm = admins.has(uid); CU = uid; CA = adm;
     if (family(q, u, body, uid, adm, send) !== false) return;
+    if (u.pathname === '/rest/v1/rpc/admin_rename') { const nm = String(body.p_name || '').trim();   // v113
+      if (!adm) return send(200, { ok: false, why: 'admin' }); if (!/^[A-Z][a-z]{2,11} [A-Z][a-z]{2,11}$/.test(nm)) return send(200, { ok: false, why: 'format' });
+      if (Object.values(players).some(x => x.id !== body.p && x.name.toLowerCase() === nm.toLowerCase())) return send(200, { ok: false, why: 'taken' });
+      if (!players[body.p]) return send(200, { ok: false, why: 'gone' }); players[body.p].name = nm; return send(200, { ok: true }); }
     switch (u.pathname) {
       case '/rest/v1/players':
         if (q.method === 'GET') { const nm = u.searchParams.get('name'), id = eq(u, 'id');

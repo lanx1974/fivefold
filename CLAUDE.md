@@ -212,6 +212,12 @@ to the app or has no saved name: Practice stays open. Never gate the installed a
 menu item and `#modeTxt` ("Practice" while today's shows) for the lock to work. Tests that play today's puzzle in a
 browser must pick a name first.
 
+## Names (v113)
+
+Player names are two capitalised words (the database's `players_name_format`; unique ignoring case). Shuffle picks from
+`ADJ` × `ANI` in `core.js`; Make your own and the admin's Rename go through `nameProblem()` (shape, rude words, the real
+name). Only the site admin renames others (`admin_rename`).
+
 ## Phones on their side (v95)
 
 iPhone ignores the manifest's portrait lock for Home Screen apps. Any wide-screen layout must also require height

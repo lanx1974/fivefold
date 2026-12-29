@@ -387,3 +387,12 @@ button.cip[aria-expanded="true"] .cich{transform:rotate(90deg)}
 .gate .gta{display:grid;gap:10px;width:100%;margin-top:14px}
 .gate .gta [hidden]{display:none}
 .gate #gtGone{margin-top:10px}
+
+/* v113: Make your own name; the admin's Rename */
+#nmOwn.on{color:var(--ink)}
+.nmown{width:100%;max-width:360px;margin-top:14px}
+.nmw{display:flex;gap:8px}.nmw .inp{flex:1;min-width:0;text-align:center;font-weight:600}
+.nmhint{margin:8px 0 0;font-size:13px;color:var(--soft);text-align:center;min-height:18px}
+.nmhint.bad{color:#c9372c}.nmhint.ok{color:light-dark(#2e7d32,#7bc67e)}
+.adb{display:flex;align-items:center;gap:2px}.rm.ren{color:var(--ink)}
+.renf{grid-column:2/4;display:flex;gap:6px;align-items:center;margin:4px 0}.renf .inp{flex:1;min-width:0;padding:8px 10px}
